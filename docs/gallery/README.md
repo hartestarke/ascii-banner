@@ -8,7 +8,7 @@ Every field preset, reveal preset, bundled tagline font and glyph set, plus thre
 
 ## Fields
 
-`field.preset` with its default options (see [fields.md](../fields.md); `sharks` at `speed: 1`, one crossing in this short loop). 440 × 120, field loop 6 s at 6 fps; tagline "ascii" in `ansi-shadow`, scramble reveal.
+`field.preset` with its default options (see [fields.md](../fields.md); `sharks` at `speed: 1`, one crossing in this short loop; `solid` in `cells: "half"` at fontSize 10, rowPitch 12, `dither: 4`). 440 × 120, field loop 6 s at 6 fps; tagline "ascii" in `ansi-shadow`, scramble reveal.
 
 | `field.preset` | preview | bytes |
 | --- | --- | ---: |
@@ -23,7 +23,7 @@ Every field preset, reveal preset, bundled tagline font and glyph set, plus thre
 | `contour` | <img src="field-contour.svg" width="440" alt="contour field sample"> | 65,734 |
 | `vortex` | <img src="field-vortex.svg" width="440" alt="vortex field sample"> | 74,126 |
 | `sharks` | <img src="field-sharks.svg" width="440" alt="sharks field sample"> | 53,072 |
-| `solid` | <img src="field-solid.svg" width="440" alt="solid field sample"> | 61,644 |
+| `solid` | <img src="field-solid.svg" width="440" alt="solid field sample"> | 64,848 |
 
 ## Reveals
 

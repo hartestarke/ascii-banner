@@ -67,12 +67,12 @@ export const DEFAULTS = {
     ramp: null,
     gamma: null, // >1 deepens the dark side of the gradient (presets only); null = the preset's, 1.35 unless it sets one
     dither: 0, // 0 = quantise with a little per-cell jitter; 2 / 4 / 8 = Bayer matrix size
-    // "ramp" = one ramp glyph per cell; "half" / "quad" = each cell split into
-    // 1×2 / 2×2 samples drawn as block glyphs (▀▄ / ▘▝▖▗…), each sample its own
-    // pixel: 2× / 4× the resolution, no ramp. Block rows must overlap by at least
-    // 1 px (Firefox snaps each row to whole device pixels and opens hairline gaps
-    // otherwise): rowPitch ≤ fontSize × font.blockHeight − 1. The bundled font at
-    // fontSize 10, rowPitch 12 gives "half" square 6 × 6 px samples.
+    // "ramp" = one ramp glyph per cell; "half" = each cell split into a top and
+    // a bottom sample drawn as ▀ ▄ █, each its own pixel: twice the resolution,
+    // no ramp. Block rows must overlap by at least 1 px (Firefox snaps each row
+    // to whole device pixels and opens hairline gaps otherwise): rowPitch ≤
+    // fontSize × font.blockHeight − 1. The bundled font at fontSize 10, rowPitch
+    // 12 gives square 6 × 6 px samples.
     cells: "ramp",
     preset: "waves", // FIELD_PRESETS name, or "none" (NO_FIELD) for taglines only
     // Merged over the preset's defaults. field.waves and field.drive are legacy
@@ -85,7 +85,7 @@ export const DEFAULTS = {
   font: {
     file: null, // null = bundled JetBrains Mono subset; or a path to your own .woff2
     advance: 0.6, // glyph advance in em (JetBrains Mono = 0.6); sets the column pitch
-    blockHeight: 1.32, // full block █ height in em (JetBrains Mono = 1.32); field.cells "half" / "quad" bound rowPitch by it
+    blockHeight: 1.32, // full block █ height in em (JetBrains Mono = 1.32); field.cells "half" bounds rowPitch by it
   },
   budget: {
     maxBytes: 1048576, // fail the build above this many raw bytes; 0 = no limit
@@ -93,8 +93,8 @@ export const DEFAULTS = {
 };
 
 /** field.gamma for a preset that sets none. */
-const PRESET_GAMMA = 1.35;
-/** Block rows' overlap under field.cells "half" / "quad": at least MIN px, at most a MAX share of a block. */
+export const PRESET_GAMMA = 1.35;
+/** Block rows' overlap under field.cells "half": at least MIN px, at most a MAX share of a block. */
 const BLOCK_OVERLAP_MIN = 1;
 const BLOCK_OVERLAP_MAX = 0.25;
 
@@ -334,7 +334,7 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   const preset = f.preset === NO_FIELD ? NO_FIELD_PRESET : FIELD_PRESETS[f.preset];
   f.options = presetOptions(preset, withAliases(f.preset, field.options, field.aliases), "field.options",
     (key, takes) => `field.options.${key}: unknown option for preset "${f.preset}" (it takes ${takes || "no options"})`, { field: f });
-  oneOf(f.cells, "field.cells", ["ramp", "half", "quad"]);
+  oneOf(f.cells, "field.cells", ["ramp", "half"]);
   check(f.cells === "ramp" || f.ramp === null, "field.ramp",
     `has no effect with field.cells "${f.cells}", which draws block glyphs; remove it or set cells: "ramp"`);
   if (f.cells !== "ramp") {

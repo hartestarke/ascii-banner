@@ -111,10 +111,11 @@ export default {
     // (Bayer) dither of that size, which turns gradients into regular patterns.
     dither: 0,
     // "ramp" = one ramp glyph per cell. "half" = each cell split into a top and
-    // a bottom pixel drawn with ▀ ▄ █, "quad" = into 2 × 2 with ▘ ▝ ▖ ▗ ▚ …:
-    // 2× / 4× the resolution, no ramp (pair with dither). Block rows must
-    // overlap: rowPitch ≤ fontSize × font.blockHeight − 1, so fontSize 10 with
-    // rowPitch 12 (square 6 px pixels under "half").
+    // a bottom pixel drawn with ▀ ▄ █: twice the resolution, no ramp (pair with
+    // dither). Block rows must overlap: rowPitch ≤ fontSize × font.blockHeight
+    // − 1, so fontSize 10 with rowPitch 12 (square 6 px pixels). Block glyphs
+    // cost 3 bytes each: solid and sharks fit the budget, stars with bands: 1,
+    // a dense field like waves not at all.
     cells: "ramp",
     // The brightness field: waves, stars, rain, caustics, ripples, interference,
     // halo, mesh, contour, vortex, sharks or solid (see docs/fields.md), or "none" for
@@ -146,7 +147,7 @@ export default {
   font: {
     file: null, // a .woff2 path, relative to this file; null = the bundled JetBrains Mono subset
     advance: 0.6, // em, that font's glyph advance (JetBrains Mono: 0.6)
-    blockHeight: 1.32, // em, that font's full block █ height (JetBrains Mono: 1.32); field.cells "half" / "quad" use it
+    blockHeight: 1.32, // em, that font's full block █ height (JetBrains Mono: 1.32); field.cells "half" uses it
   },
 
   budget: {

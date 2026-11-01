@@ -2,7 +2,7 @@
 // cube), ray-marched per sample through a perspective camera. Rotations are
 // whole turns per loop about the x, y and z axes, so the loop closes exactly.
 // One ramp glyph per cell leaves the solid a dozen rows tall: field.cells
-// "half" / "quad" with field.dither gives it 2× / 4× the samples.
+// "half" with field.dither gives it twice the rows, as square pixels.
 import { TAU } from "./util.mjs";
 
 // Shapes as signed distances in units where each fits inside the unit sphere

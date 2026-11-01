@@ -44,10 +44,9 @@ function bayer(n) {
 // within the cell) sets bit k of the index into glyphs.
 const CELLS = {
   half: { SX: 1, SY: 2, glyphs: " ▀▄█" },
-  quad: { SX: 2, SY: 2, glyphs: " ▘▝▀▖▌▞▛▗▚▐▜▄▙▟█" },
 };
 
-/** The grid a sampler sees: the cell grid, or its samples under field.cells "half" / "quad". */
+/** The grid a sampler sees: the cell grid, or its samples under field.cells "half". */
 function sampleGrid(cfg, g) {
   const m = CELLS[cfg.field.cells];
   return m ? { ...g, PX: g.PX / m.SX, PY: g.PY / m.SY, COLS: g.COLS * m.SX, ROWS: g.ROWS * m.SY } : g;
@@ -166,7 +165,7 @@ function bakeRamp(cfg, g, at) {
 }
 
 /**
- * field.cells "half" / "quad": every sample is thresholded on its own (Bayer on
+ * field.cells "half": every sample is thresholded on its own (Bayer on
  * the sample grid, else at 0.5) and the cell's lit samples pick its block
  * glyph. The band follows the mean of the cell's samples, so with field.bands
  * above 1 alpha carries the gradient on top of the dither. Rows start at their

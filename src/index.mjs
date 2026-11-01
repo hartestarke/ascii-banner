@@ -9,7 +9,7 @@ import { figletLaid, loadFlf } from "./figlet.mjs";
 import { layoutTaglines } from "./layout.mjs";
 import { renderReveal, renderSvg } from "./svg.mjs";
 
-export { ConfigError, DEFAULTS, NO_FIELD, resolveConfig } from "./config.mjs";
+export { ConfigError, DEFAULTS, NO_FIELD, PRESET_GAMMA, resolveConfig } from "./config.mjs";
 
 // Below this the block letters stop reading as letters at README scale.
 const MIN_TAGLINE_PX = 6;
