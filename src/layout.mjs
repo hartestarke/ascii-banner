@@ -45,7 +45,10 @@ export function layoutTaglines(cfg, figs) {
   const TFONT = !TROWS ? 0 : +num(Math.min((W * t.fill) / maxCols / adv, (H * t.maxHeight) / (TROWS * t.lineHeight)));
   const TPX = TFONT * adv;
   const TPY = TFONT * t.lineHeight;
-  const rowY = (i) => H / 2 - (TROWS * TPY) / 2 + TPY / 2 + i * TPY;
+  // Centred on tagline.y, and no closer to the edge than tagline.margin columns, as svg.mjs does across.
+  const cap = Math.max(0, (H - TROWS * TPY) / 2 - t.margin * TPX);
+  const middle = H / 2 + Math.min(cap, Math.max(-cap, (t.y - 0.5) * H));
+  const rowY = (i) => middle - (TROWS * TPY) / 2 + TPY / 2 + i * TPY;
   // Tagline p owns the slot [p·SLOT_T, (p+1)·SLOT_T) of a TDUR loop: `seconds`
   // of reveal, then `hold` settled; outside its slot it is fully hidden.
   const SLOT_T = r.seconds + r.hold;

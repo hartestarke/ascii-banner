@@ -6,7 +6,7 @@
 //
 // The camera stands still, so every sample's rays are traced once and only the
 // disc's texture moves.
-import { TAU, frac, rnd } from "./util.mjs";
+import { TAU, beside, frac, rnd } from "./util.mjs";
 
 const SHADOW = 2.598; // apparent radius of the hole's shadow: impact parameter 3√3/2
 const CAM = 40; // camera distance; far enough that the view is close to parallel
@@ -109,8 +109,8 @@ function view(g, o) {
 
 export default {
   defaults: {
-    x: 0.78, // the hole's centre, fractions of the banner's width and height
-    y: 0.5,
+    x: null, // centre, fractions of the banner's width and height; null = where the text is not
+    y: null,
     size: 0.5, // diameter of the shadow as a fraction of the height
     tilt: 7, // degrees the eye stands above the disc's plane: 0 = edge on
     roll: 7.5, // degrees the disc leans, its left end down
@@ -130,8 +130,7 @@ export default {
   bands: 3,
   gamma: 1.15,
   validate(o, v) {
-    v.unit("x");
-    v.unit("y");
+    v.spot();
     v.positive("size");
     v.check(o.tilt > 0 && o.tilt < 90, "tilt", `must be within (0, 90) degrees, got ${o.tilt}`);
     v.oneOf("spin", [1, -1]);
@@ -146,6 +145,7 @@ export default {
     v.unit("stars");
     v.int("seed");
   },
+  place: beside(0.78),
   /** Where reveal "infall" sends the letters: the hole in banner px, its shadow's radius, and how the disc lies. */
   focus(g, o) {
     const { x, y, scale, cos, sin } = view(g, o);

@@ -43,7 +43,8 @@ export const DEFAULTS = {
     maxHeight: 0.34, // ...and the letters at most this fraction of the height — short
     // lines would otherwise grow until the knockout swallows the field
     x: 0.5, // centre of each tagline as a fraction of the width, and where the narrower lines of one sit in it: 0 = left, 1 = right
-    margin: 1, // columns a tagline moved aside with x keeps clear of the edge
+    y: 0.5, // where the taglines sit in the height: 0 = top, 1 = bottom
+    margin: 1, // columns a tagline moved aside with x or y keeps clear of the edge
     lineHeight: 1.2, // tagline row pitch, em; █ spans -0.3..1.02em so ≤1.32 stays seamless
     shadowAlpha: 0.5, // alpha of the shadow strokes vs solid blocks
     color: null, // #rrggbb of the letters and of whatever the reveal draws with them; null = accent
@@ -100,6 +101,10 @@ export const DEFAULTS = {
     // 2 × 4 samples: edges come out as strokes, not steps. A null ramp is the
     // "shape" set, whose blocks (same rowPitch bound) draw the brightest band.
     cells: "ramp",
+    // Mirror the field left to right; null = as the text needs it: a preset with
+    // one subject (a hole, a solid) is drawn for text on its left, and mirrored
+    // when it stands left of the text.
+    flip: null,
     preset: "waves", // FIELD_PRESETS name, or "none" (NO_FIELD) for taglines only
     // Merged over the preset's defaults. field.waves and field.drive are legacy
     // aliases of the waves options.
@@ -204,6 +209,9 @@ const NULLABLE = {
   "field.ramp": "string",
   "reveal.pool": "string",
   "field.bands": "number",
+  "field.flip": "boolean",
+  "field.options.x": "number",
+  "field.options.y": "number",
   "field.gamma": "number",
   "font.file": "string",
   "budget.maxBytes": "number",
@@ -309,6 +317,8 @@ function optionChecks(o, path, extra) {
     positive: (key) => positive(o[key], at(key)),
     nonNeg: (key) => nonNeg(o[key], at(key)),
     unit: (key) => unit(o[key], at(key)),
+    /** x and y of a preset with a place: within the banner, or null for that place. */
+    spot: () => ["x", "y"].forEach((key) => o[key] == null || unit(o[key], at(key))),
     fraction: (key) => fraction(o[key], at(key)),
     posInt: (key) => int(o[key], at(key), 1),
     int: (key, min, hint) => int(o[key], at(key), min, hint),
@@ -414,6 +424,7 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   positive(t.fill, "tagline.fill");
   positive(t.maxHeight, "tagline.maxHeight");
   unit(t.x, "tagline.x");
+  unit(t.y, "tagline.y");
   nonNeg(t.margin, "tagline.margin");
   positive(t.lineHeight, "tagline.lineHeight");
   unit(t.shadowAlpha, "tagline.shadowAlpha");
@@ -479,6 +490,9 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   const preset = f.preset === NO_FIELD ? NO_FIELD_PRESET : FIELD_PRESETS[f.preset];
   f.options = presetOptions(preset, withAliases(f.preset, field.options, field.aliases), "field.options",
     (key, takes) => `field.options.${key}: unknown option for preset "${f.preset}" (it takes ${takes || "no options"})`, { field: f });
+  const text = c.taglines.length ? { x: t.x, y: t.y } : null;
+  for (const [key, v] of Object.entries(preset.place?.(text) ?? {})) if (Object.hasOwn(preset.defaults, key)) f.options[key] ??= v;
+  f.flip ??= Boolean(preset.place && text && f.sample === null && f.options.x < text.x);
   oneOf(f.cells, "field.cells", ["ramp", "half", "shape"]);
   check(f.cells !== "half" || f.ramp === null, "field.ramp",
     `has no effect with field.cells "${f.cells}", which draws block glyphs; remove it or set cells: "ramp"`);

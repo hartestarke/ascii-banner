@@ -3,7 +3,7 @@
 // whole turns per loop about the x, y and z axes, so the loop closes exactly.
 // One ramp glyph per cell leaves the solid a dozen rows tall: field.cells
 // "half" with field.dither gives it twice the rows, as square pixels.
-import { TAU } from "./util.mjs";
+import { TAU, beside } from "./util.mjs";
 
 // Shapes as signed distances in units where each fits inside the unit sphere
 // the camera frames.
@@ -58,11 +58,9 @@ function inverseRotation(turns, t) {
 export default {
   defaults: {
     shape: "torus", // one of SHAPES
-    // Centre as fractions of the banner's width and height, and the diameter
-    // of the sphere the solid turns in as a fraction of the height.
-    x: 0.82,
-    y: 0.5,
-    size: 0.92,
+    x: null, // centre, fractions of the banner's width and height; null = where the text is not
+    y: null,
+    size: 0.92, // diameter of the sphere the solid turns in as a fraction of the height
     // Whole turns per loop about x (right), y (up) and z (into the screen),
     // applied in that order. A torus turning only about y shows no motion.
     turns: [1, 0, 2],
@@ -81,8 +79,7 @@ export default {
   gamma: 1,
   validate(o, v) {
     v.oneOf("shape", Object.keys(SHAPES));
-    v.unit("x");
-    v.unit("y");
+    v.spot();
     v.fraction("size");
     v.check(Array.isArray(o.turns) && o.turns.length === 3 && o.turns.every(Number.isInteger), "turns",
       `must be three integers (whole turns per loop about x, y, z) or the loop seam jumps, got ${JSON.stringify(o.turns)}`);
@@ -91,6 +88,8 @@ export default {
     v.unit("specular");
     v.positive("shininess");
   },
+  place: beside(0.82),
+  focus: (g, o) => ({ x: o.x * g.W, y: o.y * g.H, radius: 0.25 * o.size * g.H, squash: 0.3, cos: 1, sin: 0, spin: 1 }),
   make(g, o) {
     const sdf = SHAPES[o.shape];
     const L = norm(o.light);

@@ -14,8 +14,9 @@ const GLYPHS = [...GLYPH_SETS[SHAPE_SET].replaceAll(" ", "")];
 const ALPHAS = [0.4, 0.7, 1];
 
 // Without a focus in the field the letters fall towards this point (fractions
-// of the header), into a disc that lies like blackhole's defaults.
-const FALLBACK = { x: 0.78, y: 0.5, radius: 0.25, squash: 0.12, cos: 1, sin: 0, spin: 1 };
+// of the header; mirrored for text at the right), into a disc that lies like
+// blackhole's defaults.
+const FALLBACK = { x: 0.78, y: 0.5, radius: 0.25, squash: 0.12 };
 
 const STEPS = 64; // points an orbit is worked out at
 const CLOSE = 1.05; // shadow radii from the centre at which matter is gone
@@ -88,8 +89,11 @@ export const matterCss = (rgb, cls) => ALPHAS.map((a, b) => `.${cls}${b}{fill:${
 export function matterFrames(ctx, o, p, times, sense, cls) {
   const { cfg, layout, figs, W, H, num, num2, jitter, runs, left } = ctx;
   const { TPX, TPY, TROWS, rowY } = layout;
-  const F = FALLBACK;
-  const focus = ctx.focus ?? { ...F, x: F.x * W, y: F.y * H, radius: F.radius * H };
+  const F = FALLBACK, mirrored = cfg.tagline.x > 0.5;
+  const focus = ctx.focus ?? {
+    x: (mirrored ? 1 - F.x : F.x) * W, y: F.y * H, radius: F.radius * H,
+    squash: F.squash, cos: 1, sin: 0, spin: mirrored ? -1 : 1,
+  };
   const { bandOf, glyph } = shapeCells(GLYPHS, ALPHAS.length);
   const shadow = new Set(cfg.tagline.shadowGlyphs);
 

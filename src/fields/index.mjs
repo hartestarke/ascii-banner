@@ -10,6 +10,11 @@
 //             g = fieldGrid(cfg) and f runs 0..NF. Frame NF must equal frame 0
 //             (integer cycles and drifts per loop) or the loop seam jumps.
 //             field.gamma is applied on top.
+//   place     for a preset with one subject, its options x and y defaulting to
+//             null: (text) => { x, y }, where it goes when they are left out;
+//             text = { x, y } of the taglines, or null without any. Beside text
+//             on its right it is mirrored (field.flip), so make() draws the
+//             composition for text at the left.
 //   focus     optional (g, options) => the point the field is drawn around, in
 //             banner px, for the reveals that move the letters to and from it
 import waves from "./waves.mjs";
@@ -25,6 +30,8 @@ import vortex from "./vortex.mjs";
 import sharks from "./sharks.mjs";
 import solid from "./solid.mjs";
 import blackhole from "./blackhole.mjs";
+import eye from "./eye.mjs";
+import tornado from "./tornado.mjs";
 
 export const FIELD_PRESETS = {
   waves,
@@ -40,4 +47,6 @@ export const FIELD_PRESETS = {
   sharks,
   solid,
   blackhole,
+  eye,
+  tornado,
 };

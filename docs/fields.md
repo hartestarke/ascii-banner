@@ -61,8 +61,8 @@ field: {
   `binary` (two levels) gets at most 2 bands and `colors` is checked against,
   and drawn on, the bands that exist.
 - **`gamma`**: `pow(v, gamma)` on the preset's value; > 1 deepens the darks.
-  `null` takes the preset's: 1.35, but 1 for `solid` and 1.15 for
-  `blackhole`, whose shading already is a brightness.
+  `null` takes the preset's: 1.35, but 1.15 for `blackhole`
+  and 1 for `solid`, `eye` and `tornado`, whose shading already is a brightness.
 - **`dither`**: `0` quantises as `floor((v ± 0.05 jitter) × levels)`. A
   matrix size `n` replaces the jitter with an n × n Bayer threshold,
   `floor(v × levels + bayer(col, row))`, so a gradient turns into a regular
@@ -125,6 +125,27 @@ sample of each.
   alpha, so the hue follows x and the brightness still comes from the band.
   Giving both `colors` and `gradient` is an error. About 200 bytes.
 - The knockout is a mask and takes no colour.
+
+## Placement
+
+`blackhole`, `eye`, `tornado`, `solid`, `vortex`, `interference` and `halo` are drawn around one subject, and it goes where the text is not:
+
+| layout | config |
+| --- | --- |
+| the scene alone, in the middle | `taglines: []` |
+| text at the left, the scene at the right | `tagline: { x: 0 }` |
+| text at the right, the scene at the left | `tagline: { x: 1 }` |
+| text along the bottom or the top, the scene above or below it | `tagline: { y: 1 }` or `{ y: 0 }`; give it room with a taller `size.height` or a smaller `tagline.maxHeight` |
+| anywhere you like | `field.options.x` and `y`, the centre as fractions of the banner (`tornado` stands on the ground, so it has only `x`) |
+
+With the text in the middle the solid, the hole, the eye and the tornado stand
+at the right, `vortex` and `interference` behind it; `halo` is always drawn
+round the text. A subject left of the text is mirrored, so the hole's bright
+side, the eye's gaze and the light on the solid face the letters both ways;
+options such as `spin` and `roll` mean what they say before that.
+`field.flip: true` or `false` decides it by hand, and works on every field:
+sharks, waves, a `sample` of your own. `tagline.margin` keeps the text off the
+edge, both ways.
 
 ## Half-block cells
 
@@ -247,6 +268,7 @@ crests are lit, and they cross where the ring sets meet.
 Two ring gratings whose centres orbit the middle in mirror image. Their
 product beats into moiré beads that open as the centres part and close as
 they meet.
+- `x`, `y`: `null`, the middle of the orbit ([Placement](#placement)).
 - `spacing`: 0.08 of the width (ring spacing).
 - `orbit`: 0.15 of the width (orbit radius).
 - `cycles`: 1 orbit per loop.
@@ -256,6 +278,7 @@ they meet.
 A breathing corona: dim inside the ring (taglines sit there), brightest on
 it, glowing off outward, with a fixed per-cell grain. On the 4:1 banner the
 ring shows as two bright arcs at the ends.
+- `x`, `y`: `null`, the centre: round the text, or the middle without any.
 - `radius`: 0.42 of the width.
 - `breath`: 0.12, the radius swing as a fraction of the radius.
 - `cycles`: 2 breaths per loop.
@@ -284,6 +307,7 @@ unbroken.
 A polar spiral, `sin(angle·arms + ln(r)·twist − 2π·cycles·t)`, turning about
 the centre. Only the arms show, with a dark core and a fade towards the
 banner ends.
+- `x`, `y`: `null`, the centre ([Placement](#placement)).
 - `arms`: 3 (integer).
 - `twist`: 5, radians of winding per e-fold of radius.
 - `cycles`: 1 turn per loop.
@@ -324,10 +348,8 @@ is about a dozen glyphs tall, the donut.c look; it is drawn for
 reads at banner height, the knot only from some angles. Behind the taglines
 a torus seen edge-on vanishes into the knockout for a moment.
 - `shape`: `"torus"`, `"knot"` or `"cube"`.
-- `x`, `y`: 0.82, 0.5, the centre as fractions of the width and the height.
-  Keep the solid clear of the taglines or right behind them: `tagline.x` moves
-  them aside, e.g. `tagline: { x: 0.4, fill: 0.66 }` with the solid at
-  `x: 0.85`.
+- `x`, `y`: `null`, the centre ([Placement](#placement)). Keep the solid clear
+  of the taglines or right behind them.
 - `size`: 0.92, the diameter of the sphere the solid turns in, as a fraction
   of the height.
 - `turns`: `[1, 0, 2]`, whole turns per loop about x (right), y (up) and z
@@ -349,12 +371,11 @@ towards the eye is the brighter one. The camera stands still, so the rays are
 traced once; the disc's streaks orbit, the inner ones faster. It is drawn for
 [shape cells](#shape-cells); in half cells with `dither: 8` it is a clean
 Bayer picture.
-- `x`, `y`: 0.78, 0.5, the hole's centre as fractions of the width and the
-  height. `size`: 0.5, the diameter of its shadow as a fraction of the height.
+- `x`, `y`: `null`, the hole's centre ([Placement](#placement)). `size`: 0.5,
+  the diameter of its shadow as a fraction of the height.
 - `tilt`: 7, degrees the eye stands above the disc, 0 to 90 exclusive; `roll`:
   7.5, degrees the disc leans, its left end down.
-- `spin`: 1, the left side comes towards the eye; -1, the right side. With the
-  hole on the left of the text, `x: 0.22, spin: -1, roll: -7.5`.
+- `spin`: 1, the left side comes towards the eye; -1, the right side.
 - `inner`, `outer`: 3, 21, the disc's edges in Schwarzschild radii (at least
   1.5; below 24).
 - `falloff`: 1.2, how fast the disc dims outwards; `beaming`: 3.2, how much
@@ -368,6 +389,36 @@ Bayer picture.
   loopSeconds: 8`.
 
 The [`infall`](reveals.md#infall) reveal makes the taglines out of its disc, and the [`infall` exit](reveals.md#exits) draws them into the hole.
+
+### eye
+A reptile's eye that watches the text. Once a loop it turns to the letters and
+its slit draws tight, then it turns back and blinks. Without text it looks to
+one side and then to the other. Drawn for [shape cells](#shape-cells); the
+`infall` [exit](reveals.md#exits) sends the letters into its pupil, and a loop
+as long as a tagline's slot makes it blink as they are gone.
+- `x`, `y`: `null`, the centre ([Placement](#placement)). `size`: 0.69, the
+  height of the open eye as a fraction of the banner's.
+- `slit`: 1; 0 = a round pupil. `pupil`: 0.17, half the pupil's width as a
+  share of the iris' radius.
+- `look`: 1, how far it turns to the text; 0 = it stares ahead. `blinks`: 1 a
+  loop, or 0.
+- `skin`: 1, the brightness of the scales around it; 0 = the eye alone.
+  `seed`: 1.
+- ramp = waves', bands 3, gamma 1. **933,200 bytes**; 567,279 in shape cells at
+  `fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8`.
+
+### tornado
+A funnel under a turning cloud, debris flying round it and dust at its foot.
+Its streaks make whole turns per loop. Drawn for [shape cells](#shape-cells);
+the `infall` reveal and [exit](reveals.md#exits) wind the letters round the
+funnel.
+- `x`: `null`, where it stands ([Placement](#placement)). `size`: 1, the
+  funnel's width.
+- `bend`: 1, how far it leans and sways; 0 = upright and still.
+- `turns`: 4 per loop (integer). `debris`: 110 pieces.
+- `cloud`: 1, the brightness of the cloud; 0 = none. `seed`: 1.
+- ramp = waves', bands 3, gamma 1. **761,407 bytes**; 392,600 in shape cells at
+  `fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8`.
 
 ## Writing your own
 
@@ -406,9 +457,12 @@ export default {
 };
 ```
 
-A preset drawn around one point can export `focus(g, o)`, that point in banner
-px with the lie of the disc around it (see `blackhole`); reveals get it as
-`ctx.focus`.
+A preset with one subject takes its place in options `x` and `y`, `null` by
+default, checks them with `v.spot()` and exports `place(text)`, where they go
+when left out (`beside` in `util.mjs`); draw it for text at the left, and
+[`flip`](#placement) mirrors it. It can also export `focus(g, o)`, the point it
+is drawn around in banner px with the lie of the disc around it (see
+`blackhole`); the `infall` reveal and exit move the letters by it.
 
 Rules: return [0, 1] (gamma is applied on top), and be exactly periodic. With
 t = f / NF, use integer cycle counts and integer drifts per loop, so frame NF

@@ -75,9 +75,20 @@ export function fieldGrid(cfg) {
   };
 }
 
+/**
+ * The preset's options as it draws them. A flipped field reads its columns
+ * backwards, so a preset with a place draws it where the grid, whose last
+ * column can reach past the banner, puts options.x once mirrored.
+ */
+const drawnOptions = ({ field: { flip, options, preset } }, g) =>
+  (flip && FIELD_PRESETS[preset].place ? { ...options, x: (g.COLS * g.PX) / g.W - options.x } : options);
+
 /** The point the field is drawn around, in banner px, if its preset has one (fields/index.mjs), else null. */
-export const fieldFocus = (cfg, g) =>
-  (cfg.field.sample ? null : FIELD_PRESETS[cfg.field.preset]?.focus?.(g, cfg.field.options)) ?? null;
+export function fieldFocus(cfg, g) {
+  const { sample, preset, flip } = cfg.field;
+  const at = (!sample && FIELD_PRESETS[preset]?.focus?.(g, drawnOptions(cfg, g))) || null;
+  return at && flip ? { ...at, x: g.COLS * g.PX - at.x, sin: -at.sin, spin: -at.spin } : at;
+}
 
 /**
  * Brightness sampler for cell (col, row) at frame f, in [0, 1] before dither.
@@ -87,10 +98,10 @@ export const fieldFocus = (cfg, g) =>
  * its value is used as is. At fps 0 the one frame is the loop at stillAt.
  */
 function sampler(cfg, g) {
-  const { gamma, sample, fps, preset, options, stillAt, loopSeconds } = cfg.field;
+  const { gamma, sample, fps, preset, flip, stillAt, loopSeconds } = cfg.field;
   if (sample)
     return (col, row, f) => {
-      const x = (col + 0.5) * g.PX;
+      const x = flip ? g.W - (col + 0.5) * g.PX : (col + 0.5) * g.PX;
       const y = g.y0 + (row + 0.5) * g.PY;
       let v;
       try {
@@ -101,7 +112,8 @@ function sampler(cfg, g) {
       if (!Number.isFinite(v)) throw new ConfigError(`field.sample returned ${v} at x=${x}, y=${y}; expected a number in [0, 1]`);
       return v;
     };
-  const raw = FIELD_PRESETS[preset].make(g, options, cfg);
+  const drawn = FIELD_PRESETS[preset].make(g, drawnOptions(cfg, g), cfg);
+  const raw = flip ? (col, row, f) => drawn(g.COLS - 1 - col, row, f) : drawn;
   // Presets read the loop phase as f / NF, and NF is 1 at fps 0, so there f
   // carries the phase itself.
   const still = fps ? null : stillAt / loopSeconds;

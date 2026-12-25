@@ -135,7 +135,7 @@ The line appears at once. Then, for `seconds`, a few rows per tick jump sideways
 
 ## infall
 
-The letters are matter in orbit around the point the field is drawn around: the hole of [`blackhole`](fields.md#blackhole), or a spot at the right of the banner for a field that has none. A line streams out of the disc over `seconds` and settles left to right, circling with the disc. The [`infall` exit](#exits) is the way back.
+The letters are matter in orbit around the point the field is drawn around: the hole of [`blackhole`](fields.md#blackhole), the pupil of `eye`, the funnel of `tornado`, the middle of `vortex`, `interference` and `solid`, or a spot beside the text for a field that has none. A line streams out of the disc over `seconds` and settles left to right, circling with the disc. The [`infall` exit](#exits) is the way back.
 
 | option | default | meaning |
 | --- | --- | --- |
