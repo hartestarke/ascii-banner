@@ -41,24 +41,24 @@ export default {
 };
 ```
 
-<img src="docs/examples/fire-dissolve.svg" width="880" alt="flames in ASCII out of a fluid simulation; two-line taglines appear cell by cell and are drawn into the fire">
+<img src="docs/examples/fire-dissolve.svg" width="880" alt="tongues of flame and sparks in ASCII out of a fluid simulation; two-line taglines appear cell by cell and are drawn into the fire">
 
 ```js
 export default {
   taglines: ["hack them\nall", "make it\nwork"],
   tagline: { x: 0, margin: 5, maxHeight: 0.6, knockout: 8 },
-  field: { preset: "fire", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8, stillAt: 3 },
+  field: { preset: "fire", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 12, loopSeconds: 8, stillAt: 3 },
   reveal: { preset: "dissolve", seconds: 1.4, hold: 6.6, options: { matrix: 8, order: "random" }, exit: { preset: "infall" } },
 };
 ```
 
-<img src="docs/examples/jellyfish-decrypt.svg" width="880" alt="a pulsing jellyfish in ASCII with trailing tentacles; two-line taglines lock in out of noise and are drawn up into its bell">
+<img src="docs/examples/jellyfish-decrypt.svg" width="880" alt="a jellyfish in ASCII swims off by pulses, arms and tentacles streaming towards the text; two-line taglines lock in out of noise and are drawn in under its bell">
 
 ```js
 export default {
   taglines: ["counting\nstars", "let it\nexist"],
   tagline: { x: 0, margin: 5, maxHeight: 0.6, knockout: 8 },
-  field: { preset: "jellyfish", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8, stillAt: 3 },
+  field: { preset: "jellyfish", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 10, loopSeconds: 8, stillAt: 3 },
   reveal: { preset: "decrypt", seconds: 1.8, hold: 6.2, pool: "classic", exit: { preset: "infall" } },
 };
 ```

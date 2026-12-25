@@ -41,6 +41,28 @@ test("a still fire shows the frame the film has there", () => {
     for (let col = 0; col < film.g.COLS; col += 3) assert.equal(still.at(col, row, 0), film.at(col, row, 4));
 });
 
+test("fire comes back to its first frame, and no further from the last one than any frame is from the next", () => {
+  for (const loopSeconds of [4, 1]) {
+    const { g, at } = scene("fire", {}, { fps: 8, loopSeconds, stillAt: 0 });
+    const step = (a, b) => {
+      let sum = 0;
+      for (let row = 0; row < g.ROWS; row++) for (let col = 0; col < g.COLS; col++) sum += Math.abs(at(col, row, a) - at(col, row, b));
+      return sum / (g.ROWS * g.COLS);
+    };
+    assert.equal(step(0, g.NF), 0);
+    const steps = Array.from({ length: g.NF }, (_, f) => step(f, f + 1));
+    assert.ok(steps.at(-1) < 1.2 * Math.max(...steps.slice(0, -1)), steps.map((s) => s.toFixed(3)).join(" "));
+  }
+});
+
+test("what a jellyfish trails is behind it, whichever way it swims", () => {
+  for (const [tilt, behind] of [[90, (x) => x < 0.45], [-90, (x) => x > 0.55]]) {
+    const jelly = scene("jellyfish", { others: 0, snow: 0, tilt });
+    const ahead = light(jelly, (x) => (behind(0) ? x > 0.75 : x < 0.25));
+    assert.ok(light(jelly, behind) > 0.03 && ahead === 0, `${tilt}: ${light(jelly, behind)} ${ahead}`);
+  }
+});
+
 test("the jellyfish draws in and opens with every pulse", () => {
   const jelly = scene("jellyfish", { others: 0, snow: 0, tentacles: 0, tilt: 0, pulses: 1 }, { fps: 8 });
   const wide = (f) => {
@@ -57,7 +79,7 @@ test("the jellyfish draws in and opens with every pulse", () => {
 test("scene options out of range name their key", () => {
   for (const [preset, options, message] of [
     ["fire", { width: 0 }, /field\.options\.width/], ["fire", { size: 0 }, /field\.options\.size/],
-    ["jellyfish", { others: 4 }, /field\.options\.others: must be an integer from 0 to 3/], ["jellyfish", { pulses: 1.5 }, /field\.options\.pulses/],
+    ["jellyfish", { others: 3 }, /field\.options\.others: must be an integer from 0 to 2/], ["jellyfish", { pulses: 1.5 }, /field\.options\.pulses/],
     ["eye", { pupil: 1 }, /field\.options\.pupil/], ["tornado", { turns: 0 }, /field\.options\.turns/],
   ]) assert.throws(() => scene(preset, options), message);
 });

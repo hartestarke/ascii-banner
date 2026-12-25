@@ -27,8 +27,8 @@ Every field preset, reveal preset, bundled tagline font and glyph set, four fiel
 | `blackhole` | <img src="field-blackhole.svg" width="440" alt="blackhole field sample"> | 114,072 |
 | `eye` | <img src="field-eye.svg" width="440" alt="eye field sample"> | 123,335 |
 | `tornado` | <img src="field-tornado.svg" width="440" alt="tornado field sample"> | 95,695 |
-| `jellyfish` | <img src="field-jellyfish.svg" width="440" alt="jellyfish field sample"> | 117,477 |
-| `fire` | <img src="field-fire.svg" width="440" alt="fire field sample"> | 97,859 |
+| `jellyfish` | <img src="field-jellyfish.svg" width="440" alt="jellyfish field sample"> | 109,363 |
+| `fire` | <img src="field-fire.svg" width="440" alt="fire field sample"> | 94,405 |
 
 ## Shape cells
 

@@ -1,37 +1,43 @@
 // fire: hot gas simulated on a grid as wide as the fire. Flames are not drawn:
 // they are what rises, curls and cools. The solver keeps the flow's vorticity
 // and finds the velocity from a stream function, so gas is neither made nor
-// lost on the way. The film runs on past the loop and its end fades into its
-// start.
-import { TAU, beside, clamp, dot, frac, mix, noise, perFrame, rnd, smooth } from "./util.mjs";
+// lost on the way. Sparks ride the same flow. Towards the end of the loop the
+// fire is given the fuel and the eddies it had before the start: what burns by
+// then rises out of sight, and the last moment is the first one again.
+import { beside, clamp, dot, mix, noise, perFrame, rnd, smooth } from "./util.mjs";
 import { GLYPH_SETS } from "../glyphsets.mjs";
 
-const ROWS_SIM = 64; // cells of the solver in the banner's height
-const ASIDE = 26; // cells of still air on either side of the fire
-const RATE = 32; // solver steps per second
-const WARM = 5; // s it burns before the film starts
-const FADE = 0.2; // share of the loop over which the end fades into the start, at most FADE_MAX s
-const FADE_MAX = 2;
-const BED = 3; // rows of burning fuel
-const SLOPE = 27; // cells over which the fire falls off to its sides, at most about half its half
-// Per step, in cells: the draught everywhere and the fuel's own speed, how hard
-// heat pulls the gas up, stray eddies in it, and how much of an eddy is left.
-const DRAUGHT = 1.4, JET = 1.1, LIFT = 0.9, GUST = 0.8, DRAG = 0.85;
-const COOL = 0.026, STIR = 0.04; // heat lost per step, and what the strongest eddies add to that
-const LOGS = 0.7; // how much the fuel is parted into separate hearths: 0 = one bed
-const SWEEPS = 22, OVER = 1.8; // of the relaxation, which starts from the step before
-const REACH = 0.7, GLOW = 0.95, FRONT = 2; // cells the edge is felt over; light of the hot gas, and of the flame's front
+const ROWS_SIM = 88; // cells of the solver in the banner's height
+const RATE = 40; // solver steps per second of the fire's time
+const PACE = 0.6; // of its time to the banner's: few frames show a slow fire better
+const WARM = 4; // s it burns before the film starts
+const CLOSE = 0.6, CLOSE_MAX = 1.6; // share of the loop, and s at most, over which its end returns to its start
+const FLIGHT = 1.2; // s the longest-lived spark is in the air
+// Lengths in banner heights, times in seconds.
+const ASIDE = 0.4; // still air on either side of the fire
+const BED = 0.045; // depth of the burning fuel
+const SLOPE = 0.42; // over which the fire falls off to its sides, at most about half its half
+const DRAUGHT = 0.7, JET = 0.55; // speed of the air everywhere, and what the fuel adds to it
+const LIFT = 22; // how hard heat pulls the gas up
+const GUST = 1300, EDDY = 0.055; // stray eddies in it, and their size
+const DRAG = 5; // how fast an eddy dies
+const COOL = 1.3, STIR = 1.3; // heat lost, and what the strongest eddies add to that
+const HEARTH = 0.08, LOGS = 0.65; // how wide a tongue's root is, and how much the fuel is parted into them: 0 = one bed
+const SWEEPS = 18, OVER = 1.8; // of the relaxation, which starts from the step before
 
-/** Temperatures of the gas, [0, 1] per cell, at the given step numbers (ascending): step → Float32Array of cols × ROWS_SIM. */
-function burn(cols, steps, size, seed) {
-  const N = cols * ROWS_SIM, C = cols;
-  const half = cols / 2 - ASIDE;
+/**
+ * Burns until the last of the wanted steps (ascending), which repeat after
+ * `loop`: step → { heat: Float32Array of cols × ROWS_SIM, sparks: [{ k, x, y, px, py, age }] }.
+ */
+function burn(cols, steps, o, loop) {
+  const N = cols * ROWS_SIM, C = cols, seed = o.seed * 64, dt = 1 / RATE;
+  const cells = ROWS_SIM * dt; // per step, of a speed of one height per second
+  const half = cols / 2 - ASIDE * ROWS_SIM, slope = Math.min(0.55 * half, SLOPE * ROWS_SIM), depth = Math.round(BED * ROWS_SIM);
   let w = new Float32Array(N), heat = new Float32Array(N), w2 = new Float32Array(N), heat2 = new Float32Array(N);
   const psi = new Float32Array(N), u = new Float32Array(N), v = new Float32Array(N);
-  const slope = Math.min(0.55 * half, SLOPE);
   const across = (i, from, to) => smooth(from * slope, to * slope, half - Math.abs(i + 0.5 - cols / 2)); // 0 outside the fire, 1 in it
   const flux = new Float32Array(cols); // through the floor, summed from the left
-  for (let i = 1; i < cols; i++) flux[i] = flux[i - 1] + DRAUGHT + JET * across(i, 0, 1.27);
+  for (let i = 1; i < cols; i++) flux[i] = flux[i - 1] + (DRAUGHT + JET * across(i, 0, 1.27)) * cells;
   for (let j = 0; j < ROWS_SIM; j++) psi[j * C + C - 1] = flux[C - 1]; // the walls; the top is open
   psi.set(flux, N - C);
 
@@ -41,19 +47,28 @@ function burn(cols, steps, size, seed) {
     const i = x | 0, j = y | 0, a = x - i, b = y - j, k = j * C + i;
     return (f[k] * (1 - a) + f[k + 1] * a) * (1 - b) + (f[k + C] * (1 - a) + f[k + C + 1] * a) * b;
   };
-  const bed = Float32Array.from({ length: cols }, (_, i) => across(i, -0.09, 0.91) * mix(1, smooth(0.25, 0.65, noise(i / 4.5, 0.5, seed + 3)), LOGS));
+  const wide = HEARTH * ROWS_SIM, eddy = EDDY * ROWS_SIM;
+  const bed = Float32Array.from({ length: cols }, (_, i) => across(i, -0.09, 0.91));
+  const cooler = Float32Array.from({ length: cols }, (_, i) => mix(1.5, 1, across(i, 0, 1.8))); // the flames are highest in the middle
+  const lift = LIFT * ROWS_SIM * dt * dt * 0.5, gust = GUST * dt * dt, drag = Math.exp(-DRAG * dt);
+
+  const life = (k) => mix(0.45, 1, rnd(o.seed, 77, k, 1)) * FLIGHT * RATE;
+  const flying = [];
+  const close = Math.max(1, Math.round(Math.min(CLOSE * loop, CLOSE_MAX * RATE))), start = new Map(); // the steps up to the first, for the last ones to return to
   const film = new Map(), last = steps.at(-1), wanted = new Set(steps);
   for (let n = -WARM * RATE; n <= last; n++) {
-    const t = n / RATE;
+    const back = clamp((n - loop) / close + 1), turn = smooth(0, 0.25, back), t = n * dt, t0 = (n - loop) * dt;
+    const feed = (i, t) => // hearths drift, flare up and die down, each in its own time
+      mix(1, smooth(0.26, 0.57, noise(i / wide + 0.35 * t, 0.9 * t, seed + 3)), LOGS) * smooth(0.05, 0.45, noise(i / (0.4 * wide), t * 5, seed + 1));
     for (let i = 0; i < C; i++) {
-      const fuel = bed[i] * smooth(0.1, 0.5, 0.55 * noise(i / 7, t * 3, seed) + 0.45 * noise(i / 2.6, t * 5, seed + 1));
-      for (let j = ROWS_SIM - BED; j < ROWS_SIM; j++) heat[j * C + i] = Math.max(heat[j * C + i], fuel);
+      const fuel = bed[i] * (back ? mix(feed(i, t), feed(i, t0), turn) : feed(i, t));
+      for (let j = ROWS_SIM - depth; j < ROWS_SIM; j++) heat[j * C + i] = Math.max(heat[j * C + i], fuel);
     }
     for (let j = 1; j < ROWS_SIM - 1; j++)
       for (let i = 1; i < C - 1; i++) {
         const k = j * C + i;
-        w[k] -= LIFT * (heat[k + 1] - heat[k - 1]) * 0.5;
-        if (heat[k] > 0.05) w[k] += GUST * (noise(i / 5, j / 5 + t * 8, seed + 2) - 0.5) * heat[k];
+        w[k] -= lift * (heat[k + 1] - heat[k - 1]);
+        if (heat[k] > 0.05) w[k] += gust * (noise(i / eddy, j / eddy + (turn > 0.5 ? t0 : t) * 8, seed + 2) - 0.5) * heat[k];
       }
     for (let sweep = 0; sweep < SWEEPS; sweep++)
       for (let j = 1; j < ROWS_SIM - 1; j++)
@@ -70,11 +85,39 @@ function burn(cols, steps, size, seed) {
     for (let j = 0, k = 0; j < ROWS_SIM; j++)
       for (let i = 0; i < C; i++, k++) {
         const x = i - u[k], y = j - v[k];
-        w2[k] = pick(w, x, y) * DRAG;
-        heat2[k] = Math.max(0, pick(heat, x, y) - (COOL + STIR * Math.min(1, Math.abs(w2[k]))) / size);
+        w2[k] = pick(w, x, y) * drag;
+        heat2[k] = Math.max(0, pick(heat, x, y) - ((COOL * cooler[i] + STIR * Math.min(1, Math.abs(w2[k]))) * dt) / o.size);
       }
     [w, w2, heat, heat2] = [w2, w, heat2, heat];
-    if (wanted.has(n)) film.set(n, heat.slice());
+
+    for (let s = flying.length - 1; s >= 0; s--) {
+      const p = flying[s];
+      if (n - p.born >= life(p.k)) { flying.splice(s, 1); continue; }
+      p.age = (n - p.born) / life(p.k);
+      [p.px, p.py] = [p.x, p.y];
+      p.x += 1.25 * pick(u, p.x, p.y);
+      p.y += 1.1 * pick(v, p.x, p.y);
+    }
+    for (let k = 0; k < o.sparks; k++)
+      if ((n - Math.floor(rnd(o.seed, 77, k, 2) * loop)) % loop === 0) {
+        const x = cols / 2 + (rnd(o.seed, 77, k, 3) - 0.5) * 1.8 * half, y = ROWS_SIM * mix(0.45, 0.95, rnd(o.seed, 77, k, 4));
+        flying.push({ k, born: n, x, y, px: x, py: y, age: 0 });
+      }
+    const now = () => ({ heat: heat.slice(), sparks: flying.map((p) => ({ ...p })) });
+    if (n > -close && n <= 0) start.set(n + loop, { w: w.slice(), ...now() });
+    const goal = start.get(n);
+    if (goal) { // eddies first: the heat then follows them by itself, but for a little at the end
+      const eddies = back ** 2, rest = back ** 12;
+      for (let k = 0; k < N; k++) {
+        w[k] += (goal.w[k] - w[k]) * eddies;
+        heat[k] += (goal.heat[k] - heat[k]) * rest;
+      }
+      for (const p of flying) {
+        const q = goal.sparks.find((q) => q.k === p.k && q.born === p.born - loop);
+        if (q) for (const a of ["x", "y", "px", "py"]) p[a] += (q[a] - p[a]) * rest;
+      }
+    }
+    if (wanted.has(n)) film.set(n, now());
   }
   return film;
 }
@@ -84,7 +127,7 @@ export default {
     x: null, // its middle, a fraction of the banner's width; null = where the text is not
     width: 0.42, // of the fire at its foot, as a fraction of the banner's width; 1 = a wall of it
     size: 1, // how high the flames reach: they cool that much slower
-    sparks: 90,
+    sparks: 160, // thrown up per loop
     seed: 1,
   },
   ramp: GLYPH_SETS.classic,
@@ -103,37 +146,36 @@ export default {
   make(g, o, cfg) {
     const { COLS, ROWS, PX, PY, y0, W, H, NF } = g;
     const cell = H / ROWS_SIM;
-    const cols = Math.ceil((o.width * W) / cell) + 2 * ASIDE;
-    const loop = Math.round(cfg.field.loopSeconds * RATE), fade = Math.round(Math.min(FADE * loop, FADE_MAX * RATE));
+    const cols = Math.ceil((o.width * W) / cell + 2 * ASIDE * ROWS_SIM);
+    const loop = Math.max(1, Math.round(cfg.field.loopSeconds * PACE * RATE));
     let film = null;
     const at = (t) => Math.round(t * loop);
     const phases = cfg.field.fps ? Array.from({ length: NF + 1 }, (_, f) => f / NF) : [cfg.field.stillAt / cfg.field.loopSeconds];
 
     return perFrame(g, (t) => {
-      film ??= burn(cols, [...new Set(phases.flatMap((p) => (at(p) < fade ? [at(p), at(p) + loop] : [at(p)])))].sort((a, b) => a - b), o.size, o.seed * 64);
-      const n = at(t), now = film.get(n), over = n < fade ? film.get(n + loop) : null, share = n / fade;
+      film ??= burn(cols, phases.map(at), o, loop);
+      const { heat: gas, sparks } = film.get(at(t));
       const buf = new Float32Array(COLS * ROWS);
-      const heat = (f, x, y) => {
+      const heat = (x, y) => {
         x = Math.min(cols - 1.001, Math.max(0, x));
         const i = Math.floor(x), j = Math.min(ROWS_SIM - 2, Math.max(0, Math.floor(y))), a = x - i, b = Math.min(1, Math.max(0, y - j)), k = j * cols + i;
-        return mix(mix(f[k], f[k + 1], a), mix(f[k + cols], f[k + cols + 1], a), b);
+        return mix(mix(gas[k], gas[k + 1], a), mix(gas[k + cols], gas[k + cols + 1], a), b);
       };
       for (let row = 0; row < ROWS; row++)
         for (let col = 0; col < COLS; col++) {
           const x = ((col + 0.5) * PX - o.x * W) / cell + cols / 2 - 0.5, y = (y0 + (row + 0.5) * PY) / cell - 0.5;
           if (x < 0 || x >= cols - 1) continue;
-          // Gas burns where it meets the air, so a flame is brightest along its edge
-          const at = (dx, dy) => (over ? mix(heat(over, x + dx, y + dy), heat(now, x + dx, y + dy), share) : heat(now, x + dx, y + dy));
-          const v = at(0, 0), edge = Math.hypot(at(REACH, 0) - at(-REACH, 0), at(0, REACH) - at(0, -REACH));
-          buf[row * COLS + col] = clamp(GLOW * v ** 1.9 + FRONT * edge * Math.min(1, 2.5 * v));
+          buf[row * COLS + col] = glow(heat(x, y), Math.hypot(heat(x + 1, y) - heat(x - 1, y), heat(x, y + 1) - heat(x, y - 1)));
         }
-      for (let k = 0; k < o.sparks; k++) {
-        const r = (slot) => rnd(o.seed, 77, k, slot);
-        const p = frac(r(0) + t * Math.max(1, Math.round(cfg.field.loopSeconds / 4)) * (1 + (k % 2))); // up in 4 s or 2
-        const x = o.x * W + (r(1) - 0.5) * o.width * W * mix(0.8, 1.5, p) + 0.05 * H * Math.sin(TAU * (2 * p + r(2)));
-        dot(buf, g, x, H * (0.92 - p * (0.35 + 0.65 * r(3))), 0.004 * H, Math.min(1, 1.6 * (1 - p)) * mix(0.35, 1, r(4)));
+      const X = (x) => (x - cols / 2 + 0.5) * cell + o.x * W, Y = (y) => (y + 0.5) * cell;
+      for (const { k, x, y, px, py, age } of sparks) {
+        const light = Math.min(1, 1.7 * (1 - age)) * mix(0.6, 1, rnd(o.seed, 77, k, 5));
+        for (let m = 0; m < 3; m++) dot(buf, g, mix(X(x), X(px), m), mix(Y(y), Y(py), m), 0.005 * H, light * (1 - 0.3 * m)); // a short streak
       }
       return buf;
     });
   },
 };
+
+/** Gas burns where it meets the air: a flame is brightest along its front, dark over the fuel, dim where it has cooled. */
+const glow = (v, edge) => clamp(0.16 * smooth(0.03, 0.08, v) + 0.34 * smooth(0.15, 0.35, v) + 0.47 * smooth(0.42, 0.7, v) - 0.7 * smooth(0.78, 0.98, v) + 0.6 * edge * Math.min(1, 2.5 * v));

@@ -421,31 +421,36 @@ funnel.
   `fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8`.
 
 ### jellyfish
-A moon jelly swimming by whole pulses per loop: the bell draws in, opens
-again, and a wave runs down the arms and the tentacles behind it. A smaller
-one swims far off, specks sink through the water. Drawn for
+A sea nettle swimming by whole pulses per loop. The bell is a thin shell in
+three dimensions, as bright as it is thick to look through; the ruffled arms
+and the tentacles are chains towed through the water, so they stream along the
+way it came. A smaller one swims far off, specks drift past. Drawn for
 [shape cells](#shape-cells); the `infall` [exit](reveals.md#exits) takes the
-letters up into the bell.
-- `x`, `y`: `null`, the middle of the bell ([Placement](#placement)). `size`:
-  0.92, its width as a fraction of the banner's height.
-- `tilt`: 24, degrees it leans, its tentacles towards the text.
-- `pulses`: 2 per loop (integer).
-- `tentacles`: 11. `others`: 1, the smaller ones, 0 to 3. `snow`: 160 specks.
+letters up its trail to the mouth.
+- `x`, `y`: `null`, the middle of the whole animal, the bell a little ahead of
+  it ([Placement](#placement)). `size`: 0.64, the bell's width as a fraction of
+  the banner's height.
+- `tilt`: 66, degrees its heading leans off straight up: 0 rises, 90 swims
+  level; what it trails points towards the text.
+- `pulses`: 3 per loop (integer).
+- `tentacles`: 14. `others`: 1, the smaller ones, 0 to 2. `snow`: 120 specks.
   `seed`: 1.
-- ramp = waves', bands 3, gamma 1. **888,188 bytes**; 547,484 in shape cells at
+- ramp = waves', bands 3, gamma 1. **792,316 bytes**; 475,668 in shape cells at
   `fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8`.
 
 ### fire
-Flames out of a fluid simulation: burning fuel heats the gas, heat pulls it
-up, it curls and cools, and it shines brightest along its edge, where it meets
-the air. The last part of the loop fades into its start, up to 2 s of it.
-Drawn for [shape cells](#shape-cells); the build takes a second or two longer,
-a wide fire and a long loop more.
+Flames out of a fluid simulation: hearths flare up and die down along the
+fuel, heat pulls the gas up, it curls, splits into tongues and cools, and the
+sparks ride the same flow. Towards the end of the loop the fire is given the
+fuel and the eddies it had before the start, so it burns back into its first
+frame and nothing is faded over. Drawn for [shape cells](#shape-cells), and
+livelier at `fps: 12`; the build takes two or three seconds, a wide fire and a
+long loop more.
 - `x`: `null`, its middle ([Placement](#placement)). `width`: 0.42 of the
   banner at its foot; 1 = a wall of fire.
 - `size`: 1, how high the flames reach.
-- `sparks`: 90. `seed`: 1, another fire.
-- ramp = waves', bands 3, gamma 1. **790,916 bytes**; 424,054 in shape cells at
+- `sparks`: 160 per loop. `seed`: 1, another fire.
+- ramp = waves', bands 3, gamma 1. **763,101 bytes**; 396,090 in shape cells at
   `fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8`.
 
 ## Writing your own
