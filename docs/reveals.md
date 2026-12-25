@@ -29,18 +29,18 @@ reveal: {
 
 **Legacy `decode`.** Configs written before presets existed used a top-level `decode: { seconds, hold, fps, noiseFrames, lead, leadVar, rag, ragTicks, burst, noiseAlpha }`. It still works and means `preset: "scramble"`: `seconds`/`hold`/`fps` go to `reveal`, the rest to `options`. Giving both `decode` and `reveal` is an error.
 
-Sizes below are for the template config (3 taglines, 880 × 240, default options). "Reveal" counts what the preset adds on top of the same banner with no taglines (823,635 bytes). Keyframe counts leave out the field's one. The budget at that height is 1,048,576 bytes (`budget.maxBytes: null` allows 1 MiB per 240 px of canvas height).
+Sizes below are for the template config (3 taglines, 880 × 240, default options). "Reveal" counts what the preset adds on top of the same banner with no taglines (728,020 bytes). Keyframe counts leave out the field's one. Past 1,048,576 bytes a banner of that height builds with a warning, past three times that it fails (`budget.maxBytes: null`).
 
 | preset | file bytes | reveal bytes | reveal @keyframes |
 | --- | ---: | ---: | ---: |
-| scramble | 879,018 | 55.4 KB | 13 |
-| decrypt | 917,873 | 94.2 KB | 9 |
-| typewriter | 846,125 | 22.5 KB | 9 |
-| wipe | 856,381 | 32.7 KB | 3 |
-| dissolve | 861,688 | 38.1 KB | 18 |
-| fall | 886,034 | 62.4 KB | 26 |
-| glitch | 858,256 | 34.6 KB | 12 |
-| infall | 1,472,007 | 633.2 KB | 4 |
+| scramble | 781,507 | 53.5 KB | 13 |
+| decrypt | 818,290 | 90.3 KB | 9 |
+| typewriter | 748,614 | 20.6 KB | 9 |
+| wipe | 756,974 | 29.0 KB | 3 |
+| dissolve | 762,281 | 34.3 KB | 18 |
+| fall | 786,075 | 58.1 KB | 26 |
+| glitch | 760,745 | 32.7 KB | 12 |
+| infall | 1,258,444 | 530.4 KB | 4 |
 
 ## scramble (default)
 
@@ -56,7 +56,7 @@ The line decodes left to right behind a torn front. Each figlet row steps in who
 | `burst` | `0.85` | pace jitter: 0 = even, 1 = from a stall to a double step |
 | `noiseAlpha` | `0.65` | alpha of the not-yet-decoded glyphs |
 
-879,018 bytes, 13 keyframes.
+781,507 bytes, 13 keyframes.
 
 ## decrypt
 
@@ -71,7 +71,7 @@ From its first tick the whole line is noise (`pool` glyphs cycling every tick), 
 | `noiseFrames` | `6` | distinct noise frames cycled during the reveal |
 | `noiseAlpha` | `0.65` | alpha of the not-yet-locked glyphs |
 
-917,873 bytes, 9 keyframes. The lane copies cost bytes: `lanes: 2` is 895,918 bytes, `noiseFrames: 4` 903,643, both together 886,154, `lanes: 4` 939,295. With `pool: "shade"` the noise is solid blocks (931,373 bytes).
+818,290 bytes, 9 keyframes. The lane copies cost bytes: `lanes: 2` is 796,375 bytes, `noiseFrames: 4` 804,060, both together 786,611, `lanes: 4` 839,696. With `pool: "shade"` the noise is solid blocks (831,790 bytes).
 
 ## typewriter
 
@@ -83,7 +83,7 @@ The line is typed letter by letter. Each character of the tagline, space include
 | `blink` | `0` | 0 = the cursor leaves when the line settles; > 0 = it stays and blinks with this period (seconds) during the hold |
 | `jitter` | `0.5` | spread of the keystroke intervals, in [0, 1]: 0 = even, 1 = from almost nothing to twice the mean |
 
-846,125 bytes, 9 keyframes (3 per tagline).
+748,614 bytes, 9 keyframes (3 per tagline).
 
 ## wipe
 
@@ -94,7 +94,7 @@ One window per tagline sweeps over the line, and the knockout shares the window.
 | `direction` | `"right"` | way the edge travels: `"right"`, `"left"`, `"down"`, `"up"`, `"center"` (opens outwards), `"edges"` (closes inwards) |
 | `steps` | `0` | 0 = smooth linear sweep; *n* > 0 = *n* discrete steps |
 
-856,381 bytes, 3 keyframes.
+756,974 bytes, 3 keyframes.
 
 ## dissolve
 
@@ -105,7 +105,7 @@ Glyph cells switch on in ordered-dither order until the line is whole. Each tagl
 | `matrix` | `4` | dither tile in cells: `2`, `4` or `8` (4, 16 or 64 switch-on steps) |
 | `order` | `"bayer"` | `"bayer"` = ordered dither; `"random"` = shuffled thresholds |
 
-861,688 bytes, 18 keyframes (matrix 8: 875,398 bytes, 45 keyframes).
+762,281 bytes, 18 keyframes (matrix 8: 775,991 bytes, 45 keyframes).
 
 ## fall
 
@@ -117,7 +117,7 @@ Glyph groups drop into place with an ease-out, their start times staggered left 
 | `group` | `"letter"` | `"letter"` = runs of inked columns between blank ones. Fonts that butt letters together (like the bundled ANSI Shadow) leave fewer runs than letters, so those runs are cut into 6-column chunks. `"column"` = every inked column falls on its own |
 | `stagger` | `0.6` | fraction of `seconds` the start times spread over, in [0, 1] |
 
-886,034 bytes, 26 keyframes. `group: "column"` is the heaviest option: 984,398 bytes at the template size, 64,178 bytes under the 1 MiB budget of a 240 px banner, so a wider banner or longer taglines can push it over.
+786,075 bytes, 26 keyframes. `group: "column"` is the heaviest option: 882,319 bytes at the template size.
 
 ## glitch
 
@@ -130,7 +130,7 @@ The line appears at once. Then, for `seconds`, a few rows per tick jump sideways
 | `flashes` | `4` | one-tick noise flashes during the reveal; 0 = none |
 | `noiseAlpha` | `0.65` | alpha of the noise glyphs |
 
-858,256 bytes, 12 keyframes.
+760,745 bytes, 12 keyframes.
 
 ## infall
 
@@ -143,7 +143,7 @@ The letters are matter in orbit around the point the field is drawn around: the 
 | `stagger` | `0.5` | share of the time between the first letter's start and the last one's, in [0, 1) |
 | `pull` | `2.4` | how slowly a letter gets going and how fast it ends; 1 = steady |
 
-Unlike the others it is a baked flipbook, one frame per tick of `fps`, drawn in the glyphs of [shape cells](fields.md#shape-cells). That makes it light to play and heavy to store, about 3 KB a frame: 1,472,007 bytes on the template, over the budget. Give it `fps: 8` to `12` and a short field loop, as in [the example](examples/blackhole-infall.config.mjs) (3 two-line taglines, 1,018,685 bytes).
+Unlike the others it is a baked flipbook, one frame per tick of `fps`, drawn in the glyphs of [shape cells](fields.md#shape-cells). That makes it light to play and heavy to store, about 3 KB a frame: 1,258,444 bytes on the template. Give it `fps: 8` to `12` and a short field loop, as in [the example](examples/blackhole-infall.config.mjs) (3 two-line taglines, 855,448 bytes).
 
 ## none
 

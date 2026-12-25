@@ -12,19 +12,19 @@ Every field preset, reveal preset, bundled tagline font and glyph set, four fiel
 
 | `field.preset` | preview | bytes |
 | --- | --- | ---: |
-| `waves` | <img src="field-waves.svg" width="440" alt="waves field sample"> | 74,087 |
-| `stars` | <img src="field-stars.svg" width="440" alt="stars field sample"> | 53,371 |
-| `rain` | <img src="field-rain.svg" width="440" alt="rain field sample"> | 74,722 |
-| `caustics` | <img src="field-caustics.svg" width="440" alt="caustics field sample"> | 72,555 |
-| `ripples` | <img src="field-ripples.svg" width="440" alt="ripples field sample"> | 76,413 |
-| `interference` | <img src="field-interference.svg" width="440" alt="interference field sample"> | 71,831 |
-| `halo` | <img src="field-halo.svg" width="440" alt="halo field sample"> | 81,796 |
-| `mesh` | <img src="field-mesh.svg" width="440" alt="mesh field sample"> | 73,648 |
-| `contour` | <img src="field-contour.svg" width="440" alt="contour field sample"> | 65,734 |
-| `vortex` | <img src="field-vortex.svg" width="440" alt="vortex field sample"> | 74,126 |
-| `sharks` | <img src="field-sharks.svg" width="440" alt="sharks field sample"> | 53,072 |
-| `solid` | <img src="field-solid.svg" width="440" alt="solid field sample"> | 64,848 |
-| `blackhole` | <img src="field-blackhole.svg" width="440" alt="blackhole field sample"> | 131,919 |
+| `waves` | <img src="field-waves.svg" width="440" alt="waves field sample"> | 68,146 |
+| `stars` | <img src="field-stars.svg" width="440" alt="stars field sample"> | 50,444 |
+| `rain` | <img src="field-rain.svg" width="440" alt="rain field sample"> | 67,926 |
+| `caustics` | <img src="field-caustics.svg" width="440" alt="caustics field sample"> | 66,282 |
+| `ripples` | <img src="field-ripples.svg" width="440" alt="ripples field sample"> | 71,829 |
+| `interference` | <img src="field-interference.svg" width="440" alt="interference field sample"> | 68,155 |
+| `halo` | <img src="field-halo.svg" width="440" alt="halo field sample"> | 71,384 |
+| `mesh` | <img src="field-mesh.svg" width="440" alt="mesh field sample"> | 68,609 |
+| `contour` | <img src="field-contour.svg" width="440" alt="contour field sample"> | 63,214 |
+| `vortex` | <img src="field-vortex.svg" width="440" alt="vortex field sample"> | 66,529 |
+| `sharks` | <img src="field-sharks.svg" width="440" alt="sharks field sample"> | 50,194 |
+| `solid` | <img src="field-solid.svg" width="440" alt="solid field sample"> | 60,334 |
+| `blackhole` | <img src="field-blackhole.svg" width="440" alt="blackhole field sample"> | 114,072 |
 
 ## Shape cells
 
@@ -32,10 +32,10 @@ Fields in `field.cells: "shape"` (see [fields.md](../fields.md#shape-cells)) at 
 
 | `field.preset` | preview | bytes |
 | --- | --- | ---: |
-| `contour` | <img src="shape-contour.svg" width="440" alt="contour shape sample"> | 105,312 |
-| `caustics` | <img src="shape-caustics.svg" width="440" alt="caustics shape sample"> | 131,167 |
-| `vortex` | <img src="shape-vortex.svg" width="440" alt="vortex shape sample"> | 129,005 |
-| `sharks` | <img src="shape-sharks.svg" width="440" alt="sharks shape sample"> | 67,177 |
+| `contour` | <img src="shape-contour.svg" width="440" alt="contour shape sample"> | 93,864 |
+| `caustics` | <img src="shape-caustics.svg" width="440" alt="caustics shape sample"> | 112,499 |
+| `vortex` | <img src="shape-vortex.svg" width="440" alt="vortex shape sample"> | 109,830 |
+| `sharks` | <img src="shape-sharks.svg" width="440" alt="sharks shape sample"> | 60,010 |
 
 ## Reveals
 
@@ -43,15 +43,15 @@ Fields in `field.cells: "shape"` (see [fields.md](../fields.md#shape-cells)) at 
 
 | `reveal.preset` | preview | bytes |
 | --- | --- | ---: |
-| `scramble` | <img src="reveal-scramble.svg" width="440" alt="scramble reveal sample"> | 84,955 |
-| `decrypt` | <img src="reveal-decrypt.svg" width="440" alt="decrypt reveal sample"> | 97,422 |
-| `typewriter` | <img src="reveal-typewriter.svg" width="440" alt="typewriter reveal sample"> | 64,625 |
-| `wipe` | <img src="reveal-wipe.svg" width="440" alt="wipe reveal sample"> | 68,161 |
-| `dissolve` | <img src="reveal-dissolve.svg" width="440" alt="dissolve reveal sample"> | 72,245 |
-| `fall` | <img src="reveal-fall.svg" width="440" alt="fall reveal sample"> | 77,397 |
-| `glitch` | <img src="reveal-glitch.svg" width="440" alt="glitch reveal sample"> | 72,516 |
-| `infall` | <img src="reveal-infall.svg" width="440" alt="infall reveal sample"> | 179,415 |
-| `none` | <img src="reveal-none.svg" width="440" alt="none reveal sample"> | 61,958 |
+| `scramble` | <img src="reveal-scramble.svg" width="440" alt="scramble reveal sample"> | 78,638 |
+| `decrypt` | <img src="reveal-decrypt.svg" width="440" alt="decrypt reveal sample"> | 90,465 |
+| `typewriter` | <img src="reveal-typewriter.svg" width="440" alt="typewriter reveal sample"> | 58,308 |
+| `wipe` | <img src="reveal-wipe.svg" width="440" alt="wipe reveal sample"> | 61,236 |
+| `dissolve` | <img src="reveal-dissolve.svg" width="440" alt="dissolve reveal sample"> | 65,320 |
+| `fall` | <img src="reveal-fall.svg" width="440" alt="fall reveal sample"> | 70,336 |
+| `glitch` | <img src="reveal-glitch.svg" width="440" alt="glitch reveal sample"> | 66,199 |
+| `infall` | <img src="reveal-infall.svg" width="440" alt="infall reveal sample"> | 150,341 |
+| `none` | <img src="reveal-none.svg" width="440" alt="none reveal sample"> | 55,641 |
 
 ## Fonts
 
@@ -59,25 +59,25 @@ Fields in `field.cells: "shape"` (see [fields.md](../fields.md#shape-cells)) at 
 
 | `tagline.font` | preview | bytes |
 | --- | --- | ---: |
-| `ansi-shadow` | <img src="font-ansi-shadow.svg" width="440" alt="ansi-shadow font sample"> | 75,413 |
-| `standard` | <img src="font-standard.svg" width="440" alt="standard font sample"> | 68,762 |
-| `big` | <img src="font-big.svg" width="440" alt="big font sample"> | 71,713 |
-| `slant` | <img src="font-slant.svg" width="440" alt="slant font sample"> | 68,583 |
-| `small` | <img src="font-small.svg" width="440" alt="small font sample"> | 66,296 |
-| `shadow` | <img src="font-shadow.svg" width="440" alt="shadow font sample"> | 66,464 |
-| `block` | <img src="font-block.svg" width="440" alt="block font sample"> | 72,837 |
-| `lean` | <img src="font-lean.svg" width="440" alt="lean font sample"> | 72,678 |
-| `mini` | <img src="font-mini.svg" width="440" alt="mini font sample"> | 63,020 |
-| `script` | <img src="font-script.svg" width="440" alt="script font sample"> | 68,669 |
-| `banner` | <img src="font-banner.svg" width="440" alt="banner font sample"> | 76,004 |
-| `smslant` | <img src="font-smslant.svg" width="440" alt="smslant font sample"> | 66,148 |
-| `smshadow` | <img src="font-smshadow.svg" width="440" alt="smshadow font sample"> | 64,028 |
-| `smscript` | <img src="font-smscript.svg" width="440" alt="smscript font sample"> | 66,020 |
-| `blocks` | <img src="font-blocks.svg" width="440" alt="blocks font sample"> | 79,091 |
-| `blocks-shadow` | <img src="font-blocks-shadow.svg" width="440" alt="blocks-shadow font sample"> | 83,488 |
-| `blocks-thin` | <img src="font-blocks-thin.svg" width="440" alt="blocks-thin font sample"> | 75,619 |
-| `pixel` | <img src="font-pixel.svg" width="440" alt="pixel font sample"> | 67,127 |
-| `blocks-3d` | <img src="font-blocks-3d.svg" width="440" alt="blocks-3d font sample"> | 84,347 |
+| `ansi-shadow` | <img src="font-ansi-shadow.svg" width="440" alt="ansi-shadow font sample"> | 69,440 |
+| `standard` | <img src="font-standard.svg" width="440" alt="standard font sample"> | 63,053 |
+| `big` | <img src="font-big.svg" width="440" alt="big font sample"> | 66,004 |
+| `slant` | <img src="font-slant.svg" width="440" alt="slant font sample"> | 62,874 |
+| `small` | <img src="font-small.svg" width="440" alt="small font sample"> | 60,587 |
+| `shadow` | <img src="font-shadow.svg" width="440" alt="shadow font sample"> | 60,755 |
+| `block` | <img src="font-block.svg" width="440" alt="block font sample"> | 67,128 |
+| `lean` | <img src="font-lean.svg" width="440" alt="lean font sample"> | 66,969 |
+| `mini` | <img src="font-mini.svg" width="440" alt="mini font sample"> | 57,311 |
+| `script` | <img src="font-script.svg" width="440" alt="script font sample"> | 62,960 |
+| `banner` | <img src="font-banner.svg" width="440" alt="banner font sample"> | 70,295 |
+| `smslant` | <img src="font-smslant.svg" width="440" alt="smslant font sample"> | 60,439 |
+| `smshadow` | <img src="font-smshadow.svg" width="440" alt="smshadow font sample"> | 58,319 |
+| `smscript` | <img src="font-smscript.svg" width="440" alt="smscript font sample"> | 60,311 |
+| `blocks` | <img src="font-blocks.svg" width="440" alt="blocks font sample"> | 73,382 |
+| `blocks-shadow` | <img src="font-blocks-shadow.svg" width="440" alt="blocks-shadow font sample"> | 77,483 |
+| `blocks-thin` | <img src="font-blocks-thin.svg" width="440" alt="blocks-thin font sample"> | 69,910 |
+| `pixel` | <img src="font-pixel.svg" width="440" alt="pixel font sample"> | 61,418 |
+| `blocks-3d` | <img src="font-blocks-3d.svg" width="440" alt="blocks-3d font sample"> | 78,262 |
 
 ## Glyph sets
 
@@ -85,15 +85,15 @@ Fields in `field.cells: "shape"` (see [fields.md](../fields.md#shape-cells)) at 
 
 | `field.ramp` | preview | bytes |
 | --- | --- | ---: |
-| `classic` | <img src="set-classic.svg" width="440" alt="classic set sample"> | 81,353 |
-| `digits` | <img src="set-digits.svg" width="440" alt="digits set sample"> | 80,707 |
-| `dots` | <img src="set-dots.svg" width="440" alt="dots set sample"> | 79,660 |
-| `squares` | <img src="set-squares.svg" width="440" alt="squares set sample"> | 81,411 |
-| `shapes` | <img src="set-shapes.svg" width="440" alt="shapes set sample"> | 81,411 |
-| `shade` | <img src="set-shade.svg" width="440" alt="shade set sample"> | 81,411 |
-| `binary` | <img src="set-binary.svg" width="440" alt="binary set sample"> | 65,758 |
-| `lines` | <img src="set-lines.svg" width="440" alt="lines set sample"> | 81,411 |
-| `shape` | <img src="set-shape.svg" width="440" alt="shape set sample"> | 147,807 |
+| `classic` | <img src="set-classic.svg" width="440" alt="classic set sample"> | 74,996 |
+| `digits` | <img src="set-digits.svg" width="440" alt="digits set sample"> | 74,096 |
+| `dots` | <img src="set-dots.svg" width="440" alt="dots set sample"> | 79,012 |
+| `squares` | <img src="set-squares.svg" width="440" alt="squares set sample"> | 80,763 |
+| `shapes` | <img src="set-shapes.svg" width="440" alt="shapes set sample"> | 80,763 |
+| `shade` | <img src="set-shade.svg" width="440" alt="shade set sample"> | 80,763 |
+| `binary` | <img src="set-binary.svg" width="440" alt="binary set sample"> | 62,637 |
+| `lines` | <img src="set-lines.svg" width="440" alt="lines set sample"> | 80,763 |
+| `shape` | <img src="set-shape.svg" width="440" alt="shape set sample"> | 135,655 |
 
 ## Colours
 
@@ -101,6 +101,6 @@ The field's and the taglines' own hues instead of the one `accent` (see [fields.
 
 | `sample` | preview | bytes |
 | --- | --- | ---: |
-| `bands`<br>`field.colors: ["#2D8CE6", "#8A5CF6", "#E62D42"]` | <img src="color-bands.svg" width="440" alt="bands color sample"> | 81,355 |
-| `gradient`<br>`field.gradient: ["#14A38B", "#2D8CE6", "#8A5CF6", "#E62D42"]` | <img src="color-gradient.svg" width="440" alt="gradient color sample"> | 81,620 |
-| `two-tone`<br>`tagline.color: "#2D8CE6", tagline.shadowColor: "#8A5CF6"` | <img src="color-two-tone.svg" width="440" alt="two-tone color sample"> | 81,355 |
+| `bands`<br>`field.colors: ["#2D8CE6", "#8A5CF6", "#E62D42"]` | <img src="color-bands.svg" width="440" alt="bands color sample"> | 74,998 |
+| `gradient`<br>`field.gradient: ["#14A38B", "#2D8CE6", "#8A5CF6", "#E62D42"]` | <img src="color-gradient.svg" width="440" alt="gradient color sample"> | 75,263 |
+| `two-tone`<br>`tagline.color: "#2D8CE6", tagline.shadowColor: "#8A5CF6"` | <img src="color-two-tone.svg" width="440" alt="two-tone color sample"> | 74,998 |

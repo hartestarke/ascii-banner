@@ -4,6 +4,7 @@
 // drawn back in. Both are a baked flipbook on the tagline's own grid, drawn in
 // shape glyphs like field.cells "shape"; settled letters are plain text.
 import { GLYPH_SETS, SHAPE_SET } from "../glyphsets.mjs";
+import { bandedRow } from "../rows.mjs";
 import { SX, SY, despeckle, shapeCells } from "../shape.mjs";
 import { EMPTY, animate, keyframes, offCanvas } from "./common.mjs";
 
@@ -76,9 +77,9 @@ export default {
   },
 
   render(ctx) {
-    const { o, cfg, layout, figs, W, H, CUT, esc, num, num2, rgb, pct, jitter, runs, left, wrap, textRows, knockRows, delays } = ctx;
+    const { o, cfg, layout, figs, W, H, CUT, num, num2, rgb, pct, jitter, runs, left, wrap, textRows, knockRows, delays } = ctx;
     if (!figs.length) return EMPTY;
-    const { TPX, TPY, TROWS, rowY, SLOT_T, TDUR, NT, tickT } = layout;
+    const { TPX, TPY, TROWS, rowY, SLOT_T, TDUR, NT, tickT, TFONT } = layout;
     const { seconds, hold, fps } = cfg.reveal;
     const NOUT = Math.round(Math.min(o.out, hold) * fps);
     const out = NOUT && Math.min(o.out, hold); // too short for a frame = none
@@ -162,18 +163,18 @@ export default {
           const still = new Array(COLS).fill(" ");
           for (const c of cells) if (c.i === i && u <= c.start) still[c.col - first] = c.c;
           const settled = still.slice(-first).join("").trimEnd();
-          if (settled) body += `<text class="tg tx" y="${y}">${runs(settled)}</text>`;
+          if (settled) body += `<text class="tx" y="${y}">${runs(settled)}</text>`;
           const lit = [];
           for (let col = 0; col < COLS; col++) {
             for (let q = 0; q < samples.length; q++) samples[q] = buffer[(row * SY + Math.floor(q / SX)) * COLS * SX + col * SX + (q % SX)];
             lit.push(still[col] === " " ? { band: bandOf(samples), samples: samples.slice() } : { band: -1 });
           }
           const bands = despeckle(lit.map((c) => c.band));
-          ALPHAS.forEach((_, b) => {
-            const line = lit.map(({ samples: s }, col) => (bands[col] === b ? glyph(s, b, row * COLS + col) : " ")).join("").trimEnd();
-            const lead = line.length - line.trimStart().length;
-            if (line) body += `<text class="tg if${b}" x="${num2((first + lead) * TPX)}" y="${y}">${esc(line.slice(lead))}</text>`;
-          });
+          const chars = lit.map(({ samples: s }, col) => (bands[col] < 0 ? " " : glyph(s, bands[col], row * COLS + col)));
+          const drawn = chars.map((c, col) => (c === " " ? -1 : bands[col]));
+          const from = drawn.findIndex((b) => b >= 0), to = drawn.findLastIndex((b) => b >= 0) + 1;
+          if (from < 0) continue;
+          body += bandedRow(` x="${num2((first + from) * TPX)}" y="${y}"`, chars.slice(from, to), drawn.slice(from, to), "i");
         }
         return body;
       };
@@ -200,8 +201,8 @@ export default {
       keyframes(name, [["0", "visibility:visible"], [pct(tick), "visibility:hidden"], ["100", "visibility:hidden"]]);
     return {
       defs: "",
-      css: `\n${ALPHAS.map((a, b) => `.if${b}{fill:${rgb(a)}}`).join("")}` +
-        `\n.if,.io{visibility:hidden}${flips("if", seconds / NT)}${NOUT ? flips("io", out / NOUT) : ""}` +
+      css: `\n${ALPHAS.map((a, b) => `.i${b}{fill:${rgb(a)}}`).join("")}` +
+        `\n.if,.io{visibility:hidden;font-size:${TFONT}px}${flips("if", seconds / NT)}${NOUT ? flips("io", out / NOUT) : ""}` +
         `\n.is,.ik{${HIDE}}${show("is", seconds, leaves)}${CUT > 0 ? show("ik", seconds * 0.7, leaves + out * 0.2) : ""}\n${delays("id")}`,
       overlay: figs.map((_, p) => wrap(p, `${flip(p)}<g class="is id${p}">${textRows(p)}</g>`)).join("\n"),
       knockout: CUT > 0 ? figs.map((_, p) => wrap(p, `<g class="ik id${p}">${knockRows(p)}</g>`)).join("") : "",

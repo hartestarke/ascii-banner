@@ -106,8 +106,8 @@ export const DEFAULTS = {
     blockHeight: 1.32, // full block █ height in em (JetBrains Mono = 1.32); field.cells "half" and "shape" bound rowPitch by it
   },
   budget: {
-    // fail the build above this many raw bytes; null = 1 MiB per 240 px of the
-    // canvas height (src/index.mjs AUTO_BUDGET), 0 = no limit
+    // fail the build above this many raw bytes; null = 3 MiB per 240 px of the canvas
+    // height, with a warning from 1 MiB on (src/index.mjs TARGET), 0 = no limit
     maxBytes: null,
   },
   // The snapshot of every card that `ascii-banner fetch` takes of GitHub and

@@ -133,8 +133,8 @@ export default {
     // a bottom pixel drawn with ▀ ▄ █: twice the resolution, no ramp (pair with
     // dither). Block rows must overlap: rowPitch ≤ fontSize × font.blockHeight
     // − 1, so fontSize 10 with rowPitch 12 (square 6 px pixels). Block glyphs
-    // cost 3 bytes each: solid and sharks fit the budget, stars with bands: 1,
-    // a dense field like waves not at all. "shape" = the ramp glyph whose ink
+    // cost 3 bytes each: solid, sharks and stars stay under 1 MiB, a dense
+    // field like waves does not. "shape" = the ramp glyph whose ink
     // lies most like what the cell shows, so contours stay contours; a null ramp
     // is the "shape" set. Pair with fontSize 8, rowPitch 9.5 and a short loop.
     cells: "ramp",
@@ -161,7 +161,7 @@ export default {
     // warns). Example:
     //   sample: (x, y, t) => 0.5 + 0.5 * Math.sin(x / 60 + (2 * Math.PI * t) / 20),
     // Lighting every cell costs more bytes than the waves preset: pair it with
-    // bands: 1 or a shorter loopSeconds to stay under the budget.
+    // bands: 1 or a shorter loopSeconds to stay under 1 MiB.
     sample: null,
   },
 
@@ -172,8 +172,9 @@ export default {
   },
 
   budget: {
-    // Raw bytes above which the build fails; null = 1 MiB per 240 px of canvas
-    // height (1 MiB for a 240 px banner, more as cards make it taller); 0 = no limit.
+    // Raw bytes above which the build fails; null = 3 MiB per 240 px of canvas
+    // height (3 MiB for a 240 px banner, more as cards make it taller), with a
+    // warning from a third of that on; 0 = no limit.
     maxBytes: null,
   },
 

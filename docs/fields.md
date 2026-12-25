@@ -10,8 +10,9 @@ The [gallery](gallery/README.md#fields) renders every preset small.
 
 Byte figures below are full banners built from `banner.config.mjs` (three
 taglines) with only `field.preset` changed and `field.options: {}`, 880 × 240.
-Their budget is 1 MiB (1,048,576 bytes): `budget.maxBytes: null` allows 1 MiB
-per 240 px of canvas height, so a banner made taller by cards gets more.
+The size to aim for is 1 MiB (1,048,576 bytes): past it the build warns, and
+past 3 MiB it fails (`budget.maxBytes: null`; both grow per 240 px of canvas
+height, so a banner made taller by cards gets more).
 
 ## The `field` block
 
@@ -46,7 +47,7 @@ field: {
   word is read as a set name, so a misspelt one is an error. A glyph beyond
   ASCII takes 3 bytes of the file: on a field that lights most cells, like
   waves at the template size, every set but `classic`, `digits` and `binary`
-  goes over the 1 MiB budget (1.28–1.34 MB) unless `bands: 1` (888–917 KB).
+  goes past 1 MiB unless `bands: 1`.
   Every glyph must
   be in the bundled font subset (ASCII, `°` `·` `•` `∘` `∙`, Box Drawing
   U+2500–257F, Block Elements U+2580–259F, and the Geometric Shapes
@@ -81,8 +82,8 @@ t = loopSeconds) against frame 0 and warns when any cell jumps by more than
 0.02. All built-in presets are exactly periodic.
 
 **Size.** Each frame row is written in whichever of two layouts is shorter.
-One layout is a `<text>` per band. The other is a single `<text>` with a
-`<tspan>` per glyph run. Dense, banded presets favour the first, sparse ones
+One layout is a `<text>` per band. The other is a single `<text>` with an
+`<a>` per glyph run: without a link it draws like `<tspan>`, in half the bytes. Dense, banded presets favour the first, sparse ones
 the second. Raw size grows with lit cells and with band changes along a row.
 `bands: 1` roughly halves a dense field.
 
@@ -152,11 +153,11 @@ field: { preset: "solid", cells: "half", fontSize: 10, rowPitch: 12, dither: 4 }
   draws a faint line of double alpha; with `bands: 1` it does not show.
 - **Size.** A block glyph costs 3 bytes, and a row starts at its first drawn
   cell, so a field that lights a small part of the banner stays small:
-  `solid` is 605,634 bytes (376,404 with `bands: 1`) and `sharks` 622,520.
+  `solid` is 530,394 bytes (374,508 with `bands: 1`) and `sharks` 557,780.
   The preset sees the sample grid, so one that counts cells gets more of
-  them: `stars` doubles its stars and needs `bands: 1` (764,647; 1,088,945
-  with its 3 bands). A field that lights most cells does not fit: `waves` is
-  1,542,966 bytes even at `bands: 1`.
+  them: `stars` doubles its stars (`bands: 1`: 762,751; 962,811
+  with its 3 bands). A field that lights most cells is heavy: `waves` is
+  1,541,070 bytes even at `bands: 1`.
 
 ## Shape cells
 
@@ -185,9 +186,9 @@ field: { preset: "contour", cells: "shape", fontSize: 8, rowPitch: 9.5 }
 - **Row pitch.** With blocks in the ramp the bound of
   [half cells](#half-block-cells) applies: at `fontSize: 8`, 7.92 to 9.56.
 - **Size.** Small glyphs mean many cells: 184 × 25 at 8 px against 105 × 15.
-  At `fps: 8, loopSeconds: 8` the template takes 294,654 bytes with `sharks`,
-  695,875 with `vortex` and 815,595 with `caustics`; at the default 200 frames
-  they do not fit the budget. `dither` has nothing to act on and is an error.
+  At `fps: 8, loopSeconds: 8` the template takes 268,637 bytes with `sharks`,
+  581,579 with `vortex` and 676,505 with `caustics`; at the default 200 frames
+  they come to about three times that. `dither` has nothing to act on and is an error.
 
 The ink of every glyph is in `src/glyphshapes.mjs`, which
 `tools/mkshapes.mjs` measures with a headless Chrome. A `font.file` of your
@@ -202,7 +203,7 @@ slow liquid gradient.
   `fx`/`fy` are cycles per banner width on both axes, `k` is integer cycles
   per loop. Keep every `k` distinct.
 - `drive`: 2.4, the wave-sum divisor; lower = more saturated.
-- ramp `:. !/ \| 1? 7* 25 %0 &# 8@`, bands 3. **879,018 bytes**.
+- ramp `:. !/ \| 1? 7* 25 %0 &# 8@`, bands 3. **781,507 bytes**.
 
 ### stars
 A sparse starfield, each star twinkling on its own cycle; optional sideways
@@ -213,7 +214,7 @@ parallax drift at two depths.
   far layer drifts half that, rounded. A drifting star fades in and out over
   its slide, so the loop stays exact and the sky never tiles.
 - `seed`: 1.
-- ramp `. : + *`, bands 3. **652,366 bytes**.
+- ramp `. : + *`, bands 3. **569,184 bytes**.
 
 ### rain
 Streaks falling at three depths (speed ×1, ×2, ×3; nearer = brighter), with
@@ -222,7 +223,7 @@ a heavy head and a dashed fading tail.
 - `speed`: 2, falls per loop of the slowest depth (integer).
 - `tail`: 6 rows.
 - `seed`: 1.
-- ramp `┊ ┆ ╎ │ ┃`, bands 3. **871,914 bytes**.
+- ramp `┊ ┆ ╎ │ ┃`, bands 3. **740,082 bytes**.
 
 ### caustics
 Classic plasma: sines along x, y, the diagonal and an off-centre radius, all
@@ -230,7 +231,7 @@ with integer cycles. Only the bright network where the sum crosses zero
 shows, like light on a pool floor.
 - `scale`: 1, the spatial frequency multiplier.
 - `speed`: 1, an integer multiplier of every term's cycles per loop.
-- ramp = waves', bands 3. **975,695 bytes**.
+- ramp = waves', bands 3. **813,446 bytes**.
 
 ### ripples
 Rings expanding from a few seeded points, fading with distance. Only the
@@ -240,7 +241,7 @@ crests are lit, and they cross where the ring sets meet.
 - `decay`: 1.5; amplitude is `exp(-decay × distance in widths)`.
 - `rings`: 3 rings per loop from the first centre; centre i emits rings + i.
 - `seed`: 1.
-- ramp = waves', bands 3. **945,857 bytes**.
+- ramp = waves', bands 3. **843,282 bytes**.
 
 ### interference
 Two ring gratings whose centres orbit the middle in mirror image. Their
@@ -249,7 +250,7 @@ they meet.
 - `spacing`: 0.08 of the width (ring spacing).
 - `orbit`: 0.15 of the width (orbit radius).
 - `cycles`: 1 orbit per loop.
-- ramp = waves', bands 3. **930,159 bytes**.
+- ramp = waves', bands 3. **873,797 bytes**.
 
 ### halo
 A breathing corona: dim inside the ring (taglines sit there), brightest on
@@ -259,7 +260,7 @@ ring shows as two bright arcs at the ends.
 - `breath`: 0.12, the radius swing as a fraction of the radius.
 - `cycles`: 2 breaths per loop.
 - `softness`: 0.35, the outward falloff in widths.
-- ramp = waves', bands 3. **942,796 bytes**.
+- ramp = waves', bands 3. **791,700 bytes**.
 
 ### mesh
 Soft lights on closed Lissajous paths (integer frequencies) sum into a slowly
@@ -267,7 +268,7 @@ drifting gradient, like a design-tool mesh gradient.
 - `lights`: 4.
 - `radius`: 0.22, the glow radius in widths.
 - `seed`: 1.
-- ramp = waves', bands 3. **890,066 bytes**.
+- ramp = waves', bands 3. **809,164 bytes**.
 
 ### contour
 Survey lines over slowly morphing terrain (three integer-cycle sines), with
@@ -277,7 +278,7 @@ unbroken.
 - `thickness`: 0.25, the line width as a fraction of the interval.
 - `index`: 5 (0 = no index lines).
 - ramp `. : + #`, bands 2 (minor lines at `alpha.lo`, index lines at
-  `alpha.hi`). **722,719 bytes**.
+  `alpha.hi`). **646,417 bytes**.
 
 ### vortex
 A polar spiral, `sin(angle·arms + ln(r)·twist − 2π·cycles·t)`, turning about
@@ -286,7 +287,7 @@ banner ends.
 - `arms`: 3 (integer).
 - `twist`: 5, radians of winding per e-fold of radius.
 - `cycles`: 1 turn per loop.
-- ramp = waves', bands 3. **873,617 bytes**.
+- ramp = waves', bands 3. **717,110 bytes**.
 
 ### sharks
 Sharks seen from above cruise across the banner, each bending along its own
@@ -311,7 +312,7 @@ Outlines after [ascii-sharks](https://github.com/stackedlol/ascii-sharks)
 - `fish`: 0, the fraction of cells holding a one-cell fish; they gather in one
   school that drifts right → left, sways and wanders in place (try 0.015).
 - `seed`: 1.
-- ramp `: ; t % S X 8 # @`, bands 3. **459,544 bytes**.
+- ramp `: ; t % S X 8 # @`, bands 3. **409,246 bytes**.
 
 ### solid
 One lit solid turning in place: a torus, a trefoil knot or a rounded cube,
@@ -336,7 +337,7 @@ a torus seen edge-on vanishes into the knockout for a moment.
 - `specular`: 0.35, the highlight's share of a fully lit sample; `shininess`:
   18, its exponent.
 - ramp `. , - ~ : ; = ! * # $ @` (donut.c's), bands 3, gamma 1.
-  **553,424 bytes**; 605,634 in half cells at `fontSize: 10, rowPitch: 12,
+  **477,540 bytes**; 530,394 in half cells at `fontSize: 10, rowPitch: 12,
   dither: 4`.
 
 ### blackhole
@@ -362,8 +363,8 @@ Bayer picture.
 - `turns`: 1.2, orbits the inner edge makes per flow; `flows`: 1, times per
   loop the streaks are drawn out and replaced (integer).
 - `stars`: 0.35, share of a 13 px lattice that holds a twinkling star; `seed`: 1.
-- ramp ``.` :- ~= +* ?7 25 %0 &# 8@``, bands 3, gamma 1.15. **823,718 bytes**;
-  645,453 in shape cells at `fontSize: 8, rowPitch: 9.5, fps: 8,
+- ramp ``.` :- ~= +* ?7 25 %0 &# 8@``, bands 3, gamma 1.15. **719,199 bytes**;
+  561,760 in shape cells at `fontSize: 8, rowPitch: 9.5, fps: 8,
   loopSeconds: 8`.
 
 The [`infall`](reveals.md#infall) reveal makes the taglines out of its disc.
@@ -379,7 +380,7 @@ field: {
   sample: (x, y, t) => 0.5 + 0.5 * Math.sin(x / 60 + (2 * Math.PI * t) / 20),
   // A function that lights every cell writes more bytes than the waves preset
   // (this one is ~1.25 MB at the template size with three bands): one band
-  // or a shorter loop keeps it under the budget.
+  // or a shorter loop keeps it under 1 MiB.
   bands: 1,
 }
 ```

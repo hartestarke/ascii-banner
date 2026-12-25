@@ -39,8 +39,8 @@ test("frames follow each other with no gap or double, whatever the tick", async 
 test("the line leaves whole: its first frame out still shows most letters, its last none", async () => {
   const { svg } = await build({ seconds: 1.5, hold: 3, fps: 10 }, ["hello"]);
   const groups = [...svg.matchAll(/<g class="io"[^>]*>(.*?)<\/g>/g)].map((m) => m[1]);
-  const settled = (g) => [...g.matchAll(/<text class="tg tx"[^>]*>(.*?)<\/text>/g)].map((m) => m[1].replace(/<[^>]*>|\s/g, "")).join("").length;
-  const all = settled(/<g class="is id0">(.*?)<\/g>/.exec(svg)[1]);
+  const settled = (g) => [...g.matchAll(/<text class="tx"[^>]*>(.*?)<\/text>/g)].map((m) => m[1].replace(/<[^>]*>|\s/g, "")).join("").length;
+  const all = settled(/<g class="is id0">(.*?)<\/g>/.exec(svg)[1].replaceAll("tg tx", "tx"));
   assert.ok(settled(groups[0]) > 0.7 * all);
   assert.equal(settled(groups.at(-1)), 0);
   for (let k = 1; k < groups.length; k++) assert.ok(settled(groups[k]) <= settled(groups[k - 1]));
@@ -48,13 +48,13 @@ test("the line leaves whole: its first frame out still shows most letters, its l
 
 test("matter reaches a hole below the taglines' block, and an oversized line stays in place", async () => {
   const base = { taglines: ["hello"], field: { preset: "blackhole", fps: 1, loopSeconds: 2, stillAt: 1 }, reveal: { preset: "infall", seconds: 1, hold: 2, fps: 10 }, budget: { maxBytes: 0 } };
-  const matter = (svg) => [...svg.matchAll(/<text class="tg if\d" x="[-\d.]+" y="([-\d.]+)"/g)].map((m) => +m[1]);
+  const matter = (svg) => [...svg.matchAll(/<text class="i\d" x="[-\d.]+" y="([-\d.]+)"/g)].map((m) => +m[1]);
   const { svg: tall } = await buildBanner({ ...base, size: { width: 880, height: 480 }, tagline: { height: 200 } });
   assert.ok(Math.max(...matter(tall)) > 240);
 
   const { svg: wide } = await buildBanner({ ...base, tagline: { fill: 1.3, maxHeight: 2 } });
-  const row = (g) => /<text class="tg tx"[^>]*>(.*?)<\/text>/.exec(g)[1].replace(/<[^>]*>/g, "");
-  const first = /<g class="io"[^>]*>(.*?)<\/g>/.exec(wide)[1], settled = /<g class="is id0">(.*?)<\/g>/.exec(wide)[1];
+  const row = (g) => /<text class="tx"[^>]*>(.*?)<\/text>/.exec(g)[1].replace(/<[^>]*>/g, "");
+  const first = /<g class="io"[^>]*>(.*?)<\/g>/.exec(wide)[1], settled = /<g class="is id0">(.*?)<\/g>/.exec(wide)[1].replaceAll("tg tx", "tx");
   assert.equal(row(first).slice(0, 12), row(settled).slice(0, 12));
 });
 

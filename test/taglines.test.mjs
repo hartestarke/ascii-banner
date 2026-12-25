@@ -49,3 +49,10 @@ test("margin keeps a tagline moved aside off the edge", async () => {
   const [one, five] = [await left(1), await left(5)];
   assert.ok(Math.abs(five - 5 * one) < 0.3, `${one} ${five}`);
 });
+
+test("a big banner builds with a warning, a huge one fails", async () => {
+  const big = { taglines: ["hi"], field: { cells: "half", fontSize: 10, rowPitch: 12, bands: 1, fps: 30, loopSeconds: 20 } };
+  const { stats, warnings } = await buildBanner(big);
+  assert.ok(stats.rawBytes > 2 ** 20 && warnings.some((w) => w.includes(`${stats.rawBytes} bytes`)));
+  await assert.rejects(buildBanner({ ...big, field: { ...big.field, fps: 50 } }), /over budget\.maxBytes/);
+});

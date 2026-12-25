@@ -327,23 +327,24 @@ of a card banner's bytes are the field's. Measured with `ascii-banner build`:
 
 | Banner | Canvas | Raw bytes | Gzip | Text nodes |
 | --- | --- | ---: | ---: | ---: |
-| the default, no cards | 880 × 240 | 879,018 | 91,533 | 5,464 |
-| [`card-person`](examples/card-person.config.mjs) | 880 × 560 | 1,590,117 | 134,144 | 14,455 |
-| [`cards-pair`](examples/cards-pair.config.mjs) | 880 × 432 | 1,476,922 | 138,966 | 13,724 |
+| the default, no cards | 880 × 240 | 781,507 | 85,625 | 3,923 |
+| [`card-person`](examples/card-person.config.mjs) | 880 × 560 | 1,468,867 | 127,258 | 11,955 |
+| [`cards-pair`](examples/cards-pair.config.mjs) | 880 × 432 | 1,351,696 | 131,800 | 11,269 |
 
-The budget grows with the canvas: `budget.maxBytes: null` allows 1 MiB per
-240 px of height, never less than 1 MiB, so 2,446,677 bytes for `card-person`.
+The size to aim for grows with the canvas: 1 MiB per 240 px of height, never less
+than 1 MiB, so 2,446,677 bytes for `card-person`. Past it the build warns; past
+three times that it fails (`budget.maxBytes: null`).
 On that example:
 
 - The backdrop weighs most. `"window"` drops the field the card hides for good;
-  on `"dim"` the same banner is 2,149,153 bytes (`"cut"` keeps the field
+  on `"dim"` the same banner is 1,948,392 bytes (`"cut"` keeps the field
   whole too).
 - A field reveal keeps the field under the card until the front has passed: a
-  line reveal (`"decode"`) comes to 1,416,564 bytes, `intro: "none"` to
-  1,352,489.
+  line reveal (`"decode"`) comes to 1,301,342 bytes, `intro: "none"` to
+  1,242,541.
 - A `"natural"` avatar adds 58 KB raw (7 KB gzipped), a `"gray"` one 32 KB
   (4 KB).
-- `field.loopSeconds: 12` brings it down to 1,101,411 bytes and 9,735 text
+- `field.loopSeconds: 12` brings it down to 1,025,289 bytes and 8,161 text
   nodes.
 
 What visitors pay is mostly repaint. In headless Chrome with software

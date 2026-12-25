@@ -4,9 +4,8 @@
 import { NO_FIELD } from "./config.mjs";
 import { jitter } from "./jitter.mjs";
 import { REVEAL_PRESETS } from "./reveals/index.mjs";
+import { RUN, bandedRow, esc } from "./rows.mjs";
 
-// `>` too: a literal "]]>" is not allowed in XML character data.
-const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const escAttr = (s) => esc(s).replace(/"/g, "&quot;");
 /** One decimal: what the SVG carries for coordinates and font sizes. */
 export const num = (v) => (Math.round(v * 10) / 10).toString();
@@ -23,12 +22,12 @@ const rgbOf = (hex) => {
 
 /**
  * Figlet row → runs: solid blocks as bare text, shadow strokes in a dim
- * tspan. Spaces attach to the current run so they never open one of their own.
+ * run. Spaces attach to the current run so they never open one of their own.
  */
 function runs(row, isShadow) {
   let out = "", plain = "", cur = "", shadow = null;
   const flush = () => {
-    if (cur) out += shadow ? `<tspan class="s">${esc(cur)}</tspan>` : esc(cur);
+    if (cur) out += shadow ? `<${RUN} class="s">${esc(cur)}</${RUN}>` : esc(cur);
     plain += cur;
     cur = "";
   };
@@ -60,7 +59,7 @@ function runs(row, isShadow) {
  *   esc, num, num2  XML text escape; 1 and 2 decimal numbers
  *   rgb(a), jitter  tagline.color at alpha a; jitter(i) in [0, 1), the only RNG
  *   pct(s)          seconds → keyframe percent of TDUR (3 decimals, no "%")
- *   runs(row)       two-tone markup of a figlet row (bare text + <tspan class="s">)
+ *   runs(row)       two-tone markup of a figlet row (bare text + runs of class "s")
  *   left(p), wrap(p, body)          tagline p's left edge; body in a <g> moved there, so text starts at x=0
  *   rowText(p, i), rowKnock(p, i)   settled row as <text class="tg tx"> / its mask copy, "" if blank
  *   textRows(p), knockRows(p)       every row of tagline p
@@ -133,39 +132,8 @@ export function renderSvg(cfg, grid, field, layout, reveal, fontB64, extra = {})
   // Attributes repeat on thousands of text nodes, so each is trimmed: x
   // defaults to 0, xml:space comes from the root, y drops its decimal on whole pixels.
   const DELAY_DP = delayDecimals(FPS);
-  // Each row takes the shorter of two encodings, both glyph-exact and x-free
-  // (white-space:pre advances through the spaces) but for a left-trimmed block
-  // row's x: one <text> per band, or tspan runs in one <text>. The runs keep no
-  // glyph in the bare <text>: Firefox places a glyph in a tspan 1/60 px off one
-  // directly in <text>, flipping its pixel snap.
-  const perBand = (at, chars, bands) =>
-    field.bands.map((_, b) => {
-      const s = chars.map((c, i) => (bands[i] === b ? c : " ")).join("").trimEnd();
-      return s ? `<text class="b${b}"${at}>${esc(s)}</text>` : "";
-    }).join("");
-  const rowRuns = (at, chars, bands) => {
-    const count = field.bands.map(() => 0);
-    for (const b of bands) if (b >= 0) count[b]++;
-    const base = count.indexOf(Math.max(...count)); // ties → the dimmer band
-    const open = (b) => (b === base ? "<tspan>" : `<tspan class="b${b}">`);
-    let body = "", run = -1, gap = "";
-    chars.forEach((c, i) => {
-      const b = bands[i];
-      if (b < 0) return void (gap += c);
-      if (b === run) body += gap;
-      else body += run < 0 ? open(b) + gap : `</tspan>${gap}${open(b)}`;
-      run = b;
-      gap = "";
-      body += esc(c);
-    });
-    return `<text class="b${base}"${at}>${body}</tspan></text>`;
-  };
-  // Both encodings carry each glyph once, so string length ranks UTF-8 bytes too.
-  const fieldRow = ({ row, start, chars, bands }) => {
-    const at = `${start ? ` x="${num2(start * PX)}"` : ""} y="${num(y0 + row * PY + PY / 2)}"`;
-    const a = perBand(at, chars, bands), b = rowRuns(at, chars, bands);
-    return a.length <= b.length ? a : b;
-  };
+  const fieldRow = ({ row, start, chars, bands }) =>
+    bandedRow(`${start ? ` x="${num2(start * PX)}"` : ""} y="${num(y0 + row * PY + PY / 2)}"`, chars, bands, "b");
   const frames = field.frames.map((rows, f) => {
     const body = rows.map(fieldRow).join("");
     return flips
