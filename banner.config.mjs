@@ -27,7 +27,7 @@ export default {
     // Centre of each tagline as a fraction of the width: 0.5 = centred, lower
     // = further left. A line that would cross an edge stops `margin` columns
     // short of it. Also where a tagline's narrower lines sit in it. A field with one subject
-    // (blackhole, eye, tornado, solid, vortex) moves to the side the text leaves free.
+    // (blackhole, eye, tornado, jellyfish, fire, solid, vortex) moves to the side the text leaves free.
     x: 0.5,
     y: 0.5, // where the taglines sit in the height: 0 = top, 1 = bottom
     margin: 1, // columns a tagline moved aside with x or y keeps clear of the edge
@@ -133,7 +133,7 @@ export default {
     // cost 3 bytes each, so on a dense field like waves pair them with bands: 1.
     ramp: null,
     // > 1 deepens the dark side of the gradient (not applied to `sample`);
-    // null = the preset's (1.35, blackhole: 1.15, solid, eye and tornado: 1).
+    // null = the preset's (1.35, blackhole: 1.15, solid, eye, tornado, jellyfish and fire: 1).
     gamma: null,
     // 0 = plain quantising with a little per-cell jitter; 2, 4 or 8 = ordered
     // (Bayer) dither of that size, which turns gradients into regular patterns.
@@ -151,8 +151,8 @@ export default {
     // left of the text, so that it still faces it.
     flip: null,
     // The brightness field: waves, stars, rain, caustics, ripples, interference,
-    // halo, mesh, contour, vortex, sharks, solid, blackhole, eye or tornado (see docs/fields.md), or
-    // "none" for taglines without a field (no options). `options` tunes
+    // halo, mesh, contour, vortex, sharks, solid, blackhole, eye, tornado, jellyfish or
+    // fire (see docs/fields.md), or "none" for taglines without a field (no options). `options` tunes
     // the chosen preset: omitted keys keep its defaults, unknown keys are an
     // error. Shown: waves' options, with their defaults.
     preset: "waves",

@@ -2,11 +2,11 @@
 
 # ascii-banner
 
-An animated ASCII banner for your GitHub README, baked into one self-contained SVG. A brightness field is pushed through a glyph ramp and precomputed into a CSS frame-flip loop, because README images allow no JavaScript. Taglines set in a figlet font appear on top, one after another. Fifteen field presets (or your own function, or none), eight reveals (or none), nineteen bundled fonts and nine glyph sets, all picked in one config file. Inside it, any number of [info cards](#info-cards) of you or your repositories, neofetch-style, with live numbers from GitHub, come out of the field. Zero dependencies, Node ≥ 20.
+An animated ASCII banner for your GitHub README, baked into one self-contained SVG. A brightness field is pushed through a glyph ramp and precomputed into a CSS frame-flip loop, because README images allow no JavaScript. Taglines set in a figlet font appear on top, one after another. Seventeen field presets (or your own function, or none), eight reveals (or none), nineteen bundled fonts and nine glyph sets, all picked in one config file. Inside it, any number of [info cards](#info-cards) of you or your repositories, neofetch-style, with live numbers from GitHub, come out of the field. Zero dependencies, Node ≥ 20.
 
 ## Examples
 
-Seven looks from [`docs/examples/`](docs/examples), each with its config; `npm run examples` rebuilds them. The scenes make room for the text themselves: `tagline.x: 0` or `1` puts it at either edge and the scene on the other side, `taglines: []` leaves the scene alone in the middle ([docs/fields.md](docs/fields.md#placement)).
+Nine looks from [`docs/examples/`](docs/examples), each with its config; `npm run examples` rebuilds them. The scenes make room for the text themselves: `tagline.x: 0` or `1` puts it at either edge and the scene on the other side, `taglines: []` leaves the scene alone in the middle ([docs/fields.md](docs/fields.md#placement)).
 
 <img src="docs/examples/blackhole-infall.svg" width="880" alt="a black hole with its accretion disc in ASCII; two-line taglines stream out of the disc, settle, and are drawn back into the hole">
 
@@ -38,6 +38,28 @@ export default {
   tagline: { x: 1, margin: 5, maxHeight: 0.6, knockout: 8 },
   field: { preset: "tornado", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8, stillAt: 3 },
   reveal: { preset: "infall", seconds: 1.8, hold: 6.2, fps: 10, exit: { preset: "infall" } },
+};
+```
+
+<img src="docs/examples/fire-dissolve.svg" width="880" alt="flames in ASCII out of a fluid simulation; two-line taglines appear cell by cell and are drawn into the fire">
+
+```js
+export default {
+  taglines: ["hack them\nall", "make it\nwork"],
+  tagline: { x: 0, margin: 5, maxHeight: 0.6, knockout: 8 },
+  field: { preset: "fire", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8, stillAt: 3 },
+  reveal: { preset: "dissolve", seconds: 1.4, hold: 6.6, options: { matrix: 8, order: "random" }, exit: { preset: "infall" } },
+};
+```
+
+<img src="docs/examples/jellyfish-decrypt.svg" width="880" alt="a pulsing jellyfish in ASCII with trailing tentacles; two-line taglines lock in out of noise and are drawn up into its bell">
+
+```js
+export default {
+  taglines: ["counting\nstars", "let it\nexist"],
+  tagline: { x: 0, margin: 5, maxHeight: 0.6, knockout: 8 },
+  field: { preset: "jellyfish", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8, stillAt: 3 },
+  reveal: { preset: "decrypt", seconds: 1.8, hold: 6.2, pool: "classic", exit: { preset: "infall" } },
 };
 ```
 
@@ -194,7 +216,11 @@ The previews are animated SVGs: 440 × 120, a 6 s field loop at 6 fps, default o
 <td align="center"><img src="docs/gallery/field-eye.svg" width="440" alt="eye field"><br><code>eye</code> (<code>cells: "shape"</code>)</td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/gallery/field-tornado.svg" width="440" alt="tornado field"><br><code>tornado</code> (<code>cells: "shape"</code>)</td>
+<td align="center"><img src="docs/gallery/field-tornado.svg" width="440" alt="tornado field"><br><code>tornado</code> (<code>cells: "shape"</code>)</td>
+<td align="center"><img src="docs/gallery/field-jellyfish.svg" width="440" alt="jellyfish field"><br><code>jellyfish</code> (<code>cells: "shape"</code>)</td>
+</tr>
+<tr>
+<td align="center" colspan="2"><img src="docs/gallery/field-fire.svg" width="440" alt="fire field"><br><code>fire</code> (<code>cells: "shape"</code>)</td>
 </tr>
 </table>
 
@@ -340,11 +366,11 @@ export default {
 | `field.gradient` | `null` | 2–8 `#rrggbb` stops spread left → right across the width, every band at its own alpha; not with `colors` |
 | `field.bands` | `null` | alpha bands the ramp levels fold into: `3` = lo / mid / hi, `2` = lo / hi, `1` = all at hi (smallest file); `null` = the preset's |
 | `field.ramp` | `null` | glyph ramp, dim → bright, levels separated by spaces, the characters of one level interchangeable variants. Or a glyph set: `classic`, `digits`, `dots`, `squares`, `shapes`, `shade`, `binary`, `lines`, `shape` (a single lowercase word is read as a set name). A glyph beyond ASCII costs 3 bytes: on a dense field pair those sets with `bands: 1`. `null` = the preset's (waves: `classic`, `":. !/ \\\| 1? 7* 25 %0 &# 8@"`) |
-| `field.gamma` | `null` | > 1 deepens the dark side of the gradient (not applied to `sample`); `null` = the preset's: 1.35, `blackhole` 1.15, `solid`, `eye` and `tornado` 1 |
+| `field.gamma` | `null` | > 1 deepens the dark side of the gradient (not applied to `sample`); `null` = the preset's: 1.35, `blackhole` 1.15, `solid`, `eye`, `tornado`, `jellyfish` and `fire` 1 |
 | `field.dither` | `0` | `0` = plain quantising with a little per-cell jitter; `2`, `4` or `8` = ordered (Bayer) dither of that size |
 | `field.cells` | `"ramp"` | `"ramp"` = one ramp glyph per cell; `"half"` = each cell split into a top and a bottom pixel drawn with `▀ ▄ █`, twice the resolution and no ramp (pair it with `dither`). Rows must overlap: `rowPitch` from ¾ of `fontSize × font.blockHeight` up to 1 px less than it, e.g. `fontSize: 10, rowPitch: 12` (square 6 px pixels). `"shape"` = the ramp glyph whose ink lies most like what the cell shows, for contours instead of steps; a `null` ramp is the `shape` set, whose blocks need the same overlap: `fontSize: 8, rowPitch: 9.5`. Block glyphs cost 3 bytes: `solid` and `sharks` stay under 1 MiB, `waves` does not ([docs/fields.md](docs/fields.md#half-block-cells)) |
 | `field.flip` | `null` | `true` = the field mirrored left to right; `null` = only a scene that stands left of the text, so that it still faces it |
-| `field.preset` | `"waves"` | `waves`, `stars`, `rain`, `caustics`, `ripples`, `interference`, `halo`, `mesh`, `contour`, `vortex`, `sharks`, `solid`, `blackhole`, `eye` or `tornado`; `"none"` = no field and no knockout mask, taglines only |
+| `field.preset` | `"waves"` | `waves`, `stars`, `rain`, `caustics`, `ripples`, `interference`, `halo`, `mesh`, `contour`, `vortex`, `sharks`, `solid`, `blackhole`, `eye`, `tornado`, `jellyfish` or `fire`; `"none"` = no field and no knockout mask, taglines only |
 | `field.options` | the preset's | the preset's own knobs, merged over its defaults; unknown keys are an error. `ascii-banner presets` lists them, [docs/fields.md](docs/fields.md) explains them |
 | `field.sample` | `null` | `(x, y, t) => [0, 1]` replacing the preset; x, y = cell centre in px, t = seconds into the loop. Keep it periodic over `loopSeconds` or the build warns |
 

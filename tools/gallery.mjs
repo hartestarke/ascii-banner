@@ -37,6 +37,8 @@ const FIELD_SETTINGS = {
   blackhole: SHAPE,
   eye: SHAPE,
   tornado: SHAPE,
+  jellyfish: SHAPE,
+  fire: SHAPE,
 };
 // The presets shape cells are shown on besides blackhole.
 const SHAPE_FIELDS = { contour: {}, caustics: {}, vortex: {}, sharks: { options: { speed: 1 } } };
@@ -105,7 +107,7 @@ const FAMILIES = [
     intro:
       `\`field.preset\` with its default options (see [fields.md](../fields.md); \`sharks\` at ` +
       `\`speed: 1\`, one crossing in this short loop; \`solid\` in \`cells: "half"\` at fontSize 10, ` +
-      `rowPitch 12, \`dither: 4\`; \`blackhole\`, \`eye\` and \`tornado\` in \`cells: "shape"\` at fontSize 8, rowPitch 9.5). ${looks}; ` +
+      `rowPitch 12, \`dither: 4\`; \`blackhole\`, \`eye\`, \`tornado\`, \`jellyfish\` and \`fire\` in \`cells: "shape"\` at fontSize 8, rowPitch 9.5). ${looks}; ` +
       `tagline ${quoted(FIELD_TAGLINES)} in \`${TAGLINE.font}\`, scramble reveal.`,
   },
   {

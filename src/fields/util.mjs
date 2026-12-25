@@ -38,13 +38,19 @@ export const smooth = (a, b, v) => {
   return t * t * (3 - 2 * t);
 };
 
+/** rnd() of three integers without its loop: a field asks for millions. */
+const lattice = (a, b, c) => {
+  const h = Math.imul(Math.imul(Math.imul(0x811c9dc5 ^ a, 0x01000193) ^ b, 0x01000193) ^ c, 0x01000193);
+  return jitter((h >>> 0) % (1 << 20));
+};
+
 /** Value noise in [0, 1) on the integer lattice; a period (whole cells) makes that axis wrap, 0 = it does not. */
 export function noise(x, y, seed, periodX = 0, periodY = 0) {
   const i = Math.floor(x), j = Math.floor(y);
   const u = smooth(0, 1, x - i), v = smooth(0, 1, y - j);
   const wrap = (k, n) => (n ? ((k % n) + n) % n : k);
   const i0 = wrap(i, periodX), i1 = wrap(i + 1, periodX), j0 = wrap(j, periodY), j1 = wrap(j + 1, periodY);
-  return mix(mix(rnd(seed, i0, j0), rnd(seed, i1, j0), u), mix(rnd(seed, i0, j1), rnd(seed, i1, j1), u), v);
+  return mix(mix(lattice(seed, i0, j0), lattice(seed, i1, j0), u), mix(lattice(seed, i0, j1), lattice(seed, i1, j1), u), v);
 }
 
 /** Fractional part, always in [0, 1). */
@@ -62,6 +68,24 @@ export const space = (g) => ({
   /** The centre of a preset placed by its options x and y. */
   at: (o) => ({ cx: o.x, cy: (o.y * g.H) / g.W }),
 });
+
+/**
+ * Draws a round dot of radius r at (x, y), all in banner px, into a buffer of
+ * COLS × ROWS samples, brighter light winning. Its edge fades over a sample,
+ * and a dot smaller than one still lights the sample it is in.
+ */
+export function dot(buf, g, x, y, r, light) {
+  const { PX, PY, COLS, ROWS, y0 } = g;
+  const col0 = Math.floor(x / PX), row0 = Math.floor((y - y0) / PY);
+  const across = Math.ceil(r / PX), down = Math.ceil(r / PY);
+  for (let row = Math.max(0, row0 - down); row <= Math.min(ROWS - 1, row0 + down); row++)
+    for (let col = Math.max(0, col0 - across); col <= Math.min(COLS - 1, col0 + across); col++) {
+      const far = Math.hypot((col + 0.5) * PX - x, y0 + (row + 0.5) * PY - y);
+      const share = col === col0 && row === row0 ? 1 : clamp((r - far) / Math.min(PX, PY) + 0.5);
+      const i = row * COLS + col;
+      if (share * light > buf[i]) buf[i] = share * light;
+    }
+}
 
 /**
  * Sampler over per-frame buffers: build(t, f) returns COLS × ROWS cells

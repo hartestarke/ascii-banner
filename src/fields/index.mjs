@@ -32,6 +32,8 @@ import solid from "./solid.mjs";
 import blackhole from "./blackhole.mjs";
 import eye from "./eye.mjs";
 import tornado from "./tornado.mjs";
+import jellyfish from "./jellyfish.mjs";
+import fire from "./fire.mjs";
 
 export const FIELD_PRESETS = {
   waves,
@@ -49,4 +51,6 @@ export const FIELD_PRESETS = {
   blackhole,
   eye,
   tornado,
+  jellyfish,
+  fire,
 };

@@ -14,7 +14,7 @@ const resolve = (preset, tagline = {}, field = {}, taglines = ["hi"]) =>
 const placed = Object.keys(FIELD_PRESETS).filter((n) => FIELD_PRESETS[n].place);
 
 test("a subject takes the middle on its own, and the side the text leaves free", () => {
-  assert.deepEqual(placed.sort(), ["blackhole", "eye", "halo", "interference", "solid", "tornado", "vortex"]);
+  assert.deepEqual(placed.sort(), ["blackhole", "eye", "fire", "halo", "interference", "jellyfish", "solid", "tornado", "vortex"]);
   for (const name of placed.filter((n) => n !== "halo")) {
     const at = (...args) => { const f = resolve(name, ...args).field; return [f.options.x, f.flip]; };
     assert.deepEqual(at({}, {}, []), [0.5, false], name);
@@ -82,8 +82,8 @@ test("a placed config resolves to itself, and a bad place names its key", () => 
   assert.throws(() => resolve("waves", { y: 2 }), /tagline\.y/);
 });
 
-test("eye and tornado close their loop in every layout", async () => {
-  for (const preset of ["eye", "tornado"])
+test("the scenes close their loop in every layout", async () => {
+  for (const preset of ["eye", "tornado", "jellyfish", "fire"])
     for (const [taglines, tagline] of [[[], {}], [["hi"], { x: 0 }], [["hi"], { x: 1 }], [["hi"], { y: 0 }]]) {
       const { warnings } = await buildBanner({ taglines, tagline, field: { ...FIELD, preset } });
       assert.deepEqual(warnings, [], preset);

@@ -62,7 +62,7 @@ field: {
   and drawn on, the bands that exist.
 - **`gamma`**: `pow(v, gamma)` on the preset's value; > 1 deepens the darks.
   `null` takes the preset's: 1.35, but 1.15 for `blackhole`
-  and 1 for `solid`, `eye` and `tornado`, whose shading already is a brightness.
+  and 1 for `solid` and the other scenes, whose shading already is a brightness.
 - **`dither`**: `0` quantises as `floor((v ± 0.05 jitter) × levels)`. A
   matrix size `n` replaces the jitter with an n × n Bayer threshold,
   `floor(v × levels + bayer(col, row))`, so a gradient turns into a regular
@@ -128,7 +128,7 @@ sample of each.
 
 ## Placement
 
-`blackhole`, `eye`, `tornado`, `solid`, `vortex`, `interference` and `halo` are drawn around one subject, and it goes where the text is not:
+`blackhole`, `eye`, `tornado`, `jellyfish`, `fire`, `solid`, `vortex`, `interference` and `halo` are drawn around one subject, and it goes where the text is not:
 
 | layout | config |
 | --- | --- |
@@ -136,10 +136,10 @@ sample of each.
 | text at the left, the scene at the right | `tagline: { x: 0 }` |
 | text at the right, the scene at the left | `tagline: { x: 1 }` |
 | text along the bottom or the top, the scene above or below it | `tagline: { y: 1 }` or `{ y: 0 }`; give it room with a taller `size.height` or a smaller `tagline.maxHeight` |
-| anywhere you like | `field.options.x` and `y`, the centre as fractions of the banner (`tornado` stands on the ground, so it has only `x`) |
+| anywhere you like | `field.options.x` and `y`, the centre as fractions of the banner (`tornado` and `fire` stand on the ground, so they have only `x`) |
 
-With the text in the middle the solid, the hole, the eye and the tornado stand
-at the right, `vortex` and `interference` behind it; `halo` is always drawn
+With the text in the middle `vortex` and `interference` stay behind it and the
+rest stand at the right; `halo` is always drawn
 round the text. A subject left of the text is mirrored, so the hole's bright
 side, the eye's gaze and the light on the solid face the letters both ways;
 options such as `spin` and `roll` mean what they say before that.
@@ -417,7 +417,35 @@ funnel.
 - `bend`: 1, how far it leans and sways; 0 = upright and still.
 - `turns`: 4 per loop (integer). `debris`: 110 pieces.
 - `cloud`: 1, the brightness of the cloud; 0 = none. `seed`: 1.
-- ramp = waves', bands 3, gamma 1. **761,407 bytes**; 392,600 in shape cells at
+- ramp = waves', bands 3, gamma 1. **761,241 bytes**; 404,513 in shape cells at
+  `fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8`.
+
+### jellyfish
+A moon jelly swimming by whole pulses per loop: the bell draws in, opens
+again, and a wave runs down the arms and the tentacles behind it. A smaller
+one swims far off, specks sink through the water. Drawn for
+[shape cells](#shape-cells); the `infall` [exit](reveals.md#exits) takes the
+letters up into the bell.
+- `x`, `y`: `null`, the middle of the bell ([Placement](#placement)). `size`:
+  0.92, its width as a fraction of the banner's height.
+- `tilt`: 24, degrees it leans, its tentacles towards the text.
+- `pulses`: 2 per loop (integer).
+- `tentacles`: 11. `others`: 1, the smaller ones, 0 to 3. `snow`: 160 specks.
+  `seed`: 1.
+- ramp = waves', bands 3, gamma 1. **888,188 bytes**; 547,484 in shape cells at
+  `fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8`.
+
+### fire
+Flames out of a fluid simulation: burning fuel heats the gas, heat pulls it
+up, it curls and cools, and it shines brightest along its edge, where it meets
+the air. The last part of the loop fades into its start, up to 2 s of it.
+Drawn for [shape cells](#shape-cells); the build takes a second or two longer,
+a wide fire and a long loop more.
+- `x`: `null`, its middle ([Placement](#placement)). `width`: 0.42 of the
+  banner at its foot; 1 = a wall of fire.
+- `size`: 1, how high the flames reach.
+- `sparks`: 90. `seed`: 1, another fire.
+- ramp = waves', bands 3, gamma 1. **790,916 bytes**; 424,054 in shape cells at
   `fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8`.
 
 ## Writing your own
