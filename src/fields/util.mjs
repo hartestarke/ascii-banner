@@ -1,7 +1,7 @@
 // Helpers shared by the field presets. A preset is a pure function of
-// (col, row, frame) whose only randomness is field.mjs `jitter`, so a config
+// (col, row, frame) whose only randomness is `jitter`, so a config
 // always bakes the same SVG.
-import { jitter } from "../field.mjs";
+import { jitter } from "../jitter.mjs";
 
 export const TAU = Math.PI * 2;
 

@@ -10,6 +10,8 @@
 //             g = fieldGrid(cfg) and f runs 0..NF. Frame NF must equal frame 0
 //             (integer cycles and drifts per loop) or the loop seam jumps.
 //             field.gamma is applied on top.
+//   focus     optional (g, options) => the point the field is drawn around, in
+//             banner px, for the reveals that move the letters to and from it
 import waves from "./waves.mjs";
 import stars from "./stars.mjs";
 import rain from "./rain.mjs";
@@ -22,6 +24,7 @@ import contour from "./contour.mjs";
 import vortex from "./vortex.mjs";
 import sharks from "./sharks.mjs";
 import solid from "./solid.mjs";
+import blackhole from "./blackhole.mjs";
 
 export const FIELD_PRESETS = {
   waves,
@@ -36,4 +39,5 @@ export const FIELD_PRESETS = {
   vortex,
   sharks,
   solid,
+  blackhole,
 };

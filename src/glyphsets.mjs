@@ -14,4 +14,10 @@ export const GLYPH_SETS = {
   shade: "░ ▒ ▓ █",
   binary: "0 1",
   lines: "┊ ┆ │ ┃",
+  // For field.cells "shape", which draws the blocks in its brightest band only.
+  // No upright strokes: a flat grey cell matches | and i best, and whole areas
+  // of them read as a barcode across whatever the field does.
+  shape: "`'., -_~:; ^\"=+ /\\()<> ?7* 253 0%# &8@ ▖▗▘▝▂▃▎▍ ▄▀▌▐▅▆ ▙▛▜▟▇█",
 };
+/** field.ramp for a null one under field.cells "shape". */
+export const SHAPE_SET = "shape";

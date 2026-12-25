@@ -12,7 +12,7 @@ How each tagline appears is a pluggable **reveal preset**; the [gallery](gallery
 
 ```js
 reveal: {
-  preset: "scramble", // "scramble" | "decrypt" | "typewriter" | "wipe" | "dissolve" | "fall" | "glitch" | "none"
+  preset: "scramble", // "scramble" | "decrypt" | "typewriter" | "wipe" | "dissolve" | "fall" | "glitch" | "infall" | "none"
   seconds: 2.2,       // seconds a line spends revealing
   hold: 5.8,          // seconds a settled line holds before the next one starts
   fps: 20,            // step rate of stepped reveals (round(seconds × fps) ticks)
@@ -25,7 +25,7 @@ reveal: {
 
 **Colour.** `tagline.color` (`#rrggbb`, `null` = `accent`) paints the letters and everything a preset draws in letter colour: the scramble and decrypt noise, glitch's noise flashes and the typewriter cursor. `tagline.shadowColor` (`null` = `tagline.color`) paints the shadow strokes (`tagline.shadowGlyphs`), still at `tagline.shadowAlpha`. Left at `null`, the whole banner stays in the one `accent` hue, which is what keeps it theme-neutral on GitHub ([Fields → Colours](fields.md#colours)). The [gallery](gallery/README.md#colours) has a two-tone sample.
 
-**Noise glyphs.** `pool` is what scramble's noise band, decrypt's noise and glitch's flashes draw from: a glyph set name (`classic`, `digits`, `dots`, `squares`, `shapes`, `shade`, `binary`, `lines`; see [fields.md](fields.md#the-field-block)) or a string of your own glyphs, spaces ignored, each one in the font. `null` takes the field's ramp, so the noise matches the field: over `field.preset: "rain"` that is vertical bars only, and `pool: "classic"` gives the line the mixed ASCII noise of the default banner instead. The other presets draw no noise and ignore it. The [gallery](gallery/README.md#glyph-sets) shows each set as field and noise.
+**Noise glyphs.** `pool` is what scramble's noise band, decrypt's noise and glitch's flashes draw from: a glyph set name (`classic`, `digits`, `dots`, `squares`, `shapes`, `shade`, `binary`, `lines`, `shape`; see [fields.md](fields.md#the-field-block)) or a string of your own glyphs, spaces ignored, each one in the font. `null` takes the field's ramp, so the noise matches the field: over `field.preset: "rain"` that is vertical bars only, and `pool: "classic"` gives the line the mixed ASCII noise of the default banner instead. The other presets draw no noise and ignore it. The [gallery](gallery/README.md#glyph-sets) shows each set as field and noise.
 
 **Legacy `decode`.** Configs written before presets existed used a top-level `decode: { seconds, hold, fps, noiseFrames, lead, leadVar, rag, ragTicks, burst, noiseAlpha }`. It still works and means `preset: "scramble"`: `seconds`/`hold`/`fps` go to `reveal`, the rest to `options`. Giving both `decode` and `reveal` is an error.
 
@@ -40,6 +40,7 @@ Sizes below are for the template config (3 taglines, 880 × 240, default options
 | dissolve | 861,688 | 38.1 KB | 18 |
 | fall | 886,034 | 62.4 KB | 26 |
 | glitch | 858,256 | 34.6 KB | 12 |
+| infall | 1,472,007 | 633.2 KB | 4 |
 
 ## scramble (default)
 
@@ -130,6 +131,19 @@ The line appears at once. Then, for `seconds`, a few rows per tick jump sideways
 | `noiseAlpha` | `0.65` | alpha of the noise glyphs |
 
 858,256 bytes, 12 keyframes.
+
+## infall
+
+The letters are matter in orbit around the point the field is drawn around: the hole of [`blackhole`](fields.md#blackhole), or a spot at the right of the banner for a field that has none. A line streams out of the disc over `seconds` and settles left to right. At the end of its hold the side nearest the hole comes loose first; the letters break up into filaments and dust, swing round in front of the hole and are gone. Both ways they circle with the disc.
+
+| option | default | meaning |
+| --- | --- | --- |
+| `out` | `1.8` | seconds a line takes to fall in, taken from the end of `hold`; 0 = it stays and cuts to the next |
+| `turns` | `0.9` | orbits a letter makes on its way |
+| `stagger` | `0.5` | share of the time between the first letter's start and the last one's, in [0, 1) |
+| `pull` | `2.4` | how slowly a letter gets going and how fast it ends; 1 = steady |
+
+Unlike the others it is a baked flipbook, one frame per tick of `fps`, drawn in the glyphs of [shape cells](fields.md#shape-cells). That makes it light to play and heavy to store, about 3 KB a frame: 1,472,007 bytes on the template, over the budget. Give it `fps: 8` to `12` and a short field loop, as in [the example](examples/blackhole-infall.config.mjs) (3 two-line taglines, 1,018,685 bytes).
 
 ## none
 

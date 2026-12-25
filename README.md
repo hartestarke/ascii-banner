@@ -2,11 +2,22 @@
 
 # ascii-banner
 
-An animated ASCII banner for your GitHub README, baked into one self-contained SVG. A brightness field is pushed through a glyph ramp and precomputed into a CSS frame-flip loop, because README images allow no JavaScript. Taglines set in a figlet font appear on top, one after another. Twelve field presets (or your own function, or none), seven reveals (or none), nineteen bundled fonts and eight glyph sets, all picked in one config file. Inside it, any number of [info cards](#info-cards) of you or your repositories, neofetch-style, with live numbers from GitHub, come out of the field. Zero dependencies, Node ≥ 20.
+An animated ASCII banner for your GitHub README, baked into one self-contained SVG. A brightness field is pushed through a glyph ramp and precomputed into a CSS frame-flip loop, because README images allow no JavaScript. Taglines set in a figlet font appear on top, one after another. Thirteen field presets (or your own function, or none), eight reveals (or none), nineteen bundled fonts and nine glyph sets, all picked in one config file. Inside it, any number of [info cards](#info-cards) of you or your repositories, neofetch-style, with live numbers from GitHub, come out of the field. Zero dependencies, Node ≥ 20.
 
 ## Examples
 
-Four looks from [`docs/examples/`](docs/examples), each with its config; `npm run examples` rebuilds them.
+Five looks from [`docs/examples/`](docs/examples), each with its config; `npm run examples` rebuilds them.
+
+<img src="docs/examples/blackhole-infall.svg" width="880" alt="a black hole with its accretion disc in ASCII; two-line taglines stream out of the disc, settle, and are drawn back into the hole">
+
+```js
+export default {
+  taglines: ["beyond\nthe edge", "counting\nstars", "let it\nexist"],
+  tagline: { x: 0, margin: 5, maxHeight: 0.6, knockout: 8 },
+  field: { preset: "blackhole", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8, stillAt: 3 },
+  reveal: { preset: "infall", seconds: 1.8, hold: 5.2, fps: 10 },
+};
+```
 
 <img src="docs/examples/stars-3d.svg" width="880" alt="stars field drawn in dots under a four-colour gradient, two-tone blocks-3d taglines falling in">
 
@@ -156,6 +167,22 @@ The previews are animated SVGs: 440 × 120, a 6 s field loop at 6 fps, default o
 <td align="center"><img src="docs/gallery/field-sharks.svg" width="440" alt="sharks field"><br><code>sharks</code></td>
 <td align="center"><img src="docs/gallery/field-solid.svg" width="440" alt="solid field"><br><code>solid</code> (<code>cells: "half"</code>)</td>
 </tr>
+<tr>
+<td align="center" colspan="2"><img src="docs/gallery/field-blackhole.svg" width="440" alt="blackhole field"><br><code>blackhole</code> (<code>cells: "shape"</code>)</td>
+</tr>
+</table>
+
+**Shape cells** (`field.cells: "shape"`): the same presets with each glyph picked by where its ink lies, not only by how much of it there is ([docs/fields.md](docs/fields.md#shape-cells)):
+
+<table>
+<tr>
+<td align="center"><img src="docs/gallery/shape-contour.svg" width="440" alt="contour field in shape cells"><br><code>contour</code></td>
+<td align="center"><img src="docs/gallery/shape-caustics.svg" width="440" alt="caustics field in shape cells"><br><code>caustics</code></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/gallery/shape-vortex.svg" width="440" alt="vortex field in shape cells"><br><code>vortex</code></td>
+<td align="center"><img src="docs/gallery/shape-sharks.svg" width="440" alt="sharks field in shape cells"><br><code>sharks</code></td>
+</tr>
 </table>
 
 **Reveals** (`reveal.preset`; tune with `reveal.options`, see [docs/reveals.md](docs/reveals.md)):
@@ -175,7 +202,10 @@ The previews are animated SVGs: 440 × 120, a 6 s field loop at 6 fps, default o
 </tr>
 <tr>
 <td align="center"><img src="docs/gallery/reveal-glitch.svg" width="440" alt="glitch reveal"><br><code>glitch</code></td>
-<td align="center"><img src="docs/gallery/reveal-none.svg" width="440" alt="no reveal"><br><code>none</code></td>
+<td align="center"><img src="docs/gallery/reveal-infall.svg" width="440" alt="infall reveal"><br><code>infall</code></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><img src="docs/gallery/reveal-none.svg" width="440" alt="no reveal"><br><code>none</code></td>
 </tr>
 </table>
 
@@ -197,6 +227,9 @@ The previews are animated SVGs: 440 × 120, a 6 s field loop at 6 fps, default o
 <tr>
 <td align="center"><img src="docs/gallery/set-binary.svg" width="440" alt="binary glyph set"><br><code>binary</code></td>
 <td align="center"><img src="docs/gallery/set-lines.svg" width="440" alt="lines glyph set"><br><code>lines</code></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><img src="docs/gallery/set-shape.svg" width="440" alt="shape glyph set"><br><code>shape</code> (<code>cells: "shape"</code>)</td>
 </tr>
 </table>
 
@@ -230,7 +263,7 @@ export default {
 | --- | --- | --- |
 | `size.width`, `size.height` | `880`, `"auto"` | viewBox in px; the `<img>` scales it. `"auto"` = as tall as the taglines and the cards need (240 without cards); px = a fixed canvas they must fit into. Raw file size grows with width × height |
 | `accent` | `"#E62D42"` | the base hue: field, taglines and shadows default to this colour at different alphas, so the banner reads on every theme. `tagline.color` / `shadowColor` and `field.colors` / `gradient` override it per part |
-| `taglines` | `["hello world", "ascii banner", "make it yours"]` | lines revealed one after another; `[]` = pure field. A character the font lacks renders as its `?` and the build warns |
+| `taglines` | `["hello world", "ascii banner", "make it yours"]` | lines revealed one after another; `[]` = pure field. `"\n"` breaks one into lines. A character the font lacks renders as its `?` and the build warns |
 
 ### `tagline`
 
@@ -238,7 +271,8 @@ export default {
 | --- | --- | --- |
 | `tagline.fill` | `0.92` | the widest tagline spans at most this fraction of the width... |
 | `tagline.maxHeight` | `0.34` | ...and the letters at most this fraction of the height |
-| `tagline.x` | `0.5` | centre of each tagline as a fraction of the width; a line that would cross an edge stops a column short of it. With a lower `fill` it leaves room beside the text: `x: 0.4, fill: 0.66` with a `solid` at `x: 0.85` |
+| `tagline.x` | `0.5` | centre of each tagline as a fraction of the width; a line that would cross an edge stops `margin` columns short of it. Also where the narrower lines of a tagline sit in it: `0` = left, `1` = right. With a lower `fill` it leaves room beside the text: `x: 0.4, fill: 0.66` with a `solid` at `x: 0.85` |
+| `tagline.margin` | `1` | columns a tagline moved aside with `x` keeps clear of the edge |
 | `tagline.lineHeight` | `1.2` | row pitch in em; block glyphs span -0.3..1.02 em, so ≤ 1.32 stays seamless |
 | `tagline.shadowAlpha` | `0.5` | alpha of the shadow glyphs vs the solid ones |
 | `tagline.color` | `null` | `#rrggbb` of the letters and of what a reveal draws in letter colour (scramble and decrypt noise, glitch flashes, typewriter cursor); `null` = `accent` |
@@ -254,7 +288,7 @@ export default {
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `reveal.preset` | `"scramble"` | `"scramble"`, `"decrypt"`, `"typewriter"`, `"wipe"`, `"dissolve"`, `"fall"`, `"glitch"`, or `"none"`: each line shown settled for its slot, no animation |
+| `reveal.preset` | `"scramble"` | `"scramble"`, `"decrypt"`, `"typewriter"`, `"wipe"`, `"dissolve"`, `"fall"`, `"glitch"`, `"infall"`, or `"none"`: each line shown settled for its slot, no animation |
 | `reveal.seconds` | `2.2` | seconds a line spends revealing |
 | `reveal.hold` | `5.8` | seconds a settled line holds before the next one starts |
 | `reveal.fps` | `20` | step rate of stepped reveals; scramble reads as noise below ~15 |
@@ -274,11 +308,11 @@ export default {
 | `field.colors` | `null` | 1–3 `#rrggbb`, dimmest band first, the last filling the bands past it; `null` = `[accent]` ([docs/fields.md](docs/fields.md#colours)) |
 | `field.gradient` | `null` | 2–8 `#rrggbb` stops spread left → right across the width, every band at its own alpha; not with `colors` |
 | `field.bands` | `null` | alpha bands the ramp levels fold into: `3` = lo / mid / hi, `2` = lo / hi, `1` = all at hi (smallest file); `null` = the preset's |
-| `field.ramp` | `null` | glyph ramp, dim → bright, levels separated by spaces, the characters of one level interchangeable variants. Or a glyph set: `classic`, `digits`, `dots`, `squares`, `shapes`, `shade`, `binary`, `lines` (a single lowercase word is read as a set name). A glyph beyond ASCII costs 3 bytes: on a dense field pair those sets with `bands: 1`. `null` = the preset's (waves: `classic`, `":. !/ \\\| 1? 7* 25 %0 &# 8@"`) |
-| `field.gamma` | `null` | > 1 deepens the dark side of the gradient (not applied to `sample`); `null` = the preset's: 1.35, `solid` 1 |
+| `field.ramp` | `null` | glyph ramp, dim → bright, levels separated by spaces, the characters of one level interchangeable variants. Or a glyph set: `classic`, `digits`, `dots`, `squares`, `shapes`, `shade`, `binary`, `lines`, `shape` (a single lowercase word is read as a set name). A glyph beyond ASCII costs 3 bytes: on a dense field pair those sets with `bands: 1`. `null` = the preset's (waves: `classic`, `":. !/ \\\| 1? 7* 25 %0 &# 8@"`) |
+| `field.gamma` | `null` | > 1 deepens the dark side of the gradient (not applied to `sample`); `null` = the preset's: 1.35, `solid` 1, `blackhole` 1.15 |
 | `field.dither` | `0` | `0` = plain quantising with a little per-cell jitter; `2`, `4` or `8` = ordered (Bayer) dither of that size |
-| `field.cells` | `"ramp"` | `"ramp"` = one ramp glyph per cell; `"half"` = each cell split into a top and a bottom pixel drawn with `▀ ▄ █`, twice the resolution and no ramp (pair it with `dither`). Rows must overlap: `rowPitch` from ¾ of `fontSize × font.blockHeight` up to 1 px less than it, e.g. `fontSize: 10, rowPitch: 12` (square 6 px pixels). Block glyphs cost 3 bytes: `solid` and `sharks` fit the budget, `stars` with `bands: 1`, `waves` not at all ([docs/fields.md](docs/fields.md#half-block-cells)) |
-| `field.preset` | `"waves"` | `waves`, `stars`, `rain`, `caustics`, `ripples`, `interference`, `halo`, `mesh`, `contour`, `vortex`, `sharks` or `solid`; `"none"` = no field and no knockout mask, taglines only |
+| `field.cells` | `"ramp"` | `"ramp"` = one ramp glyph per cell; `"half"` = each cell split into a top and a bottom pixel drawn with `▀ ▄ █`, twice the resolution and no ramp (pair it with `dither`). Rows must overlap: `rowPitch` from ¾ of `fontSize × font.blockHeight` up to 1 px less than it, e.g. `fontSize: 10, rowPitch: 12` (square 6 px pixels). `"shape"` = the ramp glyph whose ink lies most like what the cell shows, for contours instead of steps; a `null` ramp is the `shape` set, whose blocks need the same overlap: `fontSize: 8, rowPitch: 9.5`. Block glyphs cost 3 bytes: `solid` and `sharks` fit the budget, `stars` with `bands: 1`, `waves` not at all ([docs/fields.md](docs/fields.md#half-block-cells)) |
+| `field.preset` | `"waves"` | `waves`, `stars`, `rain`, `caustics`, `ripples`, `interference`, `halo`, `mesh`, `contour`, `vortex`, `sharks`, `solid` or `blackhole`; `"none"` = no field and no knockout mask, taglines only |
 | `field.options` | the preset's | the preset's own knobs, merged over its defaults; unknown keys are an error. `ascii-banner presets` lists them, [docs/fields.md](docs/fields.md) explains them |
 | `field.sample` | `null` | `(x, y, t) => [0, 1]` replacing the preset; x, y = cell centre in px, t = seconds into the loop. Keep it periodic over `loopSeconds` or the build warns |
 
@@ -288,7 +322,7 @@ export default {
 | --- | --- | --- |
 | `font.file` | `null` | `null` = the bundled JetBrains Mono subset; or a path to your own `.woff2` |
 | `font.advance` | `0.6` | that font's glyph advance in em |
-| `font.blockHeight` | `1.32` | that font's full block `█` height in em; bounds `field.rowPitch` under `cells: "half"` |
+| `font.blockHeight` | `1.32` | that font's full block `█` height in em; bounds `field.rowPitch` under `cells: "half"` and `"shape"` |
 | `budget.maxBytes` | `null` | the build fails above this many raw bytes; `null` = 1 MiB per 240 px of canvas height, never less than 1 MiB; `0` = no limit |
 
 ### `cards` and `data`

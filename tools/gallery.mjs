@@ -11,7 +11,7 @@ import { buildBanner, ConfigError } from "../src/index.mjs";
 import { FIELD_PRESETS } from "../src/fields/index.mjs";
 import { REVEAL_PRESETS } from "../src/reveals/index.mjs";
 import { BUNDLED_FONTS } from "../src/fonts.mjs";
-import { GLYPH_SETS } from "../src/glyphsets.mjs";
+import { GLYPH_SETS, SHAPE_SET } from "../src/glyphsets.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const DEFAULT_OUT = join(ROOT, "docs", "gallery");
@@ -26,18 +26,25 @@ const MAX_BYTES = 200 * 1024;
 // loop; the default, 7 s, does not.
 const SIZE = { width: 440, height: 120 };
 const FIELD = { fps: 6, loopSeconds: 6, stillAt: 3 };
+// Shape cells, at a size and pitch their blocks tile at.
+const SHAPE = { cells: "shape", fontSize: 8, rowPitch: 9.5 };
 // Field settings a preset is shown with. Sharks turn round between crossings,
 // and two in 6 s would race, so the sample shows one crossing; a solid is a
 // dozen ramp glyphs tall, so it shows in half-block cells, as it is meant to.
 const FIELD_SETTINGS = {
   sharks: { options: { speed: 1 } },
   solid: { cells: "half", fontSize: 10, rowPitch: 12, dither: 4 },
+  blackhole: SHAPE,
 };
+// The presets shape cells are shown on besides blackhole.
+const SHAPE_FIELDS = { contour: {}, caustics: {}, vortex: {}, sharks: { options: { speed: 1 } } };
 // At 120 px the letter height, not the width, bounds the tagline: the default
 // maxHeight (0.34) sets 6- to 8-row fonts at 4.3-5.7 px, under the build's 6 px
 // legibility warning. 0.5 keeps them at 6 px or more.
 const TAGLINE = { font: "ansi-shadow", maxHeight: 0.5 };
 const REVEAL_TIMING = { seconds: 1.6, hold: 2.4 };
+// Reveal settings a preset is shown with: infall stores a frame per tick.
+const REVEAL_SETTINGS = { infall: { fps: 10 } };
 const BASE = {
   size: SIZE,
   tagline: TAGLINE,
@@ -54,7 +61,7 @@ const COLOR_TAGLINES = ["ascii banner"];
 
 // A non-ASCII glyph costs 3 bytes per cell, so those sets fold into one band.
 const isAscii = (s) => /^[\x20-\x7e]*$/.test(s);
-const setField = (name) => ({ ...FIELD, ramp: name, ...(isAscii(GLYPH_SETS[name]) ? {} : { bands: 1 }) });
+const setField = (name) => ({ ...FIELD, ramp: name, ...(name === SHAPE_SET ? SHAPE : isAscii(GLYPH_SETS[name]) ? {} : { bands: 1 }) });
 
 // Hues picked to read on white and on GitHub dark (#0d1117) next to the
 // default accent, #E62D42. `setting` is the index's first column.
@@ -96,8 +103,19 @@ const FAMILIES = [
     intro:
       `\`field.preset\` with its default options (see [fields.md](../fields.md); \`sharks\` at ` +
       `\`speed: 1\`, one crossing in this short loop; \`solid\` in \`cells: "half"\` at fontSize 10, ` +
-      `rowPitch 12, \`dither: 4\`). ${looks}; ` +
+      `rowPitch 12, \`dither: 4\`; \`blackhole\` in \`cells: "shape"\` at fontSize 8, rowPitch 9.5). ${looks}; ` +
       `tagline ${quoted(FIELD_TAGLINES)} in \`${TAGLINE.font}\`, scramble reveal.`,
+  },
+  {
+    key: "shapes",
+    prefix: "shape",
+    title: "Shape cells",
+    setting: "field.preset",
+    names: Object.keys(SHAPE_FIELDS),
+    config: (name) => ({ ...BASE, taglines: [], field: { ...FIELD, preset: name, ...SHAPE, ...SHAPE_FIELDS[name] } }),
+    intro:
+      `Fields in \`field.cells: "shape"\` (see [fields.md](../fields.md#shape-cells)) at fontSize ${SHAPE.fontSize}, ` +
+      `rowPitch ${SHAPE.rowPitch}, to compare with the same presets above. ${looks}, no taglines.`,
   },
   {
     key: "reveals",
@@ -105,11 +123,11 @@ const FAMILIES = [
     title: "Reveals",
     setting: "reveal.preset",
     names: Object.keys(REVEAL_PRESETS),
-    config: (name) => ({ ...BASE, taglines: REVEAL_TAGLINES, reveal: { preset: name, ...REVEAL_TIMING } }),
+    config: (name) => ({ ...BASE, taglines: REVEAL_TAGLINES, reveal: { preset: name, ...REVEAL_TIMING, ...REVEAL_SETTINGS[name] } }),
     intro:
       `\`reveal.preset\` with its default options (see [reveals.md](../reveals.md)). ${looks}, waves field; ` +
       `taglines ${quoted(REVEAL_TAGLINES)} in \`${TAGLINE.font}\`, ` +
-      `reveal ${REVEAL_TIMING.seconds} s + hold ${REVEAL_TIMING.hold} s per line.`,
+      `reveal ${REVEAL_TIMING.seconds} s + hold ${REVEAL_TIMING.hold} s per line, \`infall\` at \`fps: ${REVEAL_SETTINGS.infall.fps}\`.`,
   },
   {
     key: "fonts",
@@ -133,7 +151,7 @@ const FAMILIES = [
     intro:
       `\`field.ramp\` given as a glyph set name (see [fields.md](../fields.md#the-field-block)). ${looks}, ` +
       `waves field; scramble reveal, whose noise draws from the same set; tagline ${quoted(SET_TAGLINES)} ` +
-      `in \`${TAGLINE.font}\`. The sets beyond ASCII cost 3 bytes a glyph, so they take \`field.bands: 1\`.`,
+      `in \`${TAGLINE.font}\`. The sets beyond ASCII cost 3 bytes a glyph, so they take \`field.bands: 1\`; \`shape\` is shown in the shape cells it is made for.`,
   },
   {
     key: "colors",
@@ -177,7 +195,7 @@ function indexPage(outDir) {
     "",
     `This page is heavy: ${FAMILIES.reduce((n, f) => n + f.names.length, 0)} animated SVGs.`,
     "",
-    "Every field preset, reveal preset, bundled tagline font and glyph set, plus three colour samples, rendered small. " +
+    "Every field preset, reveal preset, bundled tagline font and glyph set, four fields in shape cells and three colour samples, rendered small. " +
       "Rebuild with `npm run gallery`. Sizes are raw bytes of these small SVGs; " +
       "[fields.md](../fields.md) and [reveals.md](../reveals.md) give full-size (880 × 240, 20 s) figures.",
   ];

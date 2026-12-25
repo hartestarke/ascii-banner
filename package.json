@@ -8,6 +8,7 @@
   },
   "exports": "./src/index.mjs",
   "scripts": {
+    "test": "node --test test/*.test.mjs",
     "gallery": "node tools/gallery.mjs",
     "examples": "node tools/examples.mjs"
   },

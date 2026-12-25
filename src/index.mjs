@@ -11,9 +11,9 @@ import { ImageError } from "./card/image.mjs";
 import { renderCard } from "./card/render.mjs";
 import { ConfigError, BUNDLED_GLYPHS, FIELD_REVEALS, NO_FIELD, assetPaths, parseRamp, resolveConfig } from "./config.mjs";
 import { renderEmerge } from "./emerge.mjs";
-import { bakeField, cellBrightness, fieldGrid } from "./field.mjs";
+import { bakeField, cellBrightness, fieldFocus, fieldGrid } from "./field.mjs";
 import { figletLaid, loadFlf } from "./figlet.mjs";
-import { layoutTaglines } from "./layout.mjs";
+import { layoutTaglines, stackLines } from "./layout.mjs";
 import { num2, renderReveal, renderSvg } from "./svg.mjs";
 
 export { ConfigError, DEFAULTS, NO_FIELD, PRESET_GAMMA, resolveConfig } from "./config.mjs";
@@ -117,7 +117,10 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
 
   const flf = loadFlf(paths.flf, cfg.tagline.font, { layout: cfg.tagline.layout });
   const missing = new Set();
-  const laid = cfg.taglines.map((t, i) => figletLaid(flf, t, missing, `taglines[${i}]`));
+  const laid = stackLines(
+    cfg.taglines.map((t, i) => t.split("\n").map((line) => figletLaid(flf, line, missing, `taglines[${i}]`))),
+    cfg.tagline.x,
+  );
   const figs = laid.map((l) => l.rows);
   const spans = laid.map((l) => l.spans);
   if (missing.size) warnings.push(`tagline font has no glyph for ${show(missing)}; drawn as its "?" glyph`);
@@ -125,19 +128,19 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
   // The taglines live in the header block, always at the top left.
   const headerCfg = { ...cfg, size: { width: header.w, height: header.h } };
   const layout = layoutTaglines(headerCfg, figs);
-  const reveal = renderReveal(headerCfg, layout, figs, pool, spans);
+  const reveal = renderReveal(headerCfg, layout, figs, pool, spans, { focus: fieldFocus(cfg, g), canvas: cfg.size });
 
   // Every character the SVG draws must exist in the embedded font, or the
   // browser falls back to a system monospace with a different advance and the
   // grid drifts out of register. A reveal's extraGlyphs include the pool noise
   // it actually draws; a null reveal.pool resolved to field.ramp, so that is
   // the key such glyphs are blamed on unless the user gave a pool of their own.
-  // Under block cells the field draws field.cells' glyphs, not the ramp's, but
+  // Under half cells the field draws field.cells' glyphs, not the ramp's, but
   // a card coming out of the field still draws its crest in the ramp's (each
   // level's last glyph, src/emerge.mjs). Cards check their own text.
   const inPool = new Set(pool);
   const extra = [...reveal.extraGlyphs];
-  const cellsMode = cfg.field.cells !== "ramp";
+  const cellsMode = cfg.field.cells === "half";
   const crest = cellsMode && cfg.cards.some((k) => FIELD_REVEALS.includes(k.reveal) && k.intro !== "none")
     ? parseRamp(cfg.field.ramp).slice(1).map((lvl) => lvl[lvl.length - 1])
     : [];

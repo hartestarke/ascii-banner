@@ -4,13 +4,8 @@
 // cell; svg.mjs turns it into markup.
 import { ConfigError, NO_FIELD, parseRamp } from "./config.mjs";
 import { FIELD_PRESETS } from "./fields/index.mjs";
-
-/** Deterministic integer hash → [0, 1) in 1/1024 steps. Every "random" choice uses it. */
-export const jitter = (i) => {
-  let x = (i + 1) * 2654435761;
-  x = (x ^ (x >>> 13)) * 1274126177;
-  return (((x ^ (x >>> 16)) >>> 0) % 1024) / 1024;
-};
+import { jitter } from "./jitter.mjs";
+import { SX as SHAPE_SX, SY as SHAPE_SY, despeckle, shapeCells } from "./shape.mjs";
 
 /**
  * Split ramp levels 1..L into n runs { lo, hi, rep, a }, one fill each: glyph
@@ -40,13 +35,14 @@ function bayer(n) {
   return m.map((r) => r.map((v) => v / (n * n)));
 }
 
-// field.cells modes that split a cell into SX × SY samples: sample k (row-major
-// within the cell) sets bit k of the index into glyphs.
+// field.cells modes that split a cell into SX × SY samples, row-major within
+// the cell. "half" sets bit k of the index into its glyphs by sample k.
 const CELLS = {
-  half: { SX: 1, SY: 2, glyphs: " ▀▄█" },
+  half: { SX: 1, SY: 2, glyphs: " ▀▄█", bake: bakeBlocks },
+  shape: { SX: SHAPE_SX, SY: SHAPE_SY, bake: bakeShapes },
 };
 
-/** The grid a sampler sees: the cell grid, or its samples under field.cells "half". */
+/** The grid a sampler sees: the cell grid, or its samples when field.cells splits the cells. */
 function sampleGrid(cfg, g) {
   const m = CELLS[cfg.field.cells];
   return m ? { ...g, PX: g.PX / m.SX, PY: g.PY / m.SY, COLS: g.COLS * m.SX, ROWS: g.ROWS * m.SY } : g;
@@ -79,6 +75,10 @@ export function fieldGrid(cfg) {
   };
 }
 
+/** The point the field is drawn around, in banner px, if its preset has one (fields/index.mjs), else null. */
+export const fieldFocus = (cfg, g) =>
+  (cfg.field.sample ? null : FIELD_PRESETS[cfg.field.preset]?.focus?.(g, cfg.field.options)) ?? null;
+
 /**
  * Brightness sampler for cell (col, row) at frame f, in [0, 1] before dither.
  * A preset's sampler (see src/fields/index.mjs) gets field.gamma applied on
@@ -110,8 +110,8 @@ function sampler(cfg, g) {
 
 /**
  * The field's brightness per cell: (col, row, f) → [0, 1], gamma applied as
- * the bake applies it, f taken modulo the loop. Under field.cells "half" it is
- * the mean of the cell's samples. NO_FIELD has no cells: always 0.
+ * the bake applies it, f taken modulo the loop. Where field.cells splits the
+ * cells it is the mean of the cell's samples. NO_FIELD has no cells: always 0.
  */
 export function cellBrightness(cfg, g) {
   if (cfg.field.preset === NO_FIELD) return () => 0;
@@ -129,7 +129,7 @@ export function cellBrightness(cfg, g) {
 /**
  * Bake the flipbook: frames[f] = [{ row, chars, bands }] for the non-empty
  * rows, chars = one glyph per column (" " for blank), bands = each cell's
- * colour band (-1 for blank), both right-trimmed; block cells also left-trim
+ * colour band (-1 for blank), both right-trimmed; split cells also left-trim
  * to `start`, the row's first drawn column. Also `seam`: the largest
  * brightness jump between frame 0 and one full loop later (0 for an exactly
  * periodic sampler, and for a still field, which never wraps).
@@ -138,7 +138,7 @@ export function bakeField(cfg, g) {
   if (cfg.field.preset === NO_FIELD) return { frames: [], ramp: [], bands: [], seam: 0 };
   const sg = sampleGrid(cfg, g);
   const at = sampler(cfg, sg);
-  const baked = CELLS[cfg.field.cells] ? bakeBlocks(cfg, g, at) : bakeRamp(cfg, g, at);
+  const baked = (CELLS[cfg.field.cells]?.bake ?? bakeRamp)(cfg, g, at);
   let seam = 0;
   if (cfg.field.fps)
     for (let row = 0; row < sg.ROWS; row++)
@@ -189,50 +189,73 @@ function bakeRamp(cfg, g, at) {
 }
 
 /**
+ * Rows of split cells: draw(row, f) → its { chars, bands }, a blank cell's band
+ * -1. Rows start at their first drawn column: block glyphs cost 3 bytes each,
+ * and a field drawn off-centre would otherwise lead every row with blanks.
+ */
+function splitRows({ ROWS, NF }, draw) {
+  return Array.from({ length: NF }, (_, f) => {
+    const out = [];
+    for (let row = 0; row < ROWS; row++) {
+      const { chars, bands: cellBands } = draw(row, f);
+      const start = cellBands.findIndex((b) => b >= 0);
+      if (start < 0) continue;
+      const end = cellBands.findLastIndex((b) => b >= 0) + 1;
+      out.push({ row, start, chars: chars.slice(start, end), bands: cellBands.slice(start, end) });
+    }
+    return out;
+  });
+}
+
+/** Alpha bands of split cells, spread evenly over field.alpha. */
+const evenBands = (n) => Array.from({ length: n }, (_, b) => ({ a: n === 1 ? 1 : b / (n - 1) }));
+
+/**
  * field.cells "half": every sample is thresholded on its own (Bayer on
  * the sample grid, else at 0.5) and the cell's lit samples pick its block
  * glyph. The band follows the mean of the cell's samples, so with field.bands
- * above 1 alpha carries the gradient on top of the dither. Rows start at their
- * first drawn column: block glyphs cost 3 bytes each, and a field drawn
- * off-centre would otherwise lead every row with blanks.
+ * above 1 alpha carries the gradient on top of the dither.
  */
 function bakeBlocks(cfg, g, at) {
-  const { SX, SY, glyphs } = CELLS[cfg.field.cells];
+  const { SX, SY, glyphs } = CELLS.half;
   const GLYPHS = [...glyphs];
   const S = SX * SY;
   const n = cfg.field.bands;
-  const BANDS = Array.from({ length: n }, (_, b) => ({ a: n === 1 ? 1 : b / (n - 1) }));
   const D = cfg.field.dither;
   const BAYER = D ? bayer(D) : null;
-  const { COLS, ROWS, NF } = g;
-  const frames = [];
-  for (let f = 0; f < NF; f++) {
-    const out = [];
-    for (let row = 0; row < ROWS; row++) {
-      const chars = [];
-      const cellBands = [];
-      let start = -1, end = 0;
-      for (let col = 0; col < COLS; col++) {
-        let bits = 0, sum = 0;
-        for (let k = 0; k < S; k++) {
-          const sc = col * SX + (k % SX), sr = row * SY + Math.floor(k / SX);
-          const v = at(sc, sr, f);
-          sum += v;
-          if (v > (BAYER ? BAYER[sr % D][sc % D] + 0.5 / (D * D) : 0.5)) bits |= 1 << k;
-        }
-        if (!bits) {
-          chars.push(" ");
-          cellBands.push(-1);
-          continue;
-        }
-        if (start < 0) start = col;
-        chars.push(GLYPHS[bits]);
-        cellBands.push(Math.min(n - 1, Math.floor((sum / S) * n)));
-        end = col + 1;
+  const frames = splitRows(g, (row, f) => {
+    const chars = [], cellBands = [];
+    for (let col = 0; col < g.COLS; col++) {
+      let bits = 0, sum = 0;
+      for (let k = 0; k < S; k++) {
+        const sc = col * SX + (k % SX), sr = row * SY + Math.floor(k / SX);
+        const v = at(sc, sr, f);
+        sum += v;
+        if (v > (BAYER ? BAYER[sr % D][sc % D] + 0.5 / (D * D) : 0.5)) bits |= 1 << k;
       }
-      if (end) out.push({ row, start, chars: chars.slice(start, end), bands: cellBands.slice(start, end) });
+      chars.push(GLYPHS[bits]);
+      cellBands.push(bits ? Math.min(n - 1, Math.floor((sum / S) * n)) : -1);
     }
-    frames.push(out);
-  }
-  return { frames, ramp: [[], GLYPHS.slice(1)], bands: BANDS };
+    return { chars, bands: cellBands };
+  });
+  return { frames, ramp: [[], GLYPHS.slice(1)], bands: evenBands(n) };
+}
+
+/** field.cells "shape": the ramp's glyph whose ink lies most like the cell's samples (src/shape.mjs). */
+function bakeShapes(cfg, g, at) {
+  const { SX, SY } = CELLS.shape;
+  const RAMP = parseRamp(cfg.field.ramp);
+  const n = cfg.field.bands;
+  const { bandOf, glyph } = shapeCells(RAMP.flat(), n);
+  const S = SX * SY;
+  const samples = Array.from({ length: g.COLS }, () => new Float64Array(S));
+  const frames = splitRows(g, (row, f) => {
+    samples.forEach((cell, col) => {
+      for (let k = 0; k < S; k++) cell[k] = at(col * SX + (k % SX), row * SY + Math.floor(k / SX), f);
+    });
+    const cellBands = despeckle(samples.map(bandOf));
+    const chars = samples.map((cell, col) => (cellBands[col] < 0 ? " " : glyph(cell, cellBands[col], row * g.COLS + col)));
+    return { chars, bands: cellBands.map((b, col) => (chars[col] === " " ? -1 : b)) };
+  });
+  return { frames, ramp: RAMP, bands: evenBands(n) };
 }

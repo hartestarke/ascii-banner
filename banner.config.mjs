@@ -14,7 +14,8 @@ export default {
   // tagline.color / shadowColor and field.colors / gradient override it per part.
   accent: "#E62D42",
 
-  // Lines revealed one after another, in this order; [] = field only. The
+  // Lines revealed one after another, in this order; [] = field only. "\n"
+  // breaks one into lines ("two\nlines"; raise tagline.maxHeight for them). The
   // default font, ANSI Shadow, is caps only (lowercase renders as caps); the
   // other bundled fonts have lowercase. A character the font lacks renders as
   // its "?" glyph, with a build warning.
@@ -24,10 +25,11 @@ export default {
     fill: 0.92, // fraction of the width the widest tagline spans at most...
     maxHeight: 0.34, // ...and fraction of the height the letters span at most
     // Centre of each tagline as a fraction of the width: 0.5 = centred, lower
-    // = further left. A line that would cross an edge stops a column short of
-    // it. Pair with a lower fill to leave room beside the text, e.g. for a
+    // = further left. A line that would cross an edge stops `margin` columns
+    // short of it. Also where a tagline's narrower lines sit in it. Pair with a lower fill to leave room beside the text, e.g. for a
     // solid field: x: 0.4, fill: 0.66 and the solid at x 0.85.
     x: 0.5,
+    margin: 1, // columns a tagline moved aside with x keeps clear of the edge
     lineHeight: 1.2, // em, row pitch; block glyphs span -0.3..1.02em, so ≤ 1.32 stays seamless
     shadowAlpha: 0.5, // alpha of the shadow strokes vs the solid blocks
     color: null, // #rrggbb of the letters and the reveal's noise and cursor; null = accent
@@ -58,7 +60,8 @@ export default {
   // it settled for `hold` and opens the knockout with the letters. A top-level
   // `decode: {...}` block is an alias of preset "scramble" with those knobs.
   reveal: {
-    // "scramble" | "decrypt" | "typewriter" | "wipe" | "dissolve" | "fall" | "glitch", or
+    // "scramble" | "decrypt" | "typewriter" | "wipe" | "dissolve" | "fall" | "glitch" |
+    // "infall", or
     // "none": each line just shows for its slot, no animation
     preset: "scramble",
     seconds: 2.2, // s a line spends revealing
@@ -84,6 +87,9 @@ export default {
     //               stagger (0.6 = fraction of seconds the start times spread over)
     //   glitch:     slices (3 rows jumped per tick), shift (2 = max jump, columns),
     //               flashes (4 noise flashes), noiseAlpha (0.65)
+    //   infall:     out (1.8 s a line takes to fall back in, from the end of its hold),
+    //               turns (0.9 orbits on the way), stagger (0.5), pull (2.4 = slow
+    //               start, fast end). Made for the blackhole field; at fps 8 to 12
     //   none:       no options
     options: {
       noiseFrames: 6, // distinct scramble frames cycled during the reveal
@@ -113,12 +119,12 @@ export default {
     bands: null,
     // Brightness ramp, dim → bright: levels separated by spaces, the characters
     // of a level interchangeable; level 0 (empty) is implicit. Or a glyph set:
-    // "classic", "digits", "dots", "squares", "shapes", "shade", "binary" or
-    // "lines". null = the preset's ramp (waves: "classic"). Non-ASCII glyphs
+    // "classic", "digits", "dots", "squares", "shapes", "shade", "binary",
+    // "lines" or "shape". null = the preset's ramp (waves: "classic"). Non-ASCII glyphs
     // cost 3 bytes each, so on a dense field like waves pair them with bands: 1.
     ramp: null,
     // > 1 deepens the dark side of the gradient (not applied to `sample`);
-    // null = the preset's (1.35, solid: 1).
+    // null = the preset's (1.35, solid: 1, blackhole: 1.15).
     gamma: null,
     // 0 = plain quantising with a little per-cell jitter; 2, 4 or 8 = ordered
     // (Bayer) dither of that size, which turns gradients into regular patterns.
@@ -128,10 +134,12 @@ export default {
     // dither). Block rows must overlap: rowPitch ≤ fontSize × font.blockHeight
     // − 1, so fontSize 10 with rowPitch 12 (square 6 px pixels). Block glyphs
     // cost 3 bytes each: solid and sharks fit the budget, stars with bands: 1,
-    // a dense field like waves not at all.
+    // a dense field like waves not at all. "shape" = the ramp glyph whose ink
+    // lies most like what the cell shows, so contours stay contours; a null ramp
+    // is the "shape" set. Pair with fontSize 8, rowPitch 9.5 and a short loop.
     cells: "ramp",
     // The brightness field: waves, stars, rain, caustics, ripples, interference,
-    // halo, mesh, contour, vortex, sharks or solid (see docs/fields.md), or "none" for
+    // halo, mesh, contour, vortex, sharks, solid or blackhole (see docs/fields.md), or "none" for
     // taglines without a field (no options). `options` tunes
     // the chosen preset: omitted keys keep its defaults, unknown keys are an
     // error. Shown: waves' options, with their defaults.
@@ -160,7 +168,7 @@ export default {
   font: {
     file: null, // a .woff2 path, relative to this file; null = the bundled JetBrains Mono subset
     advance: 0.6, // em, that font's glyph advance (JetBrains Mono: 0.6)
-    blockHeight: 1.32, // em, that font's full block █ height (JetBrains Mono: 1.32); field.cells "half" uses it
+    blockHeight: 1.32, // em, that font's full block █ height (JetBrains Mono: 1.32); field.cells "half" and "shape" use it
   },
 
   budget: {

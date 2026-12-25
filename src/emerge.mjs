@@ -12,7 +12,7 @@
 // card's knock silhouette under the field mask). Line reveals and intro "none"
 // only open the backdrop; the card animates itself (src/card/render.mjs).
 import { ConfigError, parseRamp } from "./config.mjs";
-import { jitter } from "./field.mjs";
+import { jitter } from "./jitter.mjs";
 import { num, num2 } from "./svg.mjs";
 
 const INTRO = {

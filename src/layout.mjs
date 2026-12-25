@@ -2,6 +2,32 @@
 // positions and the slot timeline. Pure numbers; the preset turns them into markup.
 import { num } from "./svg.mjs";
 
+/**
+ * Taglines of one or more figlet lines ({ rows, spans } each) → { rows, spans }
+ * per tagline. Every line but a tagline's last takes the rows of the tallest
+ * line of all, a tagline with fewer lines than the others sits half way down
+ * among theirs, and its narrower lines sit at fraction `x` of the room left.
+ * Spans run left to right over all lines together.
+ */
+export function stackLines(taglines, x) {
+  const tall = Math.max(0, ...taglines.flat().map((l) => l.rows.length));
+  const most = Math.max(0, ...taglines.map((lines) => lines.length));
+  return taglines.map((lines) => {
+    if (most === 1) return lines[0];
+    const cols = Math.max(...lines.map((l) => l.rows[0].length));
+    const blank = " ".repeat(cols);
+    const rows = Array.from({ length: Math.floor(((most - lines.length) * tall) / 2) }, () => blank);
+    const spans = [];
+    lines.forEach((l, i) => {
+      const lead = Math.round((cols - l.rows[0].length) * x);
+      rows.push(...l.rows.map((r) => (" ".repeat(lead) + r).padEnd(cols)));
+      if (i < lines.length - 1) for (let k = l.rows.length; k < tall; k++) rows.push(blank);
+      spans.push(...l.spans.map(([a, b]) => [a + lead, b + lead]));
+    });
+    return { rows, spans: spans.sort((p, q) => p[1] - q[1]) };
+  });
+}
+
 /** Side effect: pads every tagline in figs, in place, to the same row count. */
 export function layoutTaglines(cfg, figs) {
   const { width: W, height: H } = cfg.size;

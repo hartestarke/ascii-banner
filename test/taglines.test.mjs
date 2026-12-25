@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { buildBanner } from "../src/index.mjs";
+import { stackLines } from "../src/layout.mjs";
+
+const line = (...rows) => ({ rows, spans: [[0, rows[0].length]] });
+
+test("one-line taglines pass through untouched", () => {
+  const a = line("ab", "cd"), b = line("x");
+  assert.deepEqual(stackLines([[a], [b]], 0.5), [a, b]);
+  assert.deepEqual(stackLines([], 0.5), []);
+});
+
+test("lines stack on one row pitch, narrower ones aligned by x", () => {
+  const lines = [[line("aaaa", "aaaa"), line("bb")]];
+  assert.deepEqual(stackLines(lines, 0)[0].rows, ["aaaa", "aaaa", "bb  "]);
+  assert.deepEqual(stackLines(lines, 0.5)[0].rows, ["aaaa", "aaaa", " bb "]);
+  assert.deepEqual(stackLines(lines, 1)[0].rows, ["aaaa", "aaaa", "  bb"]);
+  assert.deepEqual(stackLines(lines, 1)[0].spans, [[0, 4], [2, 4]]);
+  // a short first line still leaves room for the tallest
+  assert.deepEqual(stackLines([[line("bb"), line("aa", "aa")]], 0)[0].rows, ["bb", "  ", "aa", "aa"]);
+});
+
+test("a tagline with fewer lines sits half way down", () => {
+  const one = line("a", "a"), two = [line("b", "b"), line("b", "b")];
+  assert.deepEqual(stackLines([[one], two], 0)[0].rows, [" ", "a", "a"]);
+});
+
+const FIELD = { fps: 2, loopSeconds: 2, stillAt: 1 };
+const REVEAL = { seconds: 1.3, hold: 2.7 };
+
+test("every reveal takes a tagline of several lines, and its label stays on one", async () => {
+  for (const preset of ["scramble", "decrypt", "typewriter", "wipe", "dissolve", "fall", "glitch", "infall", "none"]) {
+    const { svg } = await buildBanner({ taglines: ["two\nlines", "one"], tagline: { maxHeight: 0.6 }, field: FIELD, reveal: { ...REVEAL, preset } });
+    assert.match(svg, /aria-label="two lines"/, preset);
+    assert.doesNotMatch(svg, /NaN|undefined|Infinity/, preset);
+  }
+});
+
+test("a blank line is an error", async () => {
+  await assert.rejects(buildBanner({ taglines: ["a\n\nb"] }), /taglines\[0\]/);
+});
+
+test("margin keeps a tagline moved aside off the edge", async () => {
+  const left = async (margin) => {
+    const { svg } = await buildBanner({ taglines: ["hi"], tagline: { x: 0, margin }, field: FIELD, reveal: { ...REVEAL, preset: "none" } });
+    return +/<g transform="translate\(([\d.]+)\)">/.exec(svg)[1];
+  };
+  const [one, five] = [await left(1), await left(5)];
+  assert.ok(Math.abs(five - 5 * one) < 0.3, `${one} ${five}`);
+});

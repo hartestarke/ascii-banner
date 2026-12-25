@@ -29,7 +29,7 @@ field: {
   ramp: null,         // glyph ramp string or glyph set name; null = the preset's default
   gamma: null,        // applied to every preset's output (not to `sample`); null = the preset's
   dither: 0,          // 0 = jittered quantising; 2 | 4 | 8 = Bayer ordered dither
-  cells: "ramp",      // or "half": two ▀ ▄ pixels per cell, see Half-block cells
+  cells: "ramp",      // or "half": two ▀ ▄ pixels per cell; or "shape": glyphs by shape
   preset: "waves",    // or "none": no field, taglines only
   options: {},        // merged over the preset's defaults
   sample: null,       // (x, y, t) => [0, 1]; replaces the preset
@@ -41,7 +41,8 @@ field: {
   implicit. Instead of a string you can name a glyph set: `classic` (the
   waves ramp below), `digits` `7 4 1 2 6 3 9 5 0 8`, `dots` `· • ○ ◉ ●`,
   `squares` `▫ ▪ □ ■`, `shapes` `◇ △ ◆ ▲`, `shade` `░ ▒ ▓ █`, `binary` `0 1`,
-  `lines` `┊ ┆ │ ┃` (`ascii-banner presets` lists them). A single lowercase
+  `lines` `┊ ┆ │ ┃`, and `shape`, which is made for
+  [shape cells](#shape-cells) (`ascii-banner presets` lists them). A single lowercase
   word is read as a set name, so a misspelt one is an error. A glyph beyond
   ASCII takes 3 bytes of the file: on a field that lights most cells, like
   waves at the template size, every set but `classic`, `digits` and `binary`
@@ -59,14 +60,15 @@ field: {
   `binary` (two levels) gets at most 2 bands and `colors` is checked against,
   and drawn on, the bands that exist.
 - **`gamma`**: `pow(v, gamma)` on the preset's value; > 1 deepens the darks.
-  `null` takes the preset's: 1.35, but 1 for `solid`, whose shading already
-  is a brightness.
+  `null` takes the preset's: 1.35, but 1 for `solid` and 1.15 for
+  `blackhole`, whose shading already is a brightness.
 - **`dither`**: `0` quantises as `floor((v ± 0.05 jitter) × levels)`. A
   matrix size `n` replaces the jitter with an n × n Bayer threshold,
   `floor(v × levels + bayer(col, row))`, so a gradient turns into a regular
   ordered-dither pattern. Try `dither: 4` with waves.
-- **`cells`**: `"ramp"`, one ramp glyph per cell, or `"half"`, two block
-  pixels per cell: see [Half-block cells](#half-block-cells).
+- **`cells`**: `"ramp"`, one ramp glyph per cell; `"half"`, two block
+  pixels per cell: see [Half-block cells](#half-block-cells); or `"shape"`,
+  the glyph shaped like what the cell shows: see [Shape cells](#shape-cells).
 - **`options`**: unknown keys are a config error that names the preset, and
   each value must have the default's type. The legacy keys `field.waves` and
   `field.drive` are still accepted as aliases of the waves options. Giving
@@ -155,6 +157,41 @@ field: { preset: "solid", cells: "half", fontSize: 10, rowPitch: 12, dither: 4 }
   them: `stars` doubles its stars and needs `bands: 1` (764,647; 1,088,945
   with its 3 bands). A field that lights most cells does not fit: `waves` is
   1,542,966 bytes even at `bands: 1`.
+
+## Shape cells
+
+A ramp picks a glyph by how bright its cell is, so an edge crossing a cell
+turns into a step. `cells: "shape"` picks it by where the brightness lies: the
+preset is sampled 2 × 4 times per cell, and the cell draws the glyph whose own
+ink, measured from the font in the same eight parts, comes closest. A falling
+edge draws `\`, a crest low in the cell `_`, a filled corner `▙`, and thin
+structures like `contour`'s lines hold together.
+
+```js
+field: { preset: "contour", cells: "shape", fontSize: 8, rowPitch: 9.5 }
+```
+
+- **Glyphs.** `ramp` is the choice of glyphs; its levels do not matter here.
+  `null` takes the `shape` set: punctuation, a few digits and the blocks of
+  Block Elements. It leaves out `|`, `i` and other upright strokes, which match
+  a flat grey best and would stripe it like a barcode. Any set or string of the
+  bundled font works: `ramp: "classic"` keeps to ASCII. Near ties are settled
+  per cell, so a flat area mixes its glyphs.
+- **Bands.** A cell takes the first band that holds its brightest sample, and
+  its samples are read against that band's top. Blocks draw the brightest band
+  only: they ink a cell up to solid, `@` 28 % of it, and at a low alpha they
+  read as slabs. One or two cells that waver into another band inside a run
+  stay with the run.
+- **Row pitch.** With blocks in the ramp the bound of
+  [half cells](#half-block-cells) applies: at `fontSize: 8`, 7.92 to 9.56.
+- **Size.** Small glyphs mean many cells: 184 × 25 at 8 px against 105 × 15.
+  At `fps: 8, loopSeconds: 8` the template takes 294,654 bytes with `sharks`,
+  695,875 with `vortex` and 815,595 with `caustics`; at the default 200 frames
+  they do not fit the budget. `dither` has nothing to act on and is an error.
+
+The ink of every glyph is in `src/glyphshapes.mjs`, which
+`tools/mkshapes.mjs` measures with a headless Chrome. A `font.file` of your
+own is matched as if it were JetBrains Mono.
 
 ## Presets
 
@@ -302,6 +339,35 @@ a torus seen edge-on vanishes into the knockout for a moment.
   **553,424 bytes**; 605,634 in half cells at `fontSize: 10, rowPitch: 12,
   dither: 4`.
 
+### blackhole
+A black hole and its accretion disc, seen from just above the disc. The light
+is traced backwards from the eye along the paths it takes around the hole
+(Schwarzschild geodesics), and the rest follows: the far side of the disc
+arches over the shadow, its underside shows below it, and the side that comes
+towards the eye is the brighter one. The camera stands still, so the rays are
+traced once; the disc's streaks orbit, the inner ones faster. It is drawn for
+[shape cells](#shape-cells); in half cells with `dither: 8` it is a clean
+Bayer picture.
+- `x`, `y`: 0.78, 0.5, the hole's centre as fractions of the width and the
+  height. `size`: 0.5, the diameter of its shadow as a fraction of the height.
+- `tilt`: 7, degrees the eye stands above the disc, 0 to 90 exclusive; `roll`:
+  7.5, degrees the disc leans, its left end down.
+- `spin`: 1, the left side comes towards the eye; -1, the right side. With the
+  hole on the left of the text, `x: 0.22, spin: -1, roll: -7.5`.
+- `inner`, `outer`: 3, 21, the disc's edges in Schwarzschild radii (at least
+  1.5; below 24).
+- `falloff`: 1.2, how fast the disc dims outwards; `beaming`: 3.2, how much
+  brighter the approaching side is (0 = not at all); `contrast`: 4.8, of the
+  streaks; `gain`: 1.2, the disc's brightness.
+- `turns`: 1.2, orbits the inner edge makes per flow; `flows`: 1, times per
+  loop the streaks are drawn out and replaced (integer).
+- `stars`: 0.35, share of a 13 px lattice that holds a twinkling star; `seed`: 1.
+- ramp ``.` :- ~= +* ?7 25 %0 &# 8@``, bands 3, gamma 1.15. **823,718 bytes**;
+  645,453 in shape cells at `fontSize: 8, rowPitch: 9.5, fps: 8,
+  loopSeconds: 8`.
+
+The [`infall`](reveals.md#infall) reveal makes the taglines out of its disc.
+
 ## Writing your own
 
 **A `sample` function** (in your config, no code changes):
@@ -338,6 +404,10 @@ export default {
   },
 };
 ```
+
+A preset drawn around one point can export `focus(g, o)`, that point in banner
+px with the lie of the disc around it (see `blackhole`); reveals get it as
+`ctx.focus`.
 
 Rules: return [0, 1] (gamma is applied on top), and be exactly periodic. With
 t = f / NF, use integer cycle counts and integer drifts per loop, so frame NF

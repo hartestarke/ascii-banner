@@ -5,8 +5,9 @@
 import { isAbsolute, resolve } from "node:path";
 import { BUNDLED_FONTS, LAYOUTS, PATH_FONT_DEFAULTS, isBundledFont, packagePath } from "./fonts.mjs";
 import { FIELD_PRESETS } from "./fields/index.mjs";
-import { GLYPH_SETS } from "./glyphsets.mjs";
+import { GLYPH_SETS, SHAPE_SET } from "./glyphsets.mjs";
 import { REVEAL_PRESETS } from "./reveals/index.mjs";
+import { hasShape, isBlock } from "./shape.mjs";
 
 /** The embedded JetBrains Mono subset and the characters it covers. */
 export const BUNDLED_FONT = packagePath("fonts/jetbrains-mono.woff2");
@@ -34,13 +35,14 @@ export const DEFAULTS = {
   // the base hue: field, taglines and shadows are all this colour at different
   // alphas unless field.colors / field.gradient / tagline.color say otherwise
   accent: "#E62D42",
-  // rotation order; [] for a pure field
+  // rotation order; [] for a pure field. "\n" breaks a tagline into lines.
   taglines: ["hello world", "ascii banner", "make it yours"],
   tagline: {
     fill: 0.92, // the widest tagline spans at most this fraction of the width...
     maxHeight: 0.34, // ...and the letters at most this fraction of the height — short
     // lines would otherwise grow until the knockout swallows the field
-    x: 0.5, // centre of each tagline as a fraction of the width; a line that would cross an edge stops a column short
+    x: 0.5, // centre of each tagline as a fraction of the width, and where the narrower lines of one sit in it: 0 = left, 1 = right
+    margin: 1, // columns a tagline moved aside with x keeps clear of the edge
     lineHeight: 1.2, // tagline row pitch, em; █ spans -0.3..1.02em so ≤1.32 stays seamless
     shadowAlpha: 0.5, // alpha of the shadow strokes vs solid blocks
     color: null, // #rrggbb of the letters and of whatever the reveal draws with them; null = accent
@@ -86,6 +88,9 @@ export const DEFAULTS = {
     // to whole device pixels and opens hairline gaps otherwise): rowPitch ≤
     // fontSize × font.blockHeight − 1. The bundled font at fontSize 10, rowPitch
     // 12 gives square 6 × 6 px samples.
+    // "shape" = the ramp glyph whose ink lies most like what the cell shows, from
+    // 2 × 4 samples: edges come out as strokes, not steps. A null ramp is the
+    // "shape" set, whose blocks (same rowPitch bound) draw the brightest band.
     cells: "ramp",
     preset: "waves", // FIELD_PRESETS name, or "none" (NO_FIELD) for taglines only
     // Merged over the preset's defaults. field.waves and field.drive are legacy
@@ -98,7 +103,7 @@ export const DEFAULTS = {
   font: {
     file: null, // null = bundled JetBrains Mono subset; or a path to your own .woff2
     advance: 0.6, // glyph advance in em (JetBrains Mono = 0.6); sets the column pitch
-    blockHeight: 1.32, // full block █ height in em (JetBrains Mono = 1.32); field.cells "half" bounds rowPitch by it
+    blockHeight: 1.32, // full block █ height in em (JetBrains Mono = 1.32); field.cells "half" and "shape" bound rowPitch by it
   },
   budget: {
     // fail the build above this many raw bytes; null = 1 MiB per 240 px of the
@@ -390,7 +395,8 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   keywordOrPx(s.height, "size.height", [AUTO], (v) => v > 0, "px > 0");
   hexColour(c.accent, "accent");
   c.taglines.forEach((line, i) => {
-    check(typeof line === "string" && line.trim() !== "", `taglines[${i}]`, `must be a non-empty string, got ${describe(line)}`);
+    check(typeof line === "string" && line.split("\n").every((l) => l.trim() !== ""), `taglines[${i}]`,
+      `must be a non-empty string, with no blank line in it, got ${describe(line)}`);
     plainText(line, `taglines[${i}]`);
   });
 
@@ -398,6 +404,7 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   positive(t.fill, "tagline.fill");
   positive(t.maxHeight, "tagline.maxHeight");
   unit(t.x, "tagline.x");
+  nonNeg(t.margin, "tagline.margin");
   positive(t.lineHeight, "tagline.lineHeight");
   unit(t.shadowAlpha, "tagline.shadowAlpha");
   nonNeg(t.knockout, "tagline.knockout");
@@ -456,10 +463,16 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   const preset = f.preset === NO_FIELD ? NO_FIELD_PRESET : FIELD_PRESETS[f.preset];
   f.options = presetOptions(preset, withAliases(f.preset, field.options, field.aliases), "field.options",
     (key, takes) => `field.options.${key}: unknown option for preset "${f.preset}" (it takes ${takes || "no options"})`, { field: f });
-  oneOf(f.cells, "field.cells", ["ramp", "half"]);
-  check(f.cells === "ramp" || f.ramp === null, "field.ramp",
+  oneOf(f.cells, "field.cells", ["ramp", "half", "shape"]);
+  check(f.cells !== "half" || f.ramp === null, "field.ramp",
     `has no effect with field.cells "${f.cells}", which draws block glyphs; remove it or set cells: "ramp"`);
-  if (f.cells !== "ramp") {
+  check(f.cells !== "shape" || f.dither === 0, "field.dither", `has no effect with field.cells "shape"; remove it or set cells: "ramp" or "half"`);
+  f.ramp = glyphSet(f.ramp ?? (f.cells === "shape" ? SHAPE_SET : preset.ramp), "field.ramp");
+  if (f.cells === "shape") {
+    const unknown = parseRamp(f.ramp).flat().filter((ch) => !hasShape(ch));
+    check(!unknown.length, "field.ramp", `field.cells "shape" knows the shapes of the bundled font's glyphs only, not ${unknown.join(" ")}`);
+  }
+  if (f.cells === "half" || (f.cells === "shape" && parseRamp(f.ramp).flat().some(isBlock))) {
     // Blocks span the font's full ascent + descent. Rows a block apart still
     // gap in Firefox, which snaps each row to whole device pixels, so they
     // overlap by 1 px or more; past a quarter block the samples drift off their cells.
@@ -470,7 +483,6 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
       `must be within [${+lo.toFixed(2)}, ${+hi.toFixed(2)}] with field.cells "${f.cells}" (blocks are ` +
       `fontSize × font.blockHeight = ${+block.toFixed(2)} px tall, and rows overlap by 1 px to a quarter of that); got ${f.rowPitch}`);
   }
-  f.ramp = glyphSet(f.ramp ?? preset.ramp, "field.ramp");
   f.bands ??= preset.bands;
   f.gamma ??= preset.gamma ?? PRESET_GAMMA;
   plainText(f.ramp, "field.ramp");
@@ -480,9 +492,10 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   check(parseRamp(d.pool).length >= 2, "reveal.pool", "needs at least one glyph");
   check([1, 2, 3].includes(f.bands), "field.bands", `must be one of 1, 2, 3 (or null), got ${f.bands}`);
   // Bands split the ramp's levels; past one band per level some would hold no
-  // level, and the colours handed to them would never draw.
+  // level, and the colours handed to them would never draw. Shape cells band by
+  // brightness instead, whatever the levels.
   const levels = parseRamp(f.ramp).length - 1;
-  const capped = f.bands > levels;
+  const capped = f.cells !== "shape" && f.bands > levels;
   if (capped) f.bands = levels;
   oneOf(f.dither, "field.dither", [0, 2, 4, 8]);
   positive(f.gamma, "field.gamma");

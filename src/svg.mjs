@@ -2,7 +2,7 @@
 // reveal's markup and every keyframe. All number formatting lives here and the
 // output is byte-stable for a given config, so keep the formats as they are.
 import { NO_FIELD } from "./config.mjs";
-import { jitter } from "./field.mjs";
+import { jitter } from "./jitter.mjs";
 import { REVEAL_PRESETS } from "./reveals/index.mjs";
 
 // `>` too: a literal "]]>" is not allowed in XML character data.
@@ -53,7 +53,9 @@ function runs(row, isShadow) {
  *   layout          layoutTaglines(): TROWS, maxCols, TFONT, TPX, TPY, rowY(i),
  *                   SLOT_T, TDUR, NT (= round(seconds × fps) ticks), tickT(k)
  *   figs, pool      figlet rows per tagline, padded to TROWS; noise glyphs (reveal.pool, flattened)
- *   spans           spans[p][i]: column span [a, b) of tagline p's i-th character (figletLaid())
+ *   focus           the point the field is drawn around (a preset's focus(), fields/index.mjs), or null
+ *   canvas          { width, height } of the whole banner, cards included
+ *   spans           spans[p][i]: column span [a, b) of tagline p's i-th character, left to right (stackLines())
  *   W, H, CUT       viewBox size; knockout stroke px, 0 = no knockout (always 0 with no field)
  *   esc, num, num2  XML text escape; 1 and 2 decimal numbers
  *   rgb(a), jitter  tagline.color at alpha a; jitter(i) in [0, 1), the only RNG
@@ -71,18 +73,18 @@ function runs(row, isShadow) {
  * reveal draws beyond the taglines, pool noise included, which the build
  * checks against the embedded font.
  */
-export function renderReveal(cfg, layout, figs, pool, spans) {
+export function renderReveal(cfg, layout, figs, pool, spans, { focus = null, canvas = cfg.size } = {}) {
   const { width: W, height: H } = cfg.size;
   const { TPX, TDUR, SLOT_T, rowY } = layout;
   const shadowSet = new Set(cfg.tagline.shadowGlyphs);
   const isShadow = (c) => shadowSet.has(c);
   // Each line centred on tagline.x: the shift off the centre is capped by the
-  // line's room on either side less one tagline column, so a line moved aside
-  // stops a column short of the edge (and at x 0.5 the shift is exactly 0, a
+  // line's room on either side less tagline.margin columns, so a line moved aside
+  // stops that short of the edge (and at x 0.5 the shift is exactly 0, a
   // line wider than the banner included).
   const left = (p) => {
     const room = (W - figs[p][0].length * TPX) / 2;
-    const cap = Math.max(0, room - TPX);
+    const cap = Math.max(0, room - cfg.tagline.margin * TPX);
     return num(room + Math.min(cap, Math.max(-cap, (cfg.tagline.x - 0.5) * W)));
   };
   const rowText = (p, i) => {
@@ -94,7 +96,7 @@ export function renderReveal(cfg, layout, figs, pool, spans) {
     return row ? `<text class="tg" y="${num(rowY(i))}">${esc(row)}</text>` : "";
   };
   const ctx = {
-    cfg, o: cfg.reveal.options, layout, figs, spans, pool, W, H,
+    cfg, o: cfg.reveal.options, layout, figs, spans, pool, focus, canvas, W, H,
     CUT: cfg.field.preset === NO_FIELD ? 0 : cfg.tagline.knockout, // nothing to cut without a field
     esc, num, num2, rgb: rgbOf(cfg.tagline.color), jitter,
     pct: (s) => ((s / TDUR) * 100).toFixed(3),
@@ -180,7 +182,7 @@ export function renderSvg(cfg, grid, field, layout, reveal, fontB64, extra = {})
     ? `.b${i}{fill:url(#fg);fill-opacity:${bandAlpha(b).toFixed(2)}}`
     : `.b${i}{fill:${rgbOf(COLORS[Math.min(i, COLORS.length - 1)])(bandAlpha(b))}}`).join("");
 
-  const LABEL = escAttr(cfg.taglines[0] ?? "ASCII field");
+  const LABEL = escAttr((cfg.taglines[0] ?? "ASCII field").replaceAll("\n", " "));
   // Knockout: the mask clears the field around the letters (CUT px of stroke),
   // which keeps the tagline legible on any page colour and over the field's hot
   // zones. The preset draws it so the hole follows the reveal: opened up front,

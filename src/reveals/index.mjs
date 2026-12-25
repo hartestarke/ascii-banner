@@ -3,7 +3,7 @@
 // the config's rules (no unknown keys, matching types), then `validate`
 // range-checks it through `v` (config.mjs optionChecks). ctx and the render
 // result are documented at svg.mjs renderReveal. Classes and ids carry a
-// per-preset prefix (tw, wp, dv, dp, gx, nr) clear of the field's (.f, .b<n>,
+// per-preset prefix (tw, wp, dv, dp, gx, if, nr) clear of the field's (.f, .b<n>,
 // k); scramble's unprefixed names are part of the default banner's bytes.
 import scramble from "./scramble.mjs";
 import decrypt from "./decrypt.mjs";
@@ -12,6 +12,7 @@ import wipe from "./wipe.mjs";
 import dissolve from "./dissolve.mjs";
 import fall from "./fall.mjs";
 import glitch from "./glitch.mjs";
+import infall from "./infall.mjs";
 import none from "./none.mjs";
 
-export const REVEAL_PRESETS = { scramble, decrypt, typewriter, wipe, dissolve, fall, glitch, none };
+export const REVEAL_PRESETS = { scramble, decrypt, typewriter, wipe, dissolve, fall, glitch, infall, none };

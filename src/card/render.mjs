@@ -15,7 +15,8 @@
 // of the activity. The markup itself is the finished card, so intro "none" and
 // prefers-reduced-motion, which drops every animation, show it still.
 import { ConfigError, resolveConfig } from "../config.mjs";
-import { bakeField, fieldGrid, jitter } from "../field.mjs";
+import { bakeField, fieldGrid } from "../field.mjs";
+import { jitter } from "../jitter.mjs";
 import { noiseRow } from "../reveals/common.mjs";
 import { autocontrast, decodeImage, ImageError, resample } from "./image.mjs";
 
