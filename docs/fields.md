@@ -367,7 +367,7 @@ Bayer picture.
   561,760 in shape cells at `fontSize: 8, rowPitch: 9.5, fps: 8,
   loopSeconds: 8`.
 
-The [`infall`](reveals.md#infall) reveal makes the taglines out of its disc.
+The [`infall`](reveals.md#infall) reveal makes the taglines out of its disc, and the [`infall` exit](reveals.md#exits) draws them into the hole.
 
 ## Writing your own
 

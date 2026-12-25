@@ -2,7 +2,9 @@
 // reveal's markup and every keyframe. All number formatting lives here and the
 // output is byte-stable for a given config, so keep the formats as they are.
 import { NO_FIELD } from "./config.mjs";
+import { EXIT_PRESETS, NO_EXIT } from "./exits/index.mjs";
 import { jitter } from "./jitter.mjs";
+import { animate, keyframes, offCanvas } from "./reveals/common.mjs";
 import { REVEAL_PRESETS } from "./reveals/index.mjs";
 import { RUN, bandedRow, esc } from "./rows.mjs";
 
@@ -107,7 +109,34 @@ export function renderReveal(cfg, layout, figs, pool, spans, { focus = null, can
     knockRows: (p) => figs[p].map((_, i) => rowKnock(p, i)).join(""),
     delays: (cls) => figs.slice(1).map((_, i) => `.${cls}${i + 1}{animation-delay:${num2((i + 1) * SLOT_T)}s}`).join(""),
   };
-  return REVEAL_PRESETS[cfg.reveal.preset].render(ctx);
+  const { render } = REVEAL_PRESETS[cfg.reveal.preset];
+  const { preset: exit, seconds, fps, options } = cfg.reveal.exit;
+  const exitSeconds = Math.min(seconds, cfg.reveal.hold);
+  const exitTicks = Math.round(exitSeconds * fps);
+  if (exit === NO_EXIT || !figs.length || !exitTicks) return render(ctx);
+  return withExit(ctx, render, EXIT_PRESETS[exit], { o: options, exitSeconds, exitTicks, leaves: SLOT_T - exitSeconds });
+}
+
+/**
+ * The reveal with an exit after it. A group around each tagline (.xs), which
+ * knows nothing of how the reveal works inside it, takes the settled line and
+ * its knockout away; the exit's frames take over outside that group.
+ */
+function withExit(ctx, render, exit, timing) {
+  const { layout: { TDUR }, H, pct, wrap, delays, figs } = ctx;
+  const { leaves } = timing;
+  const out = exit.render({ ...ctx, ...timing });
+  const reveal = render({ ...ctx, wrap: (p, body) => wrap(p, `<g class="xs xd${p}">${body}</g>`) });
+  const until = (name, at) => keyframes(name, [["0", "transform:none"], [pct(at), offCanvas(H)], ["100", offCanvas(H)]]);
+  const rm = reveal.reducedMotionCss;
+  return {
+    ...reveal,
+    css: `${reveal.css}${out.css}\n${animate("xs", TDUR)}${until("xs", leaves)}` +
+      `${reveal.knockout ? `mask .xs{animation-name:xk}${until("xk", leaves + out.knockOut)}` : ""}\n${delays("xd")}`,
+    overlay: [reveal.overlay, ...figs.map((_, p) => wrap(p, out.frames(p)))].join("\n"),
+    reducedMotionCss: { stop: [...rm.stop, ".xs", "mask .xs", ...out.stop], settle: rm.settle },
+    extraGlyphs: reveal.extraGlyphs + out.extraGlyphs,
+  };
 }
 
 /**

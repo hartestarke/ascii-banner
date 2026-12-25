@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { buildBanner, ConfigError, DEFAULTS, NO_FIELD, PRESET_GAMMA, resolveConfig } from "../src/index.mjs";
 import { fetchCards } from "../src/card/index.mjs";
 import { describeLayout, figlet, loadFlf } from "../src/figlet.mjs";
+import { EXIT_PRESETS, NO_EXIT } from "../src/exits/index.mjs";
 import { listFonts } from "../src/fonts.mjs";
 import { FIELD_PRESETS } from "../src/fields/index.mjs";
 import { GLYPH_SETS } from "../src/glyphsets.mjs";
@@ -193,8 +194,9 @@ function presets(argv) {
     Object.entries(FIELD_PRESETS).map(([name, p]) => [name, { ramp: p.ramp, bands: p.bands, gamma: p.gamma ?? PRESET_GAMMA, options: p.defaults }]),
   );
   const reveals = Object.fromEntries(Object.entries(REVEAL_PRESETS).map(([name, p]) => [name, { options: p.defaults }]));
+  const exits = Object.fromEntries(Object.entries(EXIT_PRESETS).map(([name, p]) => [name, { options: p.defaults }]));
   if (flags.json) {
-    console.log(JSON.stringify({ fields, reveals, glyphSets: GLYPH_SETS }, null, 2));
+    console.log(JSON.stringify({ fields, reveals, exits, glyphSets: GLYPH_SETS }, null, 2));
     return;
   }
 
@@ -205,6 +207,8 @@ function presets(argv) {
     console.log(`  ${name.padEnd(width)}  ramp ${JSON.stringify(p.ramp)}, bands ${p.bands}, gamma ${p.gamma}\n      ${options(p.options)}`);
   console.log(`\nReveal presets (reveal.preset). reveal.options overrides the defaults shown.\n`);
   for (const [name, p] of Object.entries(reveals)) console.log(`  ${name}\n      ${options(p.options)}`);
+  console.log(`\nExit presets (reveal.exit.preset; "${NO_EXIT}" cuts to the next line). reveal.exit.options overrides the defaults shown.\n`);
+  for (const [name, p] of Object.entries(exits)) console.log(`  ${name}\n      ${options(p.options)}`);
   console.log(`\nGlyph sets (field.ramp, reveal.pool): ${Object.keys(GLYPH_SETS).join(", ")}`);
   console.log(`\nWhat each option does: docs/fields.md and docs/reveals.md. As JSON: ascii-banner presets --json`);
 }

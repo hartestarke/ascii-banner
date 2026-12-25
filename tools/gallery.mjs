@@ -44,7 +44,7 @@ const SHAPE_FIELDS = { contour: {}, caustics: {}, vortex: {}, sharks: { options:
 const TAGLINE = { font: "ansi-shadow", maxHeight: 0.5 };
 const REVEAL_TIMING = { seconds: 1.6, hold: 2.4 };
 // Reveal settings a preset is shown with: infall stores a frame per tick.
-const REVEAL_SETTINGS = { infall: { fps: 10 } };
+const REVEAL_SETTINGS = { infall: { fps: 10, exit: { preset: "infall" } } };
 const BASE = {
   size: SIZE,
   tagline: TAGLINE,
@@ -127,7 +127,7 @@ const FAMILIES = [
     intro:
       `\`reveal.preset\` with its default options (see [reveals.md](../reveals.md)). ${looks}, waves field; ` +
       `taglines ${quoted(REVEAL_TAGLINES)} in \`${TAGLINE.font}\`, ` +
-      `reveal ${REVEAL_TIMING.seconds} s + hold ${REVEAL_TIMING.hold} s per line, \`infall\` at \`fps: ${REVEAL_SETTINGS.infall.fps}\`.`,
+      `reveal ${REVEAL_TIMING.seconds} s + hold ${REVEAL_TIMING.hold} s per line, \`infall\` at \`fps: ${REVEAL_SETTINGS.infall.fps}\` with \`exit: { preset: "infall" }\`.`,
   },
   {
     key: "fonts",

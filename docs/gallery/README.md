@@ -39,7 +39,7 @@ Fields in `field.cells: "shape"` (see [fields.md](../fields.md#shape-cells)) at 
 
 ## Reveals
 
-`reveal.preset` with its default options (see [reveals.md](../reveals.md)). 440 × 120, field loop 6 s at 6 fps, waves field; taglines "hello", "world" in `ansi-shadow`, reveal 1.6 s + hold 2.4 s per line, `infall` at `fps: 10`.
+`reveal.preset` with its default options (see [reveals.md](../reveals.md)). 440 × 120, field loop 6 s at 6 fps, waves field; taglines "hello", "world" in `ansi-shadow`, reveal 1.6 s + hold 2.4 s per line, `infall` at `fps: 10` with `exit: { preset: "infall" }`.
 
 | `reveal.preset` | preview | bytes |
 | --- | --- | ---: |
@@ -50,7 +50,7 @@ Fields in `field.cells: "shape"` (see [fields.md](../fields.md#shape-cells)) at 
 | `dissolve` | <img src="reveal-dissolve.svg" width="440" alt="dissolve reveal sample"> | 65,320 |
 | `fall` | <img src="reveal-fall.svg" width="440" alt="fall reveal sample"> | 70,336 |
 | `glitch` | <img src="reveal-glitch.svg" width="440" alt="glitch reveal sample"> | 66,199 |
-| `infall` | <img src="reveal-infall.svg" width="440" alt="infall reveal sample"> | 150,341 |
+| `infall` | <img src="reveal-infall.svg" width="440" alt="infall reveal sample"> | 150,944 |
 | `none` | <img src="reveal-none.svg" width="440" alt="none reveal sample"> | 55,641 |
 
 ## Fonts

@@ -15,7 +15,7 @@ export default {
   taglines: ["beyond\nthe edge", "counting\nstars", "let it\nexist"],
   tagline: { x: 0, margin: 5, maxHeight: 0.6, knockout: 8 },
   field: { preset: "blackhole", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8, stillAt: 3 },
-  reveal: { preset: "infall", seconds: 1.8, hold: 5.2, fps: 10 },
+  reveal: { preset: "infall", seconds: 1.8, hold: 5.2, fps: 10, exit: { preset: "infall" } },
 };
 ```
 
@@ -294,6 +294,10 @@ export default {
 | `reveal.fps` | `20` | step rate of stepped reveals; scramble reads as noise below ~15 |
 | `reveal.pool` | `null` | glyphs of scramble's and decrypt's noise and glitch's flashes: a glyph set name (see `field.ramp`) or your own string, spaces ignored; `null` = the field's ramp (over `rain` that is all bars; `"classic"` mixes the noise up) |
 | `reveal.options` | the preset's | the preset's own knobs, merged over its defaults; unknown ones are an error, so replace them when you switch preset. `ascii-banner presets` lists them, [docs/reveals.md](docs/reveals.md) explains them |
+| `reveal.exit.preset` | `"none"` | how a settled line leaves, whichever reveal brought it: `"infall"`, drawn into the field's focus (the hole of `blackhole`), or `"none"`: it stays to the end and cuts to the next |
+| `reveal.exit.seconds` | `1.8` | seconds it takes, from the end of `hold` and at most that; 0 = no exit |
+| `reveal.exit.fps` | `10` | its frames per second, about 3 KB each |
+| `reveal.exit.options` | the exit's | its own knobs, merged over its defaults ([docs/reveals.md](docs/reveals.md#exits)) |
 
 ### `field`
 

@@ -3,7 +3,7 @@
 How each tagline appears is a pluggable **reveal preset**; the [gallery](gallery/README.md#reveals) renders each one small. Every preset obeys the same contract:
 
 - tagline *p* owns the slot `[p × (seconds + hold), (p + 1) × (seconds + hold))` of the tagline loop and is fully hidden outside it;
-- it reveals over `seconds`, then holds **settled** for `hold`, and the settled line is pixel-identical whichever preset drew it;
+- it reveals over `seconds`, then holds **settled** for `hold` (less the [exit](#exits), if there is one), and the settled line is pixel-identical whichever preset drew it;
 - the knockout (the field cleared around the letters, `tagline.knockout`) opens only where text is visible;
 - under `prefers-reduced-motion` the first tagline shows settled, with its knockout, and the others stay hidden;
 - CSS animations only, deterministic output (the same config always gives the same bytes).
@@ -18,6 +18,7 @@ reveal: {
   fps: 20,            // step rate of stepped reveals (round(seconds × fps) ticks)
   pool: null,         // noise glyphs of scramble, decrypt and glitch; null = the field's ramp
   options: {},        // the preset's own knobs, merged over its defaults
+  exit: { preset: "none", seconds: 1.8, fps: 10, options: {} }, // how the line leaves: see Exits
 },
 ```
 
@@ -40,7 +41,7 @@ Sizes below are for the template config (3 taglines, 880 × 240, default options
 | dissolve | 762,281 | 34.3 KB | 18 |
 | fall | 786,075 | 58.1 KB | 26 |
 | glitch | 760,745 | 32.7 KB | 12 |
-| infall | 1,258,444 | 530.4 KB | 4 |
+| infall | 1,022,319 | 294.3 KB | 3 |
 
 ## scramble (default)
 
@@ -134,22 +135,40 @@ The line appears at once. Then, for `seconds`, a few rows per tick jump sideways
 
 ## infall
 
-The letters are matter in orbit around the point the field is drawn around: the hole of [`blackhole`](fields.md#blackhole), or a spot at the right of the banner for a field that has none. A line streams out of the disc over `seconds` and settles left to right. At the end of its hold the side nearest the hole comes loose first; the letters break up into filaments and dust, swing round in front of the hole and are gone. Both ways they circle with the disc.
+The letters are matter in orbit around the point the field is drawn around: the hole of [`blackhole`](fields.md#blackhole), or a spot at the right of the banner for a field that has none. A line streams out of the disc over `seconds` and settles left to right, circling with the disc. The [`infall` exit](#exits) is the way back.
 
 | option | default | meaning |
 | --- | --- | --- |
-| `out` | `1.8` | seconds a line takes to fall in, taken from the end of `hold`; 0 = it stays and cuts to the next |
 | `turns` | `0.9` | orbits a letter makes on its way |
 | `stagger` | `0.5` | share of the time between the first letter's start and the last one's, in [0, 1) |
 | `pull` | `2.4` | how slowly a letter gets going and how fast it ends; 1 = steady |
 
-Unlike the others it is a baked flipbook, one frame per tick of `fps`, drawn in the glyphs of [shape cells](fields.md#shape-cells). That makes it light to play and heavy to store, about 3 KB a frame: 1,258,444 bytes on the template. Give it `fps: 8` to `12` and a short field loop, as in [the example](examples/blackhole-infall.config.mjs) (3 two-line taglines, 855,448 bytes).
+Unlike the others it is a baked flipbook, one frame per tick of `fps`, drawn in the glyphs of [shape cells](fields.md#shape-cells). That makes it light to play and heavy to store, about 3 KB a frame: 1,022,319 bytes on the template. Give it `fps: 8` to `12` and a short field loop, as in [the example](examples/blackhole-infall.config.mjs) (3 two-line taglines, with the exit, 856,148 bytes).
 
 ## none
 
 No reveal: each line shows settled for its whole slot (`seconds + hold`, the same rhythm as the other presets) and cuts straight to the next, its knockout open with it. A single tagline never animates, so over no field or a still one the banner is a static image ([Text only, field only, a still field](fields.md#text-only-field-only-a-still-field)). No options; `pool` is unused.
 
 On the template (three taglines) it adds 16.1 KB and one @keyframes to the bare field; a single tagline adds neither keyframes nor animation.
+
+## Exits
+
+By default a settled line stays to the end of its slot and cuts to the next. `reveal.exit` takes it away over the last `seconds` of its `hold` instead, whichever reveal brought it:
+
+```js
+reveal: { preset: "scramble", exit: { preset: "infall" } }, // decodes, holds, falls into the hole
+```
+
+| key | default | meaning |
+| --- | --- | --- |
+| `preset` | `"none"` | `"infall"` or `"none"` |
+| `seconds` | `1.8` | how long it takes, at most `hold`; 0 = no exit |
+| `fps` | `10` | its own frame rate, since every frame is stored (about 3 KB each) |
+| `options` | the preset's | merged over its defaults |
+
+**infall** draws the line into the same point the reveal of that name takes it from. The side nearest the hole comes loose first; the letters break up into filaments and dust, swing round in front of the hole and are gone. Options: `turns`, `stagger` and `pull`, as [above](#infall). On the template it adds 123.3 KB to the default scramble (904,818 bytes).
+
+An exit is a module in `src/exits/`, registered in `src/exits/index.mjs`, where its contract is written down. It draws only what the line turns into: the renderer takes the settled line and its knockout away around any reveal, so a reveal preset knows nothing of exits.
 
 ## Writing a preset
 

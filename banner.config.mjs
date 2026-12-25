@@ -87,8 +87,7 @@ export default {
     //               stagger (0.6 = fraction of seconds the start times spread over)
     //   glitch:     slices (3 rows jumped per tick), shift (2 = max jump, columns),
     //               flashes (4 noise flashes), noiseAlpha (0.65)
-    //   infall:     out (1.8 s a line takes to fall back in, from the end of its hold),
-    //               turns (0.9 orbits on the way), stagger (0.5), pull (2.4 = slow
+    //   infall:     turns (0.9 orbits on the way), stagger (0.5), pull (2.4 = slow
     //               start, fast end). Made for the blackhole field; at fps 8 to 12
     //   none:       no options
     options: {
@@ -99,6 +98,15 @@ export default {
       ragTicks: 3, // reveal ticks between a row's wander knots; lower = twitchier
       burst: 0.85, // pace jitter of the front: 0 = even, 1 = from a stall to a double step
       noiseAlpha: 0.65, // alpha of not-yet-decoded glyphs
+    },
+    // How the settled line leaves, over the last `seconds` of its hold. "infall"
+    // draws it into the hole of the blackhole field (options turns, stagger, pull,
+    // as for the reveal); "none" = it stays to the end and cuts to the next line.
+    exit: {
+      preset: "none",
+      seconds: 1.8, // s, at most `hold`
+      fps: 10, // frames per second, each stored, about 3 KB
+      options: {},
     },
   },
 

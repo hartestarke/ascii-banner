@@ -4,6 +4,7 @@
 // reveal.options) merge over their preset's defaults, not over DEFAULTS.
 import { isAbsolute, resolve } from "node:path";
 import { BUNDLED_FONTS, LAYOUTS, PATH_FONT_DEFAULTS, isBundledFont, packagePath } from "./fonts.mjs";
+import { EXIT_PRESETS } from "./exits/index.mjs";
 import { FIELD_PRESETS } from "./fields/index.mjs";
 import { GLYPH_SETS, SHAPE_SET } from "./glyphsets.mjs";
 import { REVEAL_PRESETS } from "./reveals/index.mjs";
@@ -65,6 +66,13 @@ export const DEFAULTS = {
     // Merged over the preset's defaults. A top-level `decode: {...}` is the
     // legacy spelling of preset "scramble" with these options.
     options: {},
+    // How the settled line leaves, over the last `seconds` of its hold.
+    exit: {
+      preset: "none", // EXIT_PRESETS name; "none" = it stays to the end and cuts to the next line
+      seconds: 1.8, // at most `hold`; 0 = no exit
+      fps: 10, // an exit stores one frame per tick, so this is what it weighs
+      options: {}, // merged over the exit preset's defaults
+    },
   },
   field: {
     fontSize: 14, // field glyph font-size, px
@@ -340,7 +348,9 @@ function splitReveal(user) {
   }
   if (!isObj(user.reveal)) return { rest: user, path: "reveal.options" };
   const { options, ...reveal } = user.reveal;
-  return { rest: { ...user, reveal }, options, path: "reveal.options" };
+  if (!isObj(reveal.exit)) return { rest: { ...user, reveal }, options, path: "reveal.options" };
+  const { options: exitOptions, ...exit } = reveal.exit;
+  return { rest: { ...user, reveal: { ...reveal, exit } }, options, exitOptions, path: "reveal.options" };
 }
 
 /** field.options with the legacy aliases folded in; they only apply to preset "waves". */
@@ -439,6 +449,12 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
     `seconds × fps must round to at least one reveal tick, got ${d.seconds * d.fps}`);
   d.options = presetOptions(REVEAL_PRESETS[d.preset], reveal.options, reveal.path, (key, takes) =>
     `unknown option "${reveal.path}.${key}" for reveal preset "${d.preset}" (it takes ${takes || "no options"})`);
+  const e = d.exit;
+  oneOf(e.preset, "reveal.exit.preset", Object.keys(EXIT_PRESETS));
+  nonNeg(e.seconds, "reveal.exit.seconds");
+  positive(e.fps, "reveal.exit.fps");
+  e.options = presetOptions(EXIT_PRESETS[e.preset], reveal.exitOptions, "reveal.exit.options", (key, takes) =>
+    `unknown option "reveal.exit.options.${key}" for exit preset "${e.preset}" (it takes ${takes || "no options"})`);
 
   const f = c.field;
   positive(f.fontSize, "field.fontSize");
