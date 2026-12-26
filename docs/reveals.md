@@ -149,7 +149,7 @@ Unlike the others it is a baked flipbook, one frame per tick of `fps`, drawn in 
 
 No reveal: each line shows settled for its whole slot (`seconds + hold`, the same rhythm as the other presets) and cuts straight to the next, its knockout open with it. A single tagline never animates, so over no field or a still one the banner is a static image ([Text only, field only, a still field](fields.md#text-only-field-only-a-still-field)). No options; `pool` is unused.
 
-On the template (three taglines) it adds 16.1 KB and one @keyframes to the bare field; a single tagline adds neither keyframes nor animation.
+On the template (three taglines) it adds 14 KB and one @keyframes to the bare field; a single tagline adds neither keyframes nor animation.
 
 ## Exits
 

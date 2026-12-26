@@ -42,7 +42,8 @@ export function layoutTaglines(cfg, figs) {
   // Font size: fit the widest line, capped by the height budget; rounded to
   // 0.1px because that is what the SVG carries, and the pitch derives from it.
   // No taglines → 0, so the unused tagline CSS stays finite.
-  const TFONT = !TROWS ? 0 : +num(Math.min((W * t.fill) / maxCols / adv, (H * t.maxHeight) / (TROWS * t.lineHeight)));
+  const across = (W * t.fill) / maxCols / adv, down = (H * t.maxHeight) / (TROWS * t.lineHeight);
+  const TFONT = !TROWS ? 0 : +num(Math.min(across, down));
   const TPX = TFONT * adv;
   const TPY = TFONT * t.lineHeight;
   // Centred on tagline.y, and no closer to the edge than tagline.margin columns, as svg.mjs does across.
@@ -57,5 +58,5 @@ export function layoutTaglines(cfg, figs) {
   // Tick k's time: NT ticks spread over exactly `seconds`, so rounding NT can
   // never push the last tick past the slot into the next line.
   const tickT = (k) => (k * r.seconds) / NT;
-  return { TROWS, maxCols, TFONT, TPX, TPY, rowY, SLOT_T, TDUR, NT, tickT };
+  return { TROWS, maxCols, TFONT, tooTall: down < across, TPX, TPY, rowY, SLOT_T, TDUR, NT, tickT };
 }

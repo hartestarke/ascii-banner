@@ -56,3 +56,16 @@ test("a big banner builds with a warning, a huge one fails", async () => {
   assert.ok(stats.rawBytes > 2 ** 20 && warnings.some((w) => w.includes(`${stats.rawBytes} bytes`)));
   await assert.rejects(buildBanner({ ...big, field: { ...big.field, fps: 50 } }), /over budget\.maxBytes/);
 });
+
+test("letters too small to read: the warning names what holds them down", async () => {
+  const small = async (taglines) => (await buildBanner({ taglines, field: FIELD, reveal: { ...REVEAL, preset: "none" } })).warnings.join();
+  assert.match(await small(["a\nb\nc"]), /tagline font is .* raise tagline\.maxHeight/);
+  assert.match(await small(["a line much too long for a banner of this width"]), /tagline font is .* raise size\.width/);
+});
+
+test("a character the font draws as nothing is named in a warning", async () => {
+  const warned = async (text, font) => (await buildBanner({ taglines: [text], tagline: { font }, field: { preset: "none" }, reveal: { preset: "none" } })).warnings.join();
+  assert.match(await warned("c++ it's", "ansi-shadow"), /"ansi-shadow" draws nothing for "\+" "'"/);
+  assert.equal(await warned("hello world", "ansi-shadow"), "");
+  assert.equal(await warned("c++ it's", "standard"), "");
+});

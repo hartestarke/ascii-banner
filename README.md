@@ -315,7 +315,7 @@ export default {
 | --- | --- | --- |
 | `size.width`, `size.height` | `880`, `"auto"` | viewBox in px; the `<img>` scales it. `"auto"` = as tall as the taglines and the cards need (240 without cards); px = a fixed canvas they must fit into. Raw file size grows with width × height |
 | `accent` | `"#E62D42"` | the base hue: field, taglines and shadows default to this colour at different alphas, so the banner reads on every theme. `tagline.color` / `shadowColor` and `field.colors` / `gradient` override it per part |
-| `taglines` | `["hello world", "ascii banner", "make it yours"]` | lines revealed one after another; `[]` = pure field. `"\n"` breaks one into lines. A character the font lacks renders as its `?` and the build warns |
+| `taglines` | `["hello world", "ascii banner", "make it yours"]` | lines revealed one after another; `[]` = pure field. `"\n"` breaks one into lines. A character the font lacks renders as its `?`, one it has no shape for (`+`, `=` and quotes in `ansi-shadow`) as nothing, and the build warns of both |
 
 ### `tagline`
 

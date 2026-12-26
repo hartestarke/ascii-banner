@@ -326,6 +326,12 @@ function optionChecks(o, path, extra) {
   };
 }
 
+/** Said of an option the chosen preset lacks and others have: most likely the preset was changed and its options were not. */
+function leftover(presets, key) {
+  const owners = Object.keys(presets).filter((name) => Object.hasOwn(presets[name].defaults, key));
+  return owners.length ? `; it belongs to ${owners.map((n) => `"${n}"`).join(", ")}: with a new preset, delete the old one's options` : "";
+}
+
 /** `user` merged over a preset's defaults, then its validate(o, v). `unknown(key, takes)` words a stray key's error. */
 function presetOptions({ defaults, validate }, user, path, unknown, extra) {
   if (user !== undefined) expectObject(user, path);
@@ -459,13 +465,13 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   check(Math.round(d.seconds * d.fps) >= 1, `${at}.fps`,
     `seconds × fps must round to at least one reveal tick, got ${d.seconds * d.fps}`);
   d.options = presetOptions(REVEAL_PRESETS[d.preset], reveal.options, reveal.path, (key, takes) =>
-    `unknown option "${reveal.path}.${key}" for reveal preset "${d.preset}" (it takes ${takes || "no options"})`);
+    `unknown option "${reveal.path}.${key}" for reveal preset "${d.preset}" (it takes ${takes || "no options"})${leftover(REVEAL_PRESETS, key)}`);
   const e = d.exit;
   oneOf(e.preset, "reveal.exit.preset", Object.keys(EXIT_PRESETS));
   nonNeg(e.seconds, "reveal.exit.seconds");
   positive(e.fps, "reveal.exit.fps");
   e.options = presetOptions(EXIT_PRESETS[e.preset], reveal.exitOptions, "reveal.exit.options", (key, takes) =>
-    `unknown option "reveal.exit.options.${key}" for exit preset "${e.preset}" (it takes ${takes || "no options"})`);
+    `unknown option "reveal.exit.options.${key}" for exit preset "${e.preset}" (it takes ${takes || "no options"})${leftover(EXIT_PRESETS, key)}`);
 
   const f = c.field;
   positive(f.fontSize, "field.fontSize");
@@ -489,7 +495,7 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
     `"${NO_FIELD}" with taglines: [] and no cards leaves nothing to draw; give a tagline, a card or a field preset`);
   const preset = f.preset === NO_FIELD ? NO_FIELD_PRESET : FIELD_PRESETS[f.preset];
   f.options = presetOptions(preset, withAliases(f.preset, field.options, field.aliases), "field.options",
-    (key, takes) => `field.options.${key}: unknown option for preset "${f.preset}" (it takes ${takes || "no options"})`, { field: f });
+    (key, takes) => `field.options.${key}: unknown option for preset "${f.preset}" (it takes ${takes || "no options"})${leftover(FIELD_PRESETS, key)}`, { field: f });
   const text = c.taglines.length ? { x: t.x, y: t.y } : null;
   for (const [key, v] of Object.entries(preset.place?.(text) ?? {})) if (Object.hasOwn(preset.defaults, key)) f.options[key] ??= v;
   f.flip ??= Boolean(preset.place && text && f.sample === null && f.options.x < text.x);

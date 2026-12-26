@@ -46,7 +46,7 @@ field: {
   [shape cells](#shape-cells) (`ascii-banner presets` lists them). A single lowercase
   word is read as a set name, so a misspelt one is an error. A glyph beyond
   ASCII takes 3 bytes of the file: on a field that lights most cells, like
-  waves at the template size, every set but `classic`, `digits` and `binary`
+  waves at the template size, every set but `classic`, `digits`, `binary` and `shape`
   goes past 1 MiB unless `bands: 1`.
   Every glyph must
   be in the bundled font subset (ASCII, `°` `·` `•` `∘` `∙`, Box Drawing
@@ -97,12 +97,12 @@ the second. Raw size grows with lit cells and with band changes along a row.
 - **A still field**: `field: { fps: 0 }`. One frame, the loop at `stillAt`
   seconds: pixel for pixel the frame reduced-motion visitors see. No flipbook
   animation and no seam check; `stillAt` must still lie within `loopSeconds`.
-  The template config shrinks to 69 KB (one frame instead of 200).
+  The template config shrinks to 66 KB (one frame instead of 200).
 
 Text only or a still field, with one tagline and `reveal: { preset: "none" }`
 ([reveals.md](reveals.md#none)), is a static image: no `@keyframes` and no CSS
 animation at all. `{ taglines: ["hello world"], field: { preset: "none" },
-reveal: { preset: "none" } }` is 14 KB, most of it the embedded font.
+reveal: { preset: "none" } }` is 13 KB, most of it the embedded font.
 
 ## Colours
 
@@ -463,8 +463,8 @@ field: {
   // Must be periodic over loopSeconds (here 20 s) or the seam warning fires.
   sample: (x, y, t) => 0.5 + 0.5 * Math.sin(x / 60 + (2 * Math.PI * t) / 20),
   // A function that lights every cell writes more bytes than the waves preset
-  // (this one is ~1.25 MB at the template size with three bands): one band
-  // or a shorter loop keeps it under 1 MiB.
+  // (this one is about 1 MB at the template size with three bands): one band
+  // or a shorter loop makes it lighter.
   bands: 1,
 }
 ```

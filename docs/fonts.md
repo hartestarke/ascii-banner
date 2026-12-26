@@ -47,9 +47,8 @@ JetBrains Mono subset covers ASCII, Box Drawing, Block Elements and the
 Geometric Shapes the glyph sets use; `fonts/NOTICE.md` lists the ranges), or the
 build stops with an error. All thirteen FIGlet fonts draw plain ASCII only, and
 the block faces only Block Elements.
-`ansi-shadow` draws `+ = | { }` as blanks, and its `$` uses `·`, which the
-bundled subset lacks: a `$` in a tagline set in `ansi-shadow` needs your own
-`font.file`.
+`ansi-shadow` has no shape for `+ = | { } \ ~`, quotes and `` ` ``: it draws
+nothing there, and the build says so. Every other bundled font draws them all.
 
 ## `tagline.layout`
 

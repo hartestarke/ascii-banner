@@ -4,7 +4,7 @@
 // every card of the config, `fonts` lists the bundled figlet fonts, `presets`
 // the field and reveal presets.
 // Exit codes: 0 ok, 1 user/config error (message only), 2 unexpected (stack).
-import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { buildBanner, ConfigError, DEFAULTS, NO_FIELD, PRESET_GAMMA, resolveConfig } from "../src/index.mjs";
@@ -86,8 +86,7 @@ async function init(argv) {
   const dir = resolve(pos[0] ?? ".");
   const dest = join(dir, CONFIG_NAME);
   if (existsSync(dest) && !flags.force) throw new ConfigError(`${dest} already exists; pass --force to overwrite it`);
-  mkdirSync(dir, { recursive: true });
-  copyFileSync(TEMPLATE, dest);
+  writeOut(dest, readFileSync(TEMPLATE, "utf8"));
   const rel = shortPath(dest);
   const configArg = dir === process.cwd() ? "" : ` --config ${/\s/.test(rel) ? JSON.stringify(rel) : rel}`;
   const width = (await import(pathToFileURL(TEMPLATE).href)).default.size?.width ?? DEFAULTS.size.width;
@@ -116,8 +115,12 @@ async function loadConfig(path) {
 }
 
 function writeOut(outPath, text) {
-  mkdirSync(dirname(outPath), { recursive: true });
-  writeFileSync(outPath, text);
+  try {
+    mkdirSync(dirname(outPath), { recursive: true });
+    writeFileSync(outPath, text);
+  } catch (e) {
+    throw new ConfigError(`cannot write ${outPath} (${e.code ?? e.message})`);
+  }
 }
 
 const kb = (b) => `${(b / 1024).toFixed(0)} KB`;
@@ -171,13 +174,15 @@ function fonts(argv) {
       try {
         rows = figlet(f.font, flags.sample, missing, "--sample");
       } catch (e) {
-        // Every character of the sample is blank in this font (ansi-shadow has no + = | { }).
+        // Every character of the sample is blank in this font (ansi-shadow has no + or =).
         if (!(e instanceof ConfigError)) throw e;
         console.log(`${line(f)}  [renders blank: ${e.message}]\n`);
         continue;
       }
       const lacks = missing.size ? `  [no glyph for ${[...missing].map((c) => JSON.stringify(c)).join(" ")}: drawn as "?"]` : "";
-      console.log(`${line(f)}${lacks}\n${rows.map((r) => r.trimEnd()).join("\n")}\n`);
+      const blank = [...new Set(flags.sample)].filter((c) => f.font.blank.has(c));
+      const drops = blank.length ? `  [draws nothing for ${blank.map((c) => JSON.stringify(c)).join(" ")}]` : "";
+      console.log(`${line(f)}${lacks}${drops}\n${rows.map((r) => r.trimEnd()).join("\n")}\n`);
     }
     return;
   }
@@ -210,7 +215,7 @@ function presets(argv) {
   console.log(`\nExit presets (reveal.exit.preset; "${NO_EXIT}" cuts to the next line). reveal.exit.options overrides the defaults shown.\n`);
   for (const [name, p] of Object.entries(exits)) console.log(`  ${name}\n      ${options(p.options)}`);
   console.log(`\nGlyph sets (field.ramp, reveal.pool): ${Object.keys(GLYPH_SETS).join(", ")}`);
-  console.log(`\nWhat each option does: docs/fields.md and docs/reveals.md. As JSON: ascii-banner presets --json`);
+  console.log(`\nWhat each option does: https://github.com/hartestarke/ascii-banner/tree/main/docs (fields.md, reveals.md). As JSON: ascii-banner presets --json`);
 }
 
 async function main(argv) {

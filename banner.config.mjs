@@ -18,7 +18,8 @@ export default {
   // breaks one into lines ("two\nlines"; raise tagline.maxHeight for them). The
   // default font, ANSI Shadow, is caps only (lowercase renders as caps); the
   // other bundled fonts have lowercase. A character the font lacks renders as
-  // its "?" glyph, with a build warning.
+  // its "?" glyph, one it has no shape for (+ = and quotes in ANSI Shadow) as
+  // nothing, both with a build warning.
   taglines: ["hello world", "ascii banner", "make it yours"],
 
   tagline: {

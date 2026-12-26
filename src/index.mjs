@@ -126,6 +126,8 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
   const figs = laid.map((l) => l.rows);
   const spans = laid.map((l) => l.spans);
   if (missing.size) warnings.push(`tagline font has no glyph for ${show(missing)}; drawn as its "?" glyph`);
+  const blank = [...new Set(cfg.taglines.join(""))].filter((ch) => flf.blank.has(ch));
+  if (blank.length) warnings.push(`tagline font ${JSON.stringify(cfg.tagline.font)} draws nothing for ${show(blank)}; pick a font that has it (ascii-banner fonts --sample "...")`);
 
   // The taglines live in the header block, always at the top left.
   const headerCfg = { ...cfg, size: { width: header.w, height: header.h } };
@@ -223,7 +225,7 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
   }
 
   if (layout.TFONT > 0 && layout.TFONT < MIN_TAGLINE_PX)
-    warnings.push(`tagline font is ${layout.TFONT} px; raise size.width, tagline.fill or shorten taglines`);
+    warnings.push(`tagline font is ${layout.TFONT} px; ${layout.tooTall ? "raise tagline.maxHeight or size.height" : "raise size.width, tagline.fill or shorten taglines"}`);
   const svg = renderSvg(cfg, g, field, layout, reveal, fontBytes.toString("base64"), cards);
 
   const raw = Buffer.byteLength(svg);
@@ -239,7 +241,8 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
       `banner is ${raw} bytes, over budget.maxBytes (${max}` +
       (auto ? `, automatic for a canvas ${H} px tall` : "") +
       `). ${SMALLER} ` +
-      `Set budget.maxBytes to a number of bytes to fix the limit, or to 0 to disable the check.` +
+      (auto || raw > LIMIT * target ? "" : `Set budget.maxBytes to null for the automatic limit (${LIMIT * target} here). `) +
+      `A number of bytes in budget.maxBytes fixes the limit, 0 disables the check.` +
       (wide.length
         ? ` ${cellsMode ? `field.cells "${cfg.field.cells}" draws` : "field.ramp has"} glyphs outside ASCII (${show(wide)}), which cost up to ` +
           `${Math.max(...wide.map((c) => Buffer.byteLength(c)))} bytes each against 1: field.bands: 1 or field.fps: 0 brings the size down.`

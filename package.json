@@ -16,7 +16,8 @@
     "bin",
     "src",
     "fonts",
-    "banner.config.mjs"
+    "banner.config.mjs",
+    "THIRD-PARTY.md"
   ],
   "engines": {
     "node": ">=20"
