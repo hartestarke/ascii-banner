@@ -239,7 +239,7 @@ const NULLABLE = {
 const KEYWORD_OR_PX = new Set(["size.height", "tagline.width", "cards[].width"]);
 
 // C0 controls other than tab, LF and CR, and DEL: XML 1.0 forbids the former.
-const CONTROL_CHARS = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/;
+const CONTROL_CHARS = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F\uFFFE\uFFFF]/;
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const describe = (v) => (v === null ? "null" : Array.isArray(v) ? "array" : typeof v === "string" ? JSON.stringify(v) : typeof v);
@@ -420,6 +420,7 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   positive(s.width, "size.width");
   keywordOrPx(s.height, "size.height", [AUTO], (v) => v > 0, "px > 0");
   hexColour(c.accent, "accent");
+  c.taglines = c.taglines.map((line) => (typeof line === "string" ? line.replace(/\r\n?/g, "\n") : line));
   c.taglines.forEach((line, i) => {
     check(typeof line === "string" && line.split("\n").every((l) => l.trim() !== ""), `taglines[${i}]`,
       `must be a non-empty string, with no blank line in it, got ${describe(line)}`);
@@ -496,11 +497,8 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   const preset = f.preset === NO_FIELD ? NO_FIELD_PRESET : FIELD_PRESETS[f.preset];
   f.options = presetOptions(preset, withAliases(f.preset, field.options, field.aliases), "field.options",
     (key, takes) => `field.options.${key}: unknown option for preset "${f.preset}" (it takes ${takes || "no options"})${leftover(FIELD_PRESETS, key)}`, { field: f });
-  const text = c.taglines.length ? { x: t.x, y: t.y } : null;
-  for (const [key, v] of Object.entries(preset.place?.(text) ?? {})) if (Object.hasOwn(preset.defaults, key)) f.options[key] ??= v;
-  f.flip ??= Boolean(preset.place && text && f.sample === null && f.options.x < text.x);
   oneOf(f.cells, "field.cells", ["ramp", "half", "shape"]);
-  check(f.cells !== "half" || f.ramp === null, "field.ramp",
+  check(f.cells !== "half" || f.ramp === null || f.ramp === preset.ramp, "field.ramp",
     `has no effect with field.cells "${f.cells}", which draws block glyphs; remove it or set cells: "ramp"`);
   check(f.cells !== "shape" || f.dither === 0, "field.dither", `has no effect with field.cells "shape"; remove it or set cells: "ramp" or "half"`);
   f.ramp = glyphSet(f.ramp ?? (f.cells === "shape" ? SHAPE_SET : preset.ramp), "field.ramp");

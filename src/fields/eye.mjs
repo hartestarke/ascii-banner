@@ -17,7 +17,7 @@ const GLINT = { x: -50, y: -46, rx: 17, ry: 13 }; // the light caught in the cor
 /** Which way the text lies from the eye, as make() draws it: at the left (field.flip turns it), or above or below; null = no text. */
 function textSide({ taglines, tagline }) {
   if (!taglines.length) return null;
-  return tagline.x === 0.5 && tagline.y !== 0.5 ? { x: 0, y: tagline.y < 0.5 ? -0.5 : 0.5 } : { x: -1, y: 0 };
+  return tagline.x === 0.5 && tagline.width === "full" && tagline.y !== 0.5 ? { x: 0, y: tagline.y < 0.5 ? -0.5 : 0.5 } : { x: -1, y: 0 };
 }
 
 export default {
@@ -45,6 +45,7 @@ export default {
     v.unit("skin");
     v.int("seed");
   },
+  scene: true,
   place: beside(0.75),
   /** Letters fall into the pupil. */
   focus: (g, o) => ({ x: o.x * g.W, y: o.y * g.H, radius: 0.06 * o.size * g.H, squash: 0.5, cos: 1, sin: 0, spin: 1 }),

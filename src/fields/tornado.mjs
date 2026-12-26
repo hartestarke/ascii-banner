@@ -32,6 +32,7 @@ export default {
     v.unit("cloud");
     v.int("seed");
   },
+  scene: true,
   place: beside(0.76),
   /** Letters are caught by the funnel where it is narrow and carried round it. */
   focus(g, o) {

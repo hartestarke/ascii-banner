@@ -34,8 +34,8 @@ export function slideKeyframes(ctx, name, at, tail) {
   return keyframes(name, stops);
 }
 
-/** Hidden = moved off the canvas. Never visibility: a nested group can show through a hidden parent. */
-export const offCanvas = (H) => `transform:translateY(${-H}px)`;
+/** Hidden = moved off the canvas, by twice its height: letters may reach over its edge. Never visibility: a nested group can show through a hidden parent. */
+export const offCanvas = (H) => `transform:translateY(${-2 * H}px)`;
 
 /**
  * Live/settled swap for reveals drawn through a <mask> (wipe, dissolve). A

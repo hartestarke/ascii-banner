@@ -3,7 +3,9 @@
 // block sits right after the last typed letter. Keystrokes land on reveal ticks
 // at uneven but deterministic intervals over `seconds`, the last on the final
 // tick. A glyph's columns come from the figlet layout's spans: fitting and
-// smushing leave no blank column between letters to find them by. The window
+// smushing leave no blank column between letters to find them by. A tagline of
+// several lines is typed one line after another, each in a window of its own
+// and all with the one cursor. The window
 // works like scramble's (Firefox ignores transforms on a clipPath's children):
 // the clipped group slides right, the inner group counter-slides the glyphs.
 // The knockout copy rides the same window plus a black cursor, so the hole in
@@ -16,22 +18,23 @@ const SEED_STROKE = 37;
 const SEED_OFFSET = 3;
 
 /**
- * Columns typed after each tick k = 0..NT. Keystroke i lands where the running
- * sum of the interval weights weight(i) reaches its share of ticks 1..NT,
- * rounded and never before the previous stroke, so the last one lands on NT.
+ * The last of n keystrokes to have landed by each tick k = 0..NT, -1 = none.
+ * Keystroke i lands where the running sum of the interval weights weight(i)
+ * reaches its share of ticks 1..NT, rounded and never before the previous
+ * stroke, so the last one lands on NT.
  */
-function typedCols(spans, NT, weight) {
+function landing(n, NT, weight) {
   let total = 0;
-  const cum = spans.map((_, i) => (total += weight(i)));
+  const cum = Array.from({ length: n }, (_, i) => (total += weight(i)));
   let tick = 1;
   // With every weight 0 (jitter 1 can draw zeros) there is no pace to follow: all strokes land on NT.
   const strokes = cum.map((c) => (tick = Math.max(tick, total > 0 ? Math.round((NT * c) / total) : NT)));
-  const typed = [];
+  const landed = [];
   for (let k = 0, j = -1; k <= NT; k++) {
-    while (j + 1 < strokes.length && strokes[j + 1] <= k) j++;
-    typed.push(j < 0 ? 0 : spans[j][1]);
+    while (j + 1 < n && strokes[j + 1] <= k) j++;
+    landed.push(j);
   }
-  return typed;
+  return landed;
 }
 
 export default {
@@ -51,9 +54,9 @@ export default {
   },
 
   render(ctx) {
-    const { o, cfg, layout, figs, spans, H, CUT, esc, num, num2, pct, jitter, wrap, textRows, knockRows, delays } = ctx;
+    const { o, cfg, layout, figs, lines, H, CUT, esc, num, num2, pct, jitter, wrap, rowText, rowKnock, delays } = ctx;
     if (!figs.length) return EMPTY;
-    const { TROWS, maxCols, TPX, rowY, SLOT_T, TDUR, NT, tickT } = layout;
+    const { maxCols, TPX, TPY, rowY, SLOT_T, TDUR, NT, tickT } = layout;
     const S = cfg.reveal.seconds;
     // Margin columns between the window edge and the text, enough to keep the
     // knockout stroke hidden before the first tick and uncut once settled.
@@ -68,35 +71,49 @@ export default {
     const settle = [];
     figs.forEach((rows, p) => {
       const cols = rows[0].length;
-      const typed = typedCols(spans[p], NT, (i) =>
+      const typing = lines[p], several = typing.length > 1;
+      const strokes = typing.flatMap(({ spans }, l) => spans.map(([, end]) => ({ l, end })));
+      const landed = landing(strokes.length, NT, (i) =>
         1 + o.jitter * (2 * jitter(p * SEED_TAGLINE + i * SEED_STROKE + SEED_OFFSET) - 1));
-      // typed[k] is also the cursor's column; tick NT opens the right margin.
-      const front = (k) => (k === 0 ? 0 : k < NT ? MC + typed[k] : cols + 2 * MC);
-      css += animate(`tw${p}`, TDUR) + animate(`twi${p}`, TDUR) +
-        slideKeyframes(ctx, `tw${p}`, (k) => tx(front(k) * TPX), "transform:none") +
-        slideKeyframes(ctx, `twi${p}`, (k) => tx(-front(k) * TPX), "transform:none");
-      if (p === 0) settle.push(`.tw0{${tx(front(NT) * TPX)}}.twi0{${tx(-front(NT) * TPX)}}`);
+      const windows = typing.map(({ from }, l) => {
+        const id = several ? `${p}_${l}` : `${p}`;
+        const first = strokes.findIndex((s) => s.l === l), last = strokes.findLastIndex((s) => s.l === l);
+        // A line's last stroke opens the right margin.
+        const front = (k) => (landed[k] < first ? 0 : landed[k] < last ? MC + strokes[landed[k]].end : cols + 2 * MC);
+        css += animate(`tw${id}`, TDUR) + animate(`twi${id}`, TDUR) +
+          slideKeyframes(ctx, `tw${id}`, (k) => tx(front(k) * TPX), "transform:none") +
+          slideKeyframes(ctx, `twi${id}`, (k) => tx(-front(k) * TPX), "transform:none");
+        if (p === 0) settle.push(`.tw${id}{${tx(front(NT) * TPX)}}.twi${id}{${tx(-front(NT) * TPX)}}`);
+        const own = rows.map((_, i) => i).slice(from, typing[l + 1]?.from);
+        return (row) => `<g class="tw${id} twd${p}" clip-path="url(#tw)"><g class="twi${id} twd${p}">${own.map((i) => row(p, i)).join("")}</g></g>`;
+      });
 
       let cursor = "";
       let knockCursor = "";
       if (o.cursor) {
-        const stops = [["0", "opacity:1;transform:none"]];
-        for (let k = 1; k < NT; k++) if (typed[k] !== typed[k - 1]) stops.push([pct(tickT(k)), tx(typed[k] * TPX)]);
-        stops.push([pct(S), `${tx(cols * TPX)};opacity:${o.blink > 0 ? 1 : 0}`]);
+        // It stands on the first line and moves down to the others.
+        const { from: top, height } = typing[0];
+        const go = (l, col) => {
+          const down = (typing[l].from - top) * TPY;
+          return down ? `transform:translate(${num2(col * TPX)}px,${num2(down)}px)` : tx(col * TPX);
+        };
+        const place = (k) => (landed[k] < 0 ? go(0, Math.max(0, typing[0].spans[0][0])) : go(strokes[landed[k]].l, strokes[landed[k]].end));
+        const stops = [["0", `opacity:1;${place(0)}`]];
+        for (let k = 1; k < NT; k++) if (place(k) !== place(k - 1)) stops.push([pct(tickT(k)), place(k)]);
+        stops.push([pct(S), `${several ? place(NT) : tx(cols * TPX)};opacity:${o.blink > 0 ? 1 : 0}`]);
         if (o.blink > 0)
           for (let j = 1, t = S + o.blink / 2; t < SLOT_T - 1e-9; j++, t = S + (j * o.blink) / 2)
             stops.push([pct(t), `opacity:${j % 2 ? 0 : 1}`]);
         stops.push([pct(SLOT_T), "opacity:0"], ["100", "opacity:0"]);
         css += animate(`twc${p}`, TDUR) + keyframes(`twc${p}`, stops);
-        // One <text> for the whole column: the x/y lists place a glyph per row.
+        // One <text> for the whole height of a line: the x/y lists place a glyph per row.
         const block = (cls) =>
-          `<g class="twc twc${p} twd${p}"><text class="${cls}" x="${Array(TROWS).fill(0).join(" ")}" y="${rows.map((_, i) => num(rowY(i))).join(" ")}">${esc(o.cursor.repeat(TROWS))}</text></g>`;
+          `<g class="twc twc${p} twd${p}"><text class="${cls}" x="${Array(height).fill(0).join(" ")}" y="${Array.from({ length: height }, (_, i) => num(rowY(top + i))).join(" ")}">${esc(o.cursor.repeat(height))}</text></g>`;
         cursor = block("tg tx");
         knockCursor = block("tg");
       }
-      const win = (body) => `<g class="tw${p} twd${p}" clip-path="url(#tw)"><g class="twi${p} twd${p}">${body}</g></g>`;
-      overlay.push(wrap(p, win(textRows(p)) + cursor));
-      if (CUT > 0) cuts.push(wrap(p, win(knockRows(p)) + knockCursor));
+      overlay.push(wrap(p, windows.map((win) => win(rowText)).join("") + cursor));
+      if (CUT > 0) cuts.push(wrap(p, windows.map((win) => win(rowKnock)).join("") + knockCursor));
     });
     return {
       defs,

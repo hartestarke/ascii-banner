@@ -3,28 +3,28 @@
 import { num } from "./svg.mjs";
 
 /**
- * Taglines of one or more figlet lines ({ rows, spans } each) → { rows, spans }
- * per tagline. Every line but a tagline's last takes the rows of the tallest
+ * Taglines of one or more figlet lines ({ rows, spans } each) → { rows, lines }
+ * per tagline, lines = [{ from, height, spans }]: a line's first row, the rows it has
+ * room for and its spans. Every line but a tagline's last takes the rows of the tallest
  * line of all, a tagline with fewer lines than the others sits half way down
  * among theirs, and its narrower lines sit at fraction `x` of the room left.
- * Spans run left to right over all lines together.
  */
 export function stackLines(taglines, x) {
   const tall = Math.max(0, ...taglines.flat().map((l) => l.rows.length));
   const most = Math.max(0, ...taglines.map((lines) => lines.length));
   return taglines.map((lines) => {
-    if (most === 1) return lines[0];
+    if (most === 1) return { rows: lines[0].rows, lines: [{ from: 0, height: tall, spans: lines[0].spans }] };
     const cols = Math.max(...lines.map((l) => l.rows[0].length));
     const blank = " ".repeat(cols);
     const rows = Array.from({ length: Math.floor(((most - lines.length) * tall) / 2) }, () => blank);
-    const spans = [];
+    const laid = [];
     lines.forEach((l, i) => {
       const lead = Math.round((cols - l.rows[0].length) * x);
+      laid.push({ from: rows.length, height: tall, spans: l.spans.map(([a, b]) => [a + lead, b + lead]) });
       rows.push(...l.rows.map((r) => (" ".repeat(lead) + r).padEnd(cols)));
       if (i < lines.length - 1) for (let k = l.rows.length; k < tall; k++) rows.push(blank);
-      spans.push(...l.spans.map(([a, b]) => [a + lead, b + lead]));
     });
-    return { rows, spans: spans.sort((p, q) => p[1] - q[1]) };
+    return { rows, lines: laid };
   });
 }
 
@@ -49,6 +49,12 @@ export function layoutTaglines(cfg, figs) {
   // Centred on tagline.y, and no closer to the edge than tagline.margin columns, as svg.mjs does across.
   const cap = Math.max(0, (H - TROWS * TPY) / 2 - t.margin * TPX);
   const middle = H / 2 + Math.min(cap, Math.max(-cap, (t.y - 0.5) * H));
+  // How far a line `cols` wide sits right of the header's middle: centred on
+  // tagline.x, and no closer to the edge than tagline.margin columns.
+  const aside = (cols) => {
+    const room = Math.max(0, (W - cols * TPX) / 2 - t.margin * TPX);
+    return Math.min(room, Math.max(-room, (t.x - 0.5) * W));
+  };
   const rowY = (i) => middle - (TROWS * TPY) / 2 + TPY / 2 + i * TPY;
   // Tagline p owns the slot [p·SLOT_T, (p+1)·SLOT_T) of a TDUR loop: `seconds`
   // of reveal, then `hold` settled; outside its slot it is fully hidden.
@@ -58,5 +64,5 @@ export function layoutTaglines(cfg, figs) {
   // Tick k's time: NT ticks spread over exactly `seconds`, so rounding NT can
   // never push the last tick past the slot into the next line.
   const tickT = (k) => (k * r.seconds) / NT;
-  return { TROWS, maxCols, TFONT, tooTall: down < across, TPX, TPY, rowY, SLOT_T, TDUR, NT, tickT };
+  return { TROWS, maxCols, TFONT, tooTall: down < across, aside, middle, TPX, TPY, rowY, SLOT_T, TDUR, NT, tickT };
 }

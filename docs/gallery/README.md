@@ -49,7 +49,7 @@ Fields in `field.cells: "shape"` (see [fields.md](../fields.md#shape-cells)) at 
 | --- | --- | ---: |
 | `scramble` | <img src="reveal-scramble.svg" width="440" alt="scramble reveal sample"> | 78,638 |
 | `decrypt` | <img src="reveal-decrypt.svg" width="440" alt="decrypt reveal sample"> | 90,465 |
-| `typewriter` | <img src="reveal-typewriter.svg" width="440" alt="typewriter reveal sample"> | 58,308 |
+| `typewriter` | <img src="reveal-typewriter.svg" width="440" alt="typewriter reveal sample"> | 58,162 |
 | `wipe` | <img src="reveal-wipe.svg" width="440" alt="wipe reveal sample"> | 61,236 |
 | `dissolve` | <img src="reveal-dissolve.svg" width="440" alt="dissolve reveal sample"> | 65,320 |
 | `fall` | <img src="reveal-fall.svg" width="440" alt="fall reveal sample"> | 70,336 |

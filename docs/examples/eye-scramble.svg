@@ -26,7 +26,7 @@ text{font-family:B,monospace;text-rendering:optimizeSpeed;font-variant-ligatures
 @keyframes nk{to{transform:translateY(-144px)}}
 .x0{fill:rgb(230 45 66 / 0.40)}.x1{fill:rgb(230 45 66 / 0.70)}.x2{fill:rgb(230 45 66 / 1.00)}
 .xf{visibility:hidden;font-size:10px}.xf{animation:xf 16s step-end infinite}@keyframes xf{0%{visibility:visible}0.625%{visibility:hidden}100%{visibility:hidden}}
-.xs{animation:xs 16s step-end infinite}@keyframes xs{0%{transform:none}38.750%{transform:translateY(-240px)}100%{transform:translateY(-240px)}}mask .xs{animation-name:xk}@keyframes xk{0%{transform:none}41.000%{transform:translateY(-240px)}100%{transform:translateY(-240px)}}
+.xs{animation:xs 16s step-end infinite}@keyframes xs{0%{transform:none}38.750%{transform:translateY(-480px)}100%{transform:translateY(-480px)}}mask .xs{animation-name:xk}@keyframes xk{0%{transform:none}41.000%{transform:translateY(-480px)}100%{transform:translateY(-480px)}}
 .xd1{animation-delay:8s}
 mask text{fill:#000;stroke:#000;stroke-width:8;stroke-linejoin:round}
 @media (prefers-reduced-motion:reduce){.f,g[clip-path],g[clip-path]>g,.st,.xs,mask .xs,.xf{animation:none}.f-still{visibility:visible}.e{transform:translateX(510px)}.ei{transform:translateX(-510px)}}

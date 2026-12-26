@@ -11,10 +11,11 @@ import { ImageError } from "./card/image.mjs";
 import { renderCard } from "./card/render.mjs";
 import { ConfigError, BUNDLED_GLYPHS, FIELD_REVEALS, NO_FIELD, assetPaths, parseRamp, resolveConfig } from "./config.mjs";
 import { renderEmerge } from "./emerge.mjs";
+import { NO_EXIT } from "./exits/index.mjs";
 import { bakeField, cellBrightness, fieldFocus, fieldGrid } from "./field.mjs";
 import { figletLaid, loadFlf } from "./figlet.mjs";
 import { layoutTaglines, stackLines } from "./layout.mjs";
-import { num2, renderReveal, renderSvg } from "./svg.mjs";
+import { exitTime, num2, renderReveal, renderSvg } from "./svg.mjs";
 
 export { ConfigError, DEFAULTS, NO_FIELD, PRESET_GAMMA, resolveConfig } from "./config.mjs";
 export { cardKey, fetchCards, readCards } from "./card/index.mjs";
@@ -106,8 +107,32 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
   const measured = [];
   const blocks = layoutBlocks(base, (i, width) => (measured[i] = drawCard(base, i, snaps[i], { width, glyphs: have })).height);
   const { W, H, header } = blocks;
-  const cfg = { ...base, size: { width: W, height: H } };
+  const flf = loadFlf(paths.flf, base.tagline.font, { layout: base.tagline.layout });
+  const missing = new Set();
+  const laid = stackLines(
+    base.taglines.map((t, i) => t.split("\n").map((line) => figletLaid(flf, line, missing, `taglines[${i}]`))),
+    base.tagline.x,
+  );
+  const figs = laid.map((l) => l.rows);
+  if (missing.size) warnings.push(`tagline font has no glyph for ${show(missing)}; drawn as its "?" glyph`);
+  const blank = [...new Set(base.taglines.join(""))].filter((ch) => flf.blank.has(ch));
+  if (blank.length) warnings.push(`tagline font ${JSON.stringify(base.tagline.font)} draws nothing for ${show(blank)}; pick a font that has it (ascii-banner fonts --sample "...")`);
 
+  // The taglines live in the header block, always at the top left.
+  const headerCfg = { ...base, size: { width: header.w, height: header.h } };
+  const layout = layoutTaglines(headerCfg, figs);
+
+  // What the field is drawn around shares the header with the taglines, up to
+  // the first card beside them; without cards or taglines it has the banner.
+  const beside = blocks.cards.filter((b) => b.y < header.h).map((b) => b.x);
+  const cfg = {
+    ...base,
+    size: { width: W, height: H },
+    scene: {
+      stage: blocks.cards.length && figs.length ? { w: Math.min(W, ...beside), h: header.h } : { w: W, h: H },
+      text: figs.length ? { x: header.w / 2 + layout.aside(layout.maxCols), y: layout.middle } : null,
+    },
+  };
   const g = fieldGrid(cfg);
   const field = bakeField(cfg, g);
   const pool = parseRamp(cfg.reveal.pool).flat();
@@ -116,23 +141,10 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
       `${cfg.field.sample ? "field.sample" : `field preset "${cfg.field.preset}"`} is not periodic over the loop: ` +
       `brightness jumps by up to ${field.seam.toFixed(3)} where the loop wraps (t = ${cfg.field.loopSeconds}s vs 0)`,
     );
-
-  const flf = loadFlf(paths.flf, cfg.tagline.font, { layout: cfg.tagline.layout });
-  const missing = new Set();
-  const laid = stackLines(
-    cfg.taglines.map((t, i) => t.split("\n").map((line) => figletLaid(flf, line, missing, `taglines[${i}]`))),
-    cfg.tagline.x,
-  );
-  const figs = laid.map((l) => l.rows);
-  const spans = laid.map((l) => l.spans);
-  if (missing.size) warnings.push(`tagline font has no glyph for ${show(missing)}; drawn as its "?" glyph`);
-  const blank = [...new Set(cfg.taglines.join(""))].filter((ch) => flf.blank.has(ch));
-  if (blank.length) warnings.push(`tagline font ${JSON.stringify(cfg.tagline.font)} draws nothing for ${show(blank)}; pick a font that has it (ascii-banner fonts --sample "...")`);
-
-  // The taglines live in the header block, always at the top left.
-  const headerCfg = { ...cfg, size: { width: header.w, height: header.h } };
-  const layout = layoutTaglines(headerCfg, figs);
-  const reveal = renderReveal(headerCfg, layout, figs, pool, spans, { focus: fieldFocus(cfg, g), canvas: cfg.size });
+  const { exit } = cfg.reveal, { exitSeconds, exitTicks } = exitTime(cfg.reveal);
+  if (exit.preset !== NO_EXIT && figs.length && exit.seconds > 0 && !exitTicks)
+    warnings.push(`no exit: ${exitSeconds} s (reveal.exit.seconds, at most reveal.hold) at ${exit.fps} fps is less than one frame`);
+  const reveal = renderReveal(headerCfg, layout, figs, pool, laid.map((l) => l.lines), { focus: fieldFocus(cfg, g), canvas: cfg.size });
 
   // Every character the SVG draws must exist in the embedded font, or the
   // browser falls back to a system monospace with a different advance and the

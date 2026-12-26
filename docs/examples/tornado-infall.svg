@@ -11,11 +11,11 @@ text{font-family:B,monospace;text-rendering:optimizeSpeed;font-variant-ligatures
 .tx{fill:#E62D42}.s{fill:rgb(230 45 66 / 0.50)}
 .i0{fill:rgb(230 45 66 / 0.40)}.i1{fill:rgb(230 45 66 / 0.70)}.i2{fill:rgb(230 45 66 / 1.00)}
 .if{visibility:hidden;font-size:10px}.if{animation:if 16s step-end infinite}@keyframes if{0%{visibility:visible}0.625%{visibility:hidden}100%{visibility:hidden}}
-.is,.ik{transform:translateY(-240px)}.is{animation:is 16s step-end infinite}@keyframes is{0%{transform:translateY(-240px)}11.250%{transform:none}50.000%{transform:translateY(-240px)}100%{transform:translateY(-240px)}}.ik{animation:ik 16s step-end infinite}@keyframes ik{0%{transform:translateY(-240px)}7.875%{transform:none}50.000%{transform:translateY(-240px)}100%{transform:translateY(-240px)}}
+.is,.ik{transform:translateY(-480px)}.is{animation:is 16s step-end infinite}@keyframes is{0%{transform:translateY(-480px)}11.250%{transform:none}50.000%{transform:translateY(-480px)}100%{transform:translateY(-480px)}}.ik{animation:ik 16s step-end infinite}@keyframes ik{0%{transform:translateY(-480px)}7.875%{transform:none}50.000%{transform:translateY(-480px)}100%{transform:translateY(-480px)}}
 .id1{animation-delay:8s}
 .x0{fill:rgb(230 45 66 / 0.40)}.x1{fill:rgb(230 45 66 / 0.70)}.x2{fill:rgb(230 45 66 / 1.00)}
 .xf{visibility:hidden;font-size:10px}.xf{animation:xf 16s step-end infinite}@keyframes xf{0%{visibility:visible}0.625%{visibility:hidden}100%{visibility:hidden}}
-.xs{animation:xs 16s step-end infinite}@keyframes xs{0%{transform:none}38.750%{transform:translateY(-240px)}100%{transform:translateY(-240px)}}mask .xs{animation-name:xk}@keyframes xk{0%{transform:none}41.000%{transform:translateY(-240px)}100%{transform:translateY(-240px)}}
+.xs{animation:xs 16s step-end infinite}@keyframes xs{0%{transform:none}38.750%{transform:translateY(-480px)}100%{transform:translateY(-480px)}}mask .xs{animation-name:xk}@keyframes xk{0%{transform:none}41.000%{transform:translateY(-480px)}100%{transform:translateY(-480px)}}
 .xd1{animation-delay:8s}
 mask text{fill:#000;stroke:#000;stroke-width:8;stroke-linejoin:round}
 @media (prefers-reduced-motion:reduce){.f,.if,.is,.ik,.xs,mask .xs,.xf{animation:none}.f-still{visibility:visible}.is.id0,.ik.id0{transform:none}}

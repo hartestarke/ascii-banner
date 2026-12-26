@@ -12,9 +12,12 @@
 //             field.gamma is applied on top.
 //   place     for a preset with one subject, its options x and y defaulting to
 //             null: (text) => { x, y }, where it goes when they are left out;
-//             text = { x, y } of the taglines, or null without any. Beside text
-//             on its right it is mirrored (field.flip), so make() draws the
-//             composition for text at the left.
+//             text = { x, y }, the taglines' centre, or null without any.
+//             Beside text on its right it is mirrored (field.flip), so make()
+//             draws the composition for text at the left.
+//   scene     true for a preset with a place that is nothing but its subject:
+//             next to cards it is drawn in the header alone, as if that were
+//             the whole banner (src/field.mjs placeField)
 //   focus     optional (g, options) => the point the field is drawn around, in
 //             banner px, for the reveals that move the letters to and from it
 import waves from "./waves.mjs";

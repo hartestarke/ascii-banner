@@ -9,8 +9,8 @@ text{font-family:B,monospace;text-rendering:optimizeSpeed;font-variant-ligatures
 @keyframes k{0%{visibility:visible}2.778%{visibility:hidden}100%{visibility:hidden}}
 .tg{font-size:8.3px}
 .tx{fill:#E62D42}.s{fill:rgb(230 45 66 / 0.50)}
-[class^=dp]{transform:translateY(-120px)}
-.dps{animation:dps 8s step-end infinite}@keyframes dps{0%{transform:translateY(-120px)}20.000%{transform:none}50.000%{transform:translateY(-120px)}100%{transform:translateY(-120px)}}
+[class^=dp]{transform:translateY(-240px)}
+.dps{animation:dps 8s step-end infinite}@keyframes dps{0%{transform:translateY(-240px)}20.000%{transform:none}50.000%{transform:translateY(-240px)}100%{transform:translateY(-240px)}}
 .dp0{animation:dp0 8s step-end infinite}@keyframes dp0{0.000%{transform:translateY(-100.86px);animation-timing-function:ease-out}7.500%{transform:none}20.000%{transform:translateY(-100.86px)}50.000%{transform:translateY(-100.86px)}100%{transform:translateY(-100.86px)}}
 .dp1{animation:dp1 8s step-end infinite}@keyframes dp1{0%{transform:translateY(-100.86px)}1.875%{transform:translateY(-100.86px);animation-timing-function:ease-out}9.375%{transform:none}20.000%{transform:translateY(-100.86px)}50.000%{transform:translateY(-100.86px)}100%{transform:translateY(-100.86px)}}
 .dp2{animation:dp2 8s step-end infinite}@keyframes dp2{0%{transform:translateY(-100.86px)}3.750%{transform:translateY(-100.86px);animation-timing-function:ease-out}11.250%{transform:none}20.000%{transform:translateY(-100.86px)}50.000%{transform:translateY(-100.86px)}100%{transform:translateY(-100.86px)}}

@@ -52,6 +52,7 @@ export default {
     v.int("snow", 0);
     v.int("seed");
   },
+  scene: true,
   place(text) {
     const at = beside(0.73)(text);
     return { ...at, y: Math.max(at.y, 0.47) }; // its bell is above its middle, and must stay in the banner

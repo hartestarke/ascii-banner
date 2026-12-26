@@ -9,7 +9,7 @@ text{font-family:B,monospace;text-rendering:optimizeSpeed;font-variant-ligatures
 @keyframes k{0%{visibility:visible}2.778%{visibility:hidden}100%{visibility:hidden}}
 .tg{font-size:8.3px}
 .tx{fill:#E62D42}.s{fill:rgb(230 45 66 / 0.50)}
-.wp{transform:scale(0,1)}.wp{animation:wp 8s step-end infinite}@keyframes wp{0%{transform:scale(0,1);animation-timing-function:linear}20.000%{transform:none}50.000%{transform:scale(0,1)}100%{transform:scale(0,1)}}.wpl,.wps{transform:translateY(-120px)}.wpl{animation:wpl 8s step-end infinite}@keyframes wpl{0%{transform:none}20.000%{transform:translateY(-120px)}100%{transform:translateY(-120px)}}.wps{animation:wps 8s step-end infinite}@keyframes wps{0%{transform:translateY(-120px)}20.000%{transform:none}50.000%{transform:translateY(-120px)}100%{transform:translateY(-120px)}}
+.wp{transform:scale(0,1)}.wp{animation:wp 8s step-end infinite}@keyframes wp{0%{transform:scale(0,1);animation-timing-function:linear}20.000%{transform:none}50.000%{transform:scale(0,1)}100%{transform:scale(0,1)}}.wpl,.wps{transform:translateY(-240px)}.wpl{animation:wpl 8s step-end infinite}@keyframes wpl{0%{transform:none}20.000%{transform:translateY(-240px)}100%{transform:translateY(-240px)}}.wps{animation:wps 8s step-end infinite}@keyframes wps{0%{transform:translateY(-240px)}20.000%{transform:none}50.000%{transform:translateY(-240px)}100%{transform:translateY(-240px)}}
 .wpd1{animation-delay:4s}
 mask text{fill:#000;stroke:#000;stroke-width:6;stroke-linejoin:round}
 @media (prefers-reduced-motion:reduce){.f,[class^=wp]{animation:none}.f-still{visibility:visible}.wps.wpd0{transform:none}}

@@ -140,6 +140,7 @@ export default {
     v.int("sparks", 0);
     v.int("seed");
   },
+  scene: true,
   place: beside(0.74),
   /** Letters are drawn into the foot of the fire. */
   focus: (g, o) => ({ x: o.x * g.W, y: 0.8 * g.H, radius: 0.1 * g.H, squash: 0.3, cos: 1, sin: 0, spin: 1 }),

@@ -7,7 +7,7 @@ const line = (...rows) => ({ rows, spans: [[0, rows[0].length]] });
 
 test("one-line taglines pass through untouched", () => {
   const a = line("ab", "cd"), b = line("x");
-  assert.deepEqual(stackLines([[a], [b]], 0.5), [a, b]);
+  assert.deepEqual(stackLines([[a], [b]], 0.5), [a, b].map(({ rows, spans }) => ({ rows, lines: [{ from: 0, height: 2, spans }] })));
   assert.deepEqual(stackLines([], 0.5), []);
 });
 
@@ -16,7 +16,7 @@ test("lines stack on one row pitch, narrower ones aligned by x", () => {
   assert.deepEqual(stackLines(lines, 0)[0].rows, ["aaaa", "aaaa", "bb  "]);
   assert.deepEqual(stackLines(lines, 0.5)[0].rows, ["aaaa", "aaaa", " bb "]);
   assert.deepEqual(stackLines(lines, 1)[0].rows, ["aaaa", "aaaa", "  bb"]);
-  assert.deepEqual(stackLines(lines, 1)[0].spans, [[0, 4], [2, 4]]);
+  assert.deepEqual(stackLines(lines, 1)[0].lines, [{ from: 0, height: 2, spans: [[0, 4]] }, { from: 2, height: 2, spans: [[2, 4]] }]);
   // a short first line still leaves room for the tallest
   assert.deepEqual(stackLines([[line("bb"), line("aa", "aa")]], 0)[0].rows, ["bb", "  ", "aa", "aa"]);
 });
@@ -37,8 +37,11 @@ test("every reveal takes a tagline of several lines, and its label stays on one"
   }
 });
 
-test("a blank line is an error", async () => {
+test("a blank line is an error, and so is a character XML has no place for; any line break will do", async () => {
   await assert.rejects(buildBanner({ taglines: ["a\n\nb"] }), /taglines\[0\]/);
+  await assert.rejects(buildBanner({ taglines: ["a\uffff"] }), /taglines\[0\]/);
+  const [unix, windows] = [await buildBanner({ taglines: ["a\nb"], field: FIELD }), await buildBanner({ taglines: ["a\r\nb"], field: FIELD })];
+  assert.equal(windows.svg, unix.svg);
 });
 
 test("margin keeps a tagline moved aside off the edge", async () => {
@@ -68,4 +71,14 @@ test("a character the font draws as nothing is named in a warning", async () => 
   assert.match(await warned("c++ it's", "ansi-shadow"), /"ansi-shadow" draws nothing for "\+" "'"/);
   assert.equal(await warned("hello world", "ansi-shadow"), "");
   assert.equal(await warned("c++ it's", "standard"), "");
+});
+
+test("typewriter types one line after another", async () => {
+  const { svg } = await buildBanner({ taglines: ["ab\ncd"], tagline: { maxHeight: 0.6 }, field: { preset: "none" }, reveal: { preset: "typewriter", seconds: 2, hold: 2, fps: 20 } });
+  const moves = (name) => [...new RegExp(`@keyframes ${name}\\{(.*?\\})\\}`).exec(svg)[1].matchAll(/([\d.]+)%\{/g)].map((m) => +m[1]);
+  const [first, second] = [moves("tw0_0"), moves("tw0_1")];
+  // stops: 0 %, a keystroke each, then the end of the slot
+  assert.deepEqual([first.length, second.length], [5, 5]);
+  assert.ok(first[2] < second[1], `${first} | ${second}`);
+  assert.match(svg, /@keyframes twc0\{.*translate\([\d.]+px,[\d.]+px\)/); // the cursor goes down a line
 });

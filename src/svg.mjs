@@ -56,7 +56,8 @@ function runs(row, isShadow) {
  *   figs, pool      figlet rows per tagline, padded to TROWS; noise glyphs (reveal.pool, flattened)
  *   focus           the point the field is drawn around (a preset's focus(), fields/index.mjs), or null
  *   canvas          { width, height } of the whole banner, cards included
- *   spans           spans[p][i]: column span [a, b) of tagline p's i-th character, left to right (stackLines())
+ *   lines           lines[p][l] = { from, height, spans }: tagline p's line l, its rows, and spans[i], the
+ *                   column span [a, b) of the line's i-th character (stackLines())
  *   W, H, CUT       viewBox size; knockout stroke px, 0 = no knockout (always 0 with no field)
  *   esc, num, num2  XML text escape; 1 and 2 decimal numbers
  *   rgb(a), jitter  tagline.color at alpha a; jitter(i) in [0, 1), the only RNG
@@ -74,20 +75,12 @@ function runs(row, isShadow) {
  * reveal draws beyond the taglines, pool noise included, which the build
  * checks against the embedded font.
  */
-export function renderReveal(cfg, layout, figs, pool, spans, { focus = null, canvas = cfg.size } = {}) {
+export function renderReveal(cfg, layout, figs, pool, lines, { focus = null, canvas = cfg.size } = {}) {
   const { width: W, height: H } = cfg.size;
   const { TPX, TDUR, SLOT_T, rowY } = layout;
   const shadowSet = new Set(cfg.tagline.shadowGlyphs);
   const isShadow = (c) => shadowSet.has(c);
-  // Each line centred on tagline.x: the shift off the centre is capped by the
-  // line's room on either side less tagline.margin columns, so a line moved aside
-  // stops that short of the edge (and at x 0.5 the shift is exactly 0, a
-  // line wider than the banner included).
-  const left = (p) => {
-    const room = (W - figs[p][0].length * TPX) / 2;
-    const cap = Math.max(0, room - cfg.tagline.margin * TPX);
-    return num(room + Math.min(cap, Math.max(-cap, (cfg.tagline.x - 0.5) * W)));
-  };
+  const left = (p) => num((W - figs[p][0].length * TPX) / 2 + layout.aside(figs[p][0].length));
   const rowText = (p, i) => {
     const row = figs[p][i].trimEnd();
     return row ? `<text class="tg tx" y="${num(rowY(i))}">${runs(row, isShadow)}</text>` : "";
@@ -97,7 +90,7 @@ export function renderReveal(cfg, layout, figs, pool, spans, { focus = null, can
     return row ? `<text class="tg" y="${num(rowY(i))}">${esc(row)}</text>` : "";
   };
   const ctx = {
-    cfg, o: cfg.reveal.options, layout, figs, spans, pool, focus, canvas, W, H,
+    cfg, o: cfg.reveal.options, layout, figs, lines, pool, focus, canvas, W, H,
     CUT: cfg.field.preset === NO_FIELD ? 0 : cfg.tagline.knockout, // nothing to cut without a field
     esc, num, num2, rgb: rgbOf(cfg.tagline.color), jitter,
     pct: (s) => ((s / TDUR) * 100).toFixed(3),
@@ -110,11 +103,16 @@ export function renderReveal(cfg, layout, figs, pool, spans, { focus = null, can
     delays: (cls) => figs.slice(1).map((_, i) => `.${cls}${i + 1}{animation-delay:${num2((i + 1) * SLOT_T)}s}`).join(""),
   };
   const { render } = REVEAL_PRESETS[cfg.reveal.preset];
-  const { preset: exit, seconds, fps, options } = cfg.reveal.exit;
-  const exitSeconds = Math.min(seconds, cfg.reveal.hold);
-  const exitTicks = Math.round(exitSeconds * fps);
+  const { preset: exit, options } = cfg.reveal.exit;
+  const { exitSeconds, exitTicks } = exitTime(cfg.reveal);
   if (exit === NO_EXIT || !figs.length || !exitTicks) return render(ctx);
   return withExit(ctx, render, EXIT_PRESETS[exit], { o: options, exitSeconds, exitTicks, leaves: SLOT_T - exitSeconds });
+}
+
+/** How long the exit takes, at most the whole hold, and its frames; none if that is too short for one. */
+export function exitTime({ hold, exit: { seconds, fps } }) {
+  const exitSeconds = Math.min(seconds, hold);
+  return { exitSeconds, exitTicks: Math.round(exitSeconds * fps) };
 }
 
 /**

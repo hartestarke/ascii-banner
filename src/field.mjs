@@ -76,18 +76,48 @@ export function fieldGrid(cfg) {
 }
 
 /**
- * The preset's options as it draws them. A flipped field reads its columns
+ * Where a preset with a place draws its subject: { options, flip, grid }, the
+ * options left null filled in. `cfg.scene` = { stage: { w, h }, text: { x, y }
+ * or null } in banner px, from buildBanner: the room the taglines share with
+ * the subject, and their centre; without it the banner and tagline.x, y. A
+ * `scene` preset has the stage for its whole banner: grid is cut down to it.
+ */
+export function placeField(cfg, g) {
+  const { options, flip, preset, sample } = cfg.field;
+  const p = FIELD_PRESETS[preset];
+  if (sample || !p?.place) return { options, flip: flip ?? false, grid: g };
+  const { stage, text } = cfg.scene ??
+    { stage: { w: g.W, h: g.H }, text: cfg.taglines.length ? { x: cfg.tagline.x * g.W, y: cfg.tagline.y * g.H } : null };
+  const whole = stage.w === g.W && stage.h === g.H;
+  const grid = whole || !p.scene ? g : {
+    ...g, W: stage.w, H: stage.h,
+    COLS: stage.w === g.W ? g.COLS : Math.round(stage.w / g.PX), ROWS: Math.min(g.ROWS, Math.round((stage.h - g.y0) / g.PY)),
+  };
+  const at = p.place(text && { x: text.x / stage.w, y: text.y / stage.h });
+  const own = { ...options };
+  // in fractions of the grid the preset draws on
+  if (Object.hasOwn(own, "x")) own.x ??= at.x * (stage.w / grid.W);
+  if (Object.hasOwn(own, "y")) own.y ??= at.y * (stage.h / grid.H);
+  return { options: own, flip: flip ?? Boolean(text && own.x < text.x / grid.W), grid };
+}
+
+/**
+ * placeField() as the preset draws it. A flipped field reads its columns
  * backwards, so a preset with a place draws it where the grid, whose last
  * column can reach past the banner, puts options.x once mirrored.
  */
-const drawnOptions = ({ field: { flip, options, preset } }, g) =>
-  (flip && FIELD_PRESETS[preset].place ? { ...options, x: (g.COLS * g.PX) / g.W - options.x } : options);
+function drawnField(cfg, g) {
+  const { options, flip, grid } = placeField(cfg, g);
+  return { flip, grid, options: flip && FIELD_PRESETS[cfg.field.preset].place ? { ...options, x: (grid.COLS * grid.PX) / grid.W - options.x } : options };
+}
 
 /** The point the field is drawn around, in banner px, if its preset has one (fields/index.mjs), else null. */
 export function fieldFocus(cfg, g) {
-  const { sample, preset, flip } = cfg.field;
-  const at = (!sample && FIELD_PRESETS[preset]?.focus?.(g, drawnOptions(cfg, g))) || null;
-  return at && flip ? { ...at, x: g.COLS * g.PX - at.x, sin: -at.sin, spin: -at.spin } : at;
+  const { sample, preset } = cfg.field;
+  if (sample || !FIELD_PRESETS[preset]?.focus) return null;
+  const { options, flip, grid } = drawnField(cfg, g);
+  const at = FIELD_PRESETS[preset].focus(grid, options);
+  return flip ? { ...at, x: grid.COLS * grid.PX - at.x, sin: -at.sin, spin: -at.spin } : at;
 }
 
 /**
@@ -112,8 +142,10 @@ function sampler(cfg, g) {
       if (!Number.isFinite(v)) throw new ConfigError(`field.sample returned ${v} at x=${x}, y=${y}; expected a number in [0, 1]`);
       return v;
     };
-  const drawn = FIELD_PRESETS[preset].make(g, drawnOptions(cfg, g), cfg);
-  const raw = flip ? (col, row, f) => drawn(g.COLS - 1 - col, row, f) : drawn;
+  const { options, flip: turned, grid } = drawnField(cfg, g);
+  const drawn = FIELD_PRESETS[preset].make(grid, options, cfg);
+  const mirrored = turned ? (col, row, f) => drawn(grid.COLS - 1 - col, row, f) : drawn;
+  const raw = grid === g ? mirrored : (col, row, f) => (col < grid.COLS && row < grid.ROWS ? mirrored(col, row, f) : 0);
   // Presets read the loop phase as f / NF, and NF is 1 at fps 0, so there f
   // carries the phase itself.
   const still = fps ? null : stillAt / loopSeconds;

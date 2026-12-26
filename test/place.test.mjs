@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { resolveConfig } from "../src/config.mjs";
-import { cellBrightness, fieldFocus, fieldGrid } from "../src/field.mjs";
+import { cellBrightness, fieldFocus, fieldGrid, placeField } from "../src/field.mjs";
 import { FIELD_PRESETS } from "../src/fields/index.mjs";
 import { buildBanner } from "../src/index.mjs";
 import { layoutTaglines } from "../src/layout.mjs";
@@ -11,12 +12,13 @@ const SIZE = { width: 900, height: 240 };
 const FIELD = { fontSize: 10, rowPitch: 12, fps: 2, loopSeconds: 4, stillAt: 1 };
 const resolve = (preset, tagline = {}, field = {}, taglines = ["hi"]) =>
   resolveConfig({ size: SIZE, taglines, tagline, field: { ...FIELD, preset, ...field } });
+const where = (cfg) => placeField(cfg, fieldGrid(cfg));
 const placed = Object.keys(FIELD_PRESETS).filter((n) => FIELD_PRESETS[n].place);
 
 test("a subject takes the middle on its own, and the side the text leaves free", () => {
   assert.deepEqual(placed.sort(), ["blackhole", "eye", "fire", "halo", "interference", "jellyfish", "solid", "tornado", "vortex"]);
   for (const name of placed.filter((n) => n !== "halo")) {
-    const at = (...args) => { const f = resolve(name, ...args).field; return [f.options.x, f.flip]; };
+    const at = (...args) => { const f = where(resolve(name, ...args)); return [f.options.x, f.flip]; };
     assert.deepEqual(at({}, {}, []), [0.5, false], name);
     const [left] = at({ x: 0 });
     assert.ok(left > 0.7, name);
@@ -28,8 +30,8 @@ test("a subject takes the middle on its own, and the side the text leaves free",
     assert.deepEqual(at({}, { options: { x: 0.9 } }), [0.9, false], name);
     assert.deepEqual(at({ x: 1 }, { flip: false }), [1 - left, false], name);
   }
-  assert.equal(resolve("halo", { x: 1 }).field.options.x, 1); // round the text
-  assert.equal(resolve("waves", { x: 1 }).field.flip, false);
+  assert.equal(where(resolve("halo", { x: 1 })).options.x, 1); // round the text
+  assert.equal(where(resolve("waves", { x: 1 })).flip, false);
 });
 
 test("text at the right gives the mirror image of text at the left", () => {
@@ -70,6 +72,41 @@ test("tagline.y moves the text to the edge and leaves its margin", () => {
   near(rows(0).top, rows(0).margin);
   near(rows(1).bottom, rows(1).margin);
   near(rows(0.5).top, rows(0.5).bottom);
+});
+
+// What buildBanner bakes: the field's rows as text, and the taglines' left edge.
+const DATA = fileURLToPath(new URL("../docs/examples/cards.json", import.meta.url));
+const CARD = { user: "hartestarke", intro: "none" };
+const banner = async (preset, more) =>
+  (await buildBanner({ data: DATA, taglines: ["hi"], field: { ...FIELD, fps: 0, preset }, reveal: { preset: "none" }, ...more })).svg;
+const fieldRows = (svg) => [...svg.matchAll(/<text class="b\d"[^>]*? y="([\d.]+)">.*?<\/text>/g)].map(([markup, y]) => ({ markup, y: +y }));
+
+test("next to cards a scene keeps to the header, drawn as without them", async () => {
+  for (const preset of placed.filter((n) => FIELD_PRESETS[n].scene)) {
+    const [alone, over] = [await banner(preset, { tagline: { x: 0 } }), await banner(preset, { tagline: { x: 0 }, cards: [CARD] })].map(fieldRows);
+    assert.ok(alone.length > 5, preset);
+    assert.deepEqual(over, alone, preset);
+  }
+  // a card beside the header takes that side
+  const cfg = resolve("blackhole", { x: 0 });
+  const { grid, options } = placeField({ ...cfg, scene: { stage: { w: 450, h: 240 }, text: { x: 100, y: 120 } } }, fieldGrid(cfg));
+  assert.ok(grid.COLS * grid.PX <= 450 && options.x * grid.W < 450);
+});
+
+test("halo is drawn round the letters, wherever they landed", async () => {
+  for (const tagline of [{}, { x: 0, margin: 8 }, { x: 1, margin: 8 }, { width: "half" }]) {
+    const { svg, stats } = await buildBanner({
+      size: SIZE, taglines: ["hi"], tagline, reveal: { preset: "none" },
+      field: { ...FIELD, fps: 0, preset: "halo", options: { radius: 0.06, breath: 0, softness: 0.02 } },
+    });
+    const text = +/<g transform="translate\(([\d.]+)\)">/.exec(svg)[1] + (stats.taglineCols * stats.taglineFontPx * 0.6) / 2;
+    // the ring on the text's own row: its outermost glyphs are as far on one side as on the other
+    const lit = fieldRows(svg).filter(({ y }) => Math.abs(y - 120) <= 6)
+      .flatMap(({ markup }) => [...markup.replace(/<[^>]+>/g, "").replace(/&\w+;/g, "&")].flatMap((c, col) => (c === " " ? [] : (col + 0.5) * 6)));
+    assert.ok(lit.length > 2);
+    const ring = (Math.min(...lit) + Math.max(...lit)) / 2;
+    assert.ok(Math.abs(ring - text) < 12, `${JSON.stringify(tagline)}: ring ${ring}, text ${text}`);
+  }
 });
 
 test("a placed config resolves to itself, and a bad place names its key", () => {

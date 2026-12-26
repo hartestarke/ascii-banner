@@ -60,10 +60,12 @@ test("matter reaches a hole below the taglines' block, and an oversized line sta
   assert.equal(row(first).slice(0, 12), row(settled).slice(0, 12));
 });
 
-test("an exit too short for a frame, or with no hold to take it from, is none", async () => {
+test("an exit too short for a frame, or with no hold to take it from, is none, and the build says so", async () => {
   const plain = await build({ seconds: 1, hold: 2, fps: 8, exit: { preset: "none" } });
   for (const exit of [{ seconds: 0 }, { seconds: 0.05 }]) assert.equal((await build({ seconds: 1, hold: 2, fps: 8, exit })).svg, plain.svg);
   assert.doesNotMatch((await build({ seconds: 1, hold: 0, fps: 8 })).svg, /class="x|@keyframes x/);
+  const warned = async (reveal) => (await build({ seconds: 1, hold: 2, fps: 8, ...reveal })).warnings.some((w) => w.startsWith("no exit"));
+  assert.deepEqual([await warned({ exit: { seconds: 0.05 } }), await warned({ hold: 0 }), await warned({ exit: { seconds: 0 } }), await warned({})], [true, true, false, false]);
 });
 
 test("any reveal can hand its line to the exit", async () => {

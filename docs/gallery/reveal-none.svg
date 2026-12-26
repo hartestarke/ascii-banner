@@ -9,7 +9,7 @@ text{font-family:B,monospace;text-rendering:optimizeSpeed;font-variant-ligatures
 @keyframes k{0%{visibility:visible}2.778%{visibility:hidden}100%{visibility:hidden}}
 .tg{font-size:8.3px}
 .tx{fill:#E62D42}.s{fill:rgb(230 45 66 / 0.50)}
-.nr{transform:translateY(-120px)}.nr{animation:nr 8s step-end infinite}@keyframes nr{0%{transform:none}50.000%{transform:translateY(-120px)}100%{transform:translateY(-120px)}}
+.nr{transform:translateY(-240px)}.nr{animation:nr 8s step-end infinite}@keyframes nr{0%{transform:none}50.000%{transform:translateY(-240px)}100%{transform:translateY(-240px)}}
 .nrd1{animation-delay:4s}
 mask text{fill:#000;stroke:#000;stroke-width:6;stroke-linejoin:round}
 @media (prefers-reduced-motion:reduce){.f,.nr{animation:none}.f-still{visibility:visible}.nrd0{transform:none}}

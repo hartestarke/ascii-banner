@@ -145,6 +145,7 @@ export default {
     v.unit("stars");
     v.int("seed");
   },
+  scene: true,
   place: beside(0.78),
   /** Where reveal "infall" sends the letters: the hole in banner px, its shadow's radius, and how the disc lies. */
   focus(g, o) {

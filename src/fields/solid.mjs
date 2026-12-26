@@ -88,6 +88,7 @@ export default {
     v.unit("specular");
     v.positive("shininess");
   },
+  scene: true,
   place: beside(0.82),
   focus: (g, o) => ({ x: o.x * g.W, y: o.y * g.H, radius: 0.25 * o.size * g.H, squash: 0.3, cos: 1, sin: 0, spin: 1 }),
   make(g, o) {

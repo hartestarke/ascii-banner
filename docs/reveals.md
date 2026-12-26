@@ -36,7 +36,7 @@ Sizes below are for the template config (3 taglines, 880 × 240, default options
 | --- | ---: | ---: | ---: |
 | scramble | 781,507 | 53.5 KB | 13 |
 | decrypt | 818,290 | 90.3 KB | 9 |
-| typewriter | 748,614 | 20.6 KB | 9 |
+| typewriter | 748,395 | 20.4 KB | 9 |
 | wipe | 756,974 | 29.0 KB | 3 |
 | dissolve | 762,281 | 34.3 KB | 18 |
 | fall | 786,075 | 58.1 KB | 26 |
@@ -76,7 +76,7 @@ From its first tick the whole line is noise (`pool` glyphs cycling every tick), 
 
 ## typewriter
 
-The line is typed letter by letter. Each character of the tagline, space included, is one keystroke that shows its whole figlet glyph, every row at once, and a cursor block sits right after the last typed letter. Keystrokes land on reveal ticks at uneven intervals over `seconds`, the same ones on every build, and the last lands as the line settles; with fewer ticks (`seconds × fps`) than characters, several share a tick. Where `tagline.layout` fits or smushes two letters together, the columns they share show with the first. The knockout follows the typed text and the cursor.
+The line is typed letter by letter. Each character of the tagline, space included, is one keystroke that shows its whole figlet glyph, every row at once, and a cursor block sits right after the last typed letter. Keystrokes land on reveal ticks at uneven intervals over `seconds`, the same ones on every build, and the last lands as the line settles; with fewer ticks (`seconds × fps`) than characters, several share a tick. Where `tagline.layout` fits or smushes two letters together, the columns they share show with the first. A tagline of several lines is typed one line after another. The knockout follows the typed text and the cursor.
 
 | option | default | meaning |
 | --- | --- | --- |
@@ -84,7 +84,7 @@ The line is typed letter by letter. Each character of the tagline, space include
 | `blink` | `0` | 0 = the cursor leaves when the line settles; > 0 = it stays and blinks with this period (seconds) during the hold |
 | `jitter` | `0.5` | spread of the keystroke intervals, in [0, 1]: 0 = even, 1 = from almost nothing to twice the mean |
 
-748,614 bytes, 9 keyframes (3 per tagline).
+748,395 bytes, 9 keyframes (3 per tagline).
 
 ## wipe
 
@@ -175,7 +175,7 @@ An exit is a module in `src/exits/`, registered in `src/exits/index.mjs`, where 
 A preset is a module in `src/reveals/` registered in `src/reveals/index.mjs`. It exports `{ defaults, validate(options, v), render(ctx) }`. Field presets validate the same way: `v` comes from `optionChecks` in `src/config.mjs` (`check`, `positive`, `nonNeg`, `unit`, `fraction`, `posInt`, `int`, `oneOf`), and every error names the option's full path.
 
 - `render` returns `{ defs, css, overlay, knockout, reducedMotionCss: { stop, settle }, extraGlyphs }`.
-- `ctx` is documented at `renderReveal` in `src/svg.mjs`. A preset that works letter by letter takes the columns from `ctx.spans` (each tagline character's column span), since fitted, smushed and butted figlet letters leave no blank column between them.
+- `ctx` is documented at `renderReveal` in `src/svg.mjs`. A preset that works letter by letter takes the columns from `ctx.lines` (each line's rows, and each of its characters' column span), since fitted, smushed and butted figlet letters leave no blank column between them.
 - Prefix every class and id with the preset's own letters so it can't collide with another preset or the field.
 - Hide with transforms, clips or masks, never with visibility on nested groups.
 - Put the per-slot delay rules after the `animation` shorthands, because the shorthand resets the delay.

@@ -147,6 +147,11 @@ options such as `spin` and `roll` mean what they say before that.
 sharks, waves, a `sample` of your own. `tagline.margin` keeps the text off the
 edge, both ways.
 
+With [cards](card.md) a scene (`blackhole`, `eye`, `tornado`, `jellyfish`,
+`fire`, `solid`) keeps to the header, beside the taglines and clear of the
+cards: `x`, `y` and sizes are fractions of the header there. `vortex`,
+`interference` and `halo` go on behind the cards, centred in the header.
+
 ## Half-block cells
 
 `cells: "half"` splits every cell into a top and a bottom sample, each its
