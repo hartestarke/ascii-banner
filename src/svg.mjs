@@ -137,6 +137,9 @@ export function renderReveal(cfg, layout, figs, pool, lines, { focus = null, can
   return withExit(ctx, render, EXIT_PRESETS[exit], { o: options, exitSeconds, exitTicks, leaves: SLOT_T - exitSeconds });
 }
 
+/** The copy of a tagline's group that is its knockout. The letters' own may be in a mask as well, tagline.field's. */
+export const KNOCKED = "#cut .xs";
+
 /** How long the exit takes, at most the whole hold, and its frames; none if that is too short for one. */
 export function exitTime({ hold, exit: { seconds, fps } }) {
   const exitSeconds = Math.min(seconds, hold);
@@ -158,9 +161,9 @@ function withExit(ctx, render, exit, timing) {
   return {
     ...reveal,
     css: `${reveal.css}${out.css}\n${animate("xs", TDUR)}${until("xs", leaves)}` +
-      `${reveal.knockout ? `mask .xs{animation-name:xk}${until("xk", leaves + out.knockOut)}` : ""}\n${delays("xd")}`,
+      `${reveal.knockout ? `${KNOCKED}{animation-name:xk}${until("xk", leaves + out.knockOut)}` : ""}\n${delays("xd")}`,
     overlay: [reveal.overlay, ...figs.map((_, p) => wrap(p, out.frames(p)))].join("\n"),
-    reducedMotionCss: { stop: [...rm.stop, ".xs", "mask .xs", ...out.stop], settle: rm.settle },
+    reducedMotionCss: { stop: [...rm.stop, ".xs", KNOCKED, ...out.stop], settle: rm.settle },
     extraGlyphs: reveal.extraGlyphs + out.extraGlyphs,
   };
 }

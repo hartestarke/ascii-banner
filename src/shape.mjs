@@ -19,6 +19,8 @@ const COVERAGE = new Map();
 
 /** Whether the shape of `c` is known: every glyph of the bundled font. */
 export const hasShape = (c) => COVERAGE.has(c);
+/** Ink of `c` in each of its cell's parts, row by row, 0 to 1; undefined if its shape is not known. */
+export const inkOf = (c) => COVERAGE.get(c);
 
 /** Block Elements: they ink a cell up to solid, letters a third of it at most. */
 export const isBlock = (c) => c >= "▀" && c <= "▟";

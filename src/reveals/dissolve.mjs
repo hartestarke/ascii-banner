@@ -4,18 +4,8 @@
 // matrix² animations whatever the text length (Firefox does repaint animated
 // pattern children). At `seconds` a plain copy takes over (swapCss), so the
 // settled line has no cell seams; the knockout copy shares the mask and the swap.
+import { bayer } from "../bayer.mjs";
 import { EMPTY, animate, keyframes, margins, rowsBox, shuffle, swapCss } from "./common.mjs";
-
-/** Bayer threshold matrix of size n (a power of two): ranks 0..n²-1. */
-const bayer = (n) => {
-  let m = [[0]];
-  while (m.length < n) {
-    const s = m.length;
-    m = Array.from({ length: 2 * s }, (_, y) =>
-      Array.from({ length: 2 * s }, (_, x) => 4 * m[y % s][x % s] + [[0, 2], [3, 1]][Math.floor(y / s)][Math.floor(x / s)]));
-  }
-  return m;
-};
 
 export default {
   defaults: {

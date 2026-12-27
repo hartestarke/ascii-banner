@@ -9,9 +9,12 @@
 // the prefix x.
 import burn from "./burn.mjs";
 import crumble from "./crumble.mjs";
+import dissolve from "./dissolve.mjs";
+import encrypt from "./encrypt.mjs";
+import erase from "./erase.mjs";
 import infall from "./infall.mjs";
 import wind from "./wind.mjs";
 
 /** reveal.exit.preset value for a line that stays to the end and cuts to the next. */
 export const NO_EXIT = "none";
-export const EXIT_PRESETS = { infall, crumble, burn, wind, [NO_EXIT]: { defaults: {} } };
+export const EXIT_PRESETS = { infall, encrypt, erase, dissolve, crumble, burn, wind, [NO_EXIT]: { defaults: {} } };

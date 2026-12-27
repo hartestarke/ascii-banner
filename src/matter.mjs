@@ -2,11 +2,10 @@
 // and pieces, for whatever moves them (infall.mjs, exits crumble, burn, wind).
 // A frame is baked on the tagline's own grid in shape glyphs, like field.cells
 // "shape"; the letters that have not come loose are plain text.
-import { GLYPH_SHAPES } from "./glyphshapes.mjs";
 import { GLYPH_SETS, SHAPE_SET } from "./glyphsets.mjs";
 import { bandedRow } from "./rows.mjs";
 import { animate, keyframes } from "./reveals/common.mjs";
-import { SHAPE_DIGITS, SX, SY, despeckle, isBlock, shapeCells } from "./shape.mjs";
+import { SX, SY, despeckle, inkOf, isBlock, shapeCells } from "./shape.mjs";
 
 const GLYPHS = [...GLYPH_SETS[SHAPE_SET].replaceAll(" ", "")];
 // Alphas of the matter's bands, faint to full, as shares of the letters' own.
@@ -19,12 +18,6 @@ export const PARTS = SX * SY;
 const BLOCKS = shapeCells(GLYPHS, ALPHAS.length);
 const LETTERS = shapeCells(GLYPHS.filter((c) => !isBlock(c)), ALPHAS.length);
 
-const INK = new Map(); // glyph → ink of each of its parts, 0 to 1
-{
-  const chars = [...GLYPH_SHAPES];
-  for (let i = 0; i < chars.length; i += 1 + PARTS)
-    INK.set(chars[i], chars.slice(i + 1, i + 1 + PARTS).map((d) => SHAPE_DIGITS.indexOf(d) / (SHAPE_DIGITS.length - 1)));
-}
 const FAINT = 0.15; // share of a glyph's fullest part under which a part of it is no grain
 
 /** The glyphs matter is drawn with; the build checks them against the font. */
@@ -79,7 +72,7 @@ export function matterGrid(ctx, p) {
  * the glyph's fullest part; `dim` = how bright the shadow's are against the letters'.
  */
 export function grainsOf({ cfg, layout: { TPX, TPY } }, cell, dim = 1) {
-  const ink = INK.get(cell.c) ?? new Array(PARTS).fill(1); // a font of the user's own may hold any glyph
+  const ink = inkOf(cell.c) ?? new Array(PARTS).fill(1); // a font of the user's own may hold any glyph
   const most = Math.max(...ink), light = cfg.tagline.shadowGlyphs.includes(cell.c) ? dim : 1;
   return ink.flatMap((v, q) => (v < FAINT * most ? [] : [{
     cell, ink: (light * v) / most,

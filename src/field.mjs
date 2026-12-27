@@ -2,6 +2,7 @@
 // field.sample) pushed through a glyph ramp, sampled once per flipbook frame.
 // Output is plain data — per frame, per row, one glyph and one colour band per
 // cell; svg.mjs turns it into markup.
+import { bayerThresholds } from "./bayer.mjs";
 import { ConfigError, NO_FIELD, parseRamp } from "./config.mjs";
 import { FIELD_PRESETS } from "./fields/index.mjs";
 import { jitter } from "./jitter.mjs";
@@ -22,17 +23,6 @@ function bands(levels, n) {
     const rep = Math.round((lo + hi) / 2);
     return { lo, hi, rep, a: n >= 3 ? rep / L : n === 1 ? 1 : b / (n - 1) };
   });
-}
-
-/** Normalised n × n Bayer threshold matrix (n a power of two), values in [0, 1). */
-export function bayer(n) {
-  let m = [[0]];
-  while (m.length < n) {
-    const s = m.length;
-    m = Array.from({ length: 2 * s }, (_, y) =>
-      Array.from({ length: 2 * s }, (_, x) => 4 * m[y % s][x % s] + [0, 2, 3, 1][(y >= s) * 2 + (x >= s)]));
-  }
-  return m.map((r) => r.map((v) => v / (n * n)));
 }
 
 // field.cells modes that split a cell into SX × SY samples, row-major within
@@ -198,7 +188,7 @@ function bakeRamp(cfg, g, at) {
   const bandOf = RAMP.map((_, lv) => BANDS.findIndex((b) => lv >= b.lo && lv <= b.hi));
   const { COLS, ROWS, NF } = g;
   const D = cfg.field.dither;
-  const BAYER = D ? bayer(D) : null;
+  const BAYER = D ? bayerThresholds(D) : null;
   const frames = [];
   for (let f = 0; f < NF; f++) {
     const out = [];
@@ -266,7 +256,7 @@ function bakeBlocks(cfg, g, at) {
   const S = SX * SY;
   const n = cfg.field.bands;
   const D = cfg.field.dither;
-  const BAYER = D ? bayer(D) : null;
+  const BAYER = D ? bayerThresholds(D) : null;
   const frames = splitRows(g, (row, f) => {
     const chars = [], cellBands = [];
     for (let col = 0; col < g.COLS; col++) {

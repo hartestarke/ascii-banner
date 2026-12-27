@@ -83,3 +83,7 @@ export const noiseRow = (row, pool, rand) => {
   for (let c = 0; c < row.length; c++) s += row[c] === " " ? " " : pool[Math.floor(rand(c) * pool.length)];
   return s;
 };
+
+/** The check of a `cursor` option: one code point, which fills one column, or none; control characters can't go into XML. */
+export const checkCursor = (o, v) => v.check([...o.cursor].length <= 1 && !/[\x00-\x1F\x7F]/.test(o.cursor), "cursor",
+  `must be one character or "", got ${JSON.stringify(o.cursor)}`);

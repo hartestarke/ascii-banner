@@ -36,6 +36,12 @@ test("every field preset shows through the letters of every reveal and exit", as
     }
 });
 
+test("an exit takes the letters away at once, however long it keeps the field out of their place", async () => {
+  const svg = await build({ preset: "waves" }, { reveal: { preset: "none", seconds: 1, hold: 2, exit: { preset: "infall", seconds: 1 } } });
+  assert.match(svg, /#cut \.xs\{animation-name:xk\}/);
+  assert.doesNotMatch(svg, /[^#\w]mask \.xs/); // it would hold the letters of #ink as well
+});
+
 test("the letters are a white mask, and the knockout's rule leaves it alone", async () => {
   const svg = await build({ preset: "waves" }, { accent: "#123456", tagline: { font: "marquee" }, reveal: { preset: "scramble", seconds: 1, hold: 1 } });
   assert.match(svg, /\.tx\{fill:#ffffff\}\.s\{fill:rgb\(255 255 255 \/ 0\.50\)\}/);

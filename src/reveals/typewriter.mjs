@@ -10,7 +10,7 @@
 // the clipped group slides right, the inner group counter-slides the glyphs.
 // The knockout copy rides the same window plus a black cursor, so the hole in
 // the field follows the typing.
-import { EMPTY, animate, keyframes, slideKeyframes } from "./common.mjs";
+import { EMPTY, animate, checkCursor, keyframes, slideKeyframes } from "./common.mjs";
 
 // Seeds of a stroke's interval draw: keep taglines and strokes on distinct jitter() inputs.
 const SEED_TAGLINE = 1009;
@@ -45,9 +45,7 @@ export default {
   },
 
   validate(o, v) {
-    // One code point fills one column; control characters can't go into XML.
-    v.check([...o.cursor].length <= 1 && !/[\x00-\x1F\x7F]/.test(o.cursor), "cursor",
-      `must be one character or "", got ${JSON.stringify(o.cursor)}`);
+    checkCursor(o, v);
     v.nonNeg("blink");
     v.check(o.blink === 0 || o.blink >= 0.1, "blink", `must be 0 or at least 0.1 s, got ${o.blink}`);
     v.unit("jitter");

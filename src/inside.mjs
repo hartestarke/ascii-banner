@@ -4,7 +4,8 @@
 // neither has to know of it. It is paint, not glyphs: square dots a fraction of
 // a letter cell in size, one path per colour and frame, which costs a third of
 // the same dots as text.
-import { bayer, fieldSampler } from "./field.mjs";
+import { bayerThresholds } from "./bayer.mjs";
+import { fieldSampler } from "./field.mjs";
 import { num2 } from "./svg.mjs";
 
 // Without colours of its own the field is the letters' colour at these alphas,
@@ -79,7 +80,7 @@ export function renderInside(cfg, layout, figs, canvas) {
   });
 
   const n = colors ? colors.length : ALPHAS.length;
-  const BAYER = D ? bayer(D) : null;
+  const BAYER = D ? bayerThresholds(D) : null;
   const STILL = Math.floor(NF / 2);
   const frames = Array.from({ length: NF }, (_, f) => {
     const v = new Float32Array(COLS * ROWS);

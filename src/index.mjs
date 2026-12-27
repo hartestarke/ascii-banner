@@ -170,7 +170,7 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
     "field.cells": cellsMode ? field.ramp.flat() : [],
     "reveal.pool": [],
     "the tagline font": figs.flat().flatMap((r) => [...r]).filter((c) => c !== " "),
-    "reveal.options": extra.filter((c) => !inPool.has(c)),
+    "the options of reveal or reveal.exit": extra.filter((c) => !inPool.has(c)),
   };
   drawnBy[cfg.reveal.pool === cfg.field.ramp ? "field.ramp" : "reveal.pool"].push(...extra.filter((c) => inPool.has(c)));
   const drawn = new Set(Object.values(drawnBy).flat());
