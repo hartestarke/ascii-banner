@@ -22,7 +22,7 @@ input=""
 printf '%s' "$input" | grep -Eq '"stop_hook_active"[[:space:]]*:[[:space:]]*true' && exit 0
 
 MAX_LINES=60
-CHECK_DIRS=(bin src tools)
+CHECK_DIRS=(bin src templates tools)
 CLI=bin/ascii-banner.mjs
 CONFIG=banner.config.mjs
 CARD_CONFIGS=docs/examples/card*.config.mjs

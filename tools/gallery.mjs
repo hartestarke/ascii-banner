@@ -3,8 +3,8 @@
 // glyph set and palette, samples of letters and colours, and an index page listing them with
 // their sizes. Output depends only on the registries and the configs below
 // (buildBanner is deterministic), so a rerun leaves git status clean.
-import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, statSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { buildBanner, ConfigError } from "../src/index.mjs";
@@ -14,6 +14,7 @@ import { REVEAL_PRESETS } from "../src/reveals/index.mjs";
 import { BUNDLED_FONTS, isOutlineFont } from "../src/fonts.mjs";
 import { GLYPH_SETS, SHAPE_SET } from "../src/glyphsets.mjs";
 import { PALETTES } from "../src/palettes.mjs";
+import { output } from "./output.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const DEFAULT_OUT = join(ROOT, "docs", "gallery");
@@ -295,10 +296,10 @@ const FAMILIES = [
   },
 ];
 
-const USAGE = `node tools/gallery.mjs [--only ${FAMILIES.map((f) => f.key).join("|")}] [--out <dir>]
+const USAGE = `node tools/gallery.mjs [--only ${FAMILIES.map((f) => f.key).join("|")}] [--out <dir>] [--check]
 
 Renders one ${SIZE.width}x${SIZE.height} SVG per field preset, reveal, exit, bundled font, glyph set and palette, plus samples of what can be done to letters and colours, into <dir> (default docs/gallery),
-then rewrites <dir>/${INDEX_NAME}.`;
+then rewrites <dir>/${INDEX_NAME}. --check writes nothing and fails if a file is not what it would write.`;
 
 const fileOf = (fam, name) => `${fam.prefix}-${name}.svg`;
 const labelOf = (fam, name) => (fam.label ? fam.label(name) : `\`${name}\``);
@@ -310,10 +311,10 @@ function fail(msg) {
 }
 
 /**
- * One table per family listing every registry entry, sizes read from disk; an
- * entry with no SVG in outDir (after --only into a fresh --out) shows as not built.
+ * One table per family listing every registry entry; sizes of those not in `files` (path →
+ * SVG) are read from disk, and one not there either (after --only into a fresh --out) shows as not built.
  */
-function indexPage(outDir) {
+function indexPage(outDir, files) {
   const out = [
     "# Gallery",
     "",
@@ -330,9 +331,9 @@ function indexPage(outDir) {
     for (const name of fam.names) {
       const file = fileOf(fam, name);
       const path = join(outDir, file);
-      const exists = existsSync(path);
-      const cell = exists ? `<img src="${file}" width="${SIZE.width}" alt="${name} ${fam.prefix} sample">` : "not built";
-      const bytes = exists ? thousands(statSync(path).size) : "";
+      const size = files.has(path) ? Buffer.byteLength(files.get(path)) : existsSync(path) ? statSync(path).size : null;
+      const cell = size !== null ? `<img src="${file}" width="${SIZE.width}" alt="${name} ${fam.prefix} sample">` : "not built";
+      const bytes = size !== null ? thousands(size) : "";
       out.push(`| ${labelOf(fam, name)} | ${cell} | ${bytes} |`);
     }
   }
@@ -344,7 +345,7 @@ async function main(argv) {
   try {
     ({ values: v } = parseArgs({
       args: argv,
-      options: { only: { type: "string" }, out: { type: "string" }, help: { type: "boolean", short: "h" } },
+      options: { only: { type: "string" }, out: { type: "string" }, check: { type: "boolean" }, help: { type: "boolean", short: "h" } },
     }));
   } catch (e) {
     fail(`${e.message}\n\n${USAGE}`);
@@ -354,9 +355,7 @@ async function main(argv) {
   if (!families.length) fail(`--only takes ${FAMILIES.map((f) => f.key).join(", ")}; got "${v.only}"\n\n${USAGE}`);
 
   const outDir = resolve(v.out ?? DEFAULT_OUT);
-  mkdirSync(outDir, { recursive: true });
-
-  const built = [];
+  const files = new Map();
   const warned = new Map(); // warning text -> files; the small size makes most entries share one
   for (const fam of families) {
     for (const name of fam.names) {
@@ -369,12 +368,15 @@ async function main(argv) {
         throw e;
       }
       for (const w of res.warnings) warned.set(w, [...(warned.get(w) ?? []), file]);
-      writeFileSync(join(outDir, file), res.svg);
-      built.push({ file, bytes: res.stats.rawBytes });
+      files.set(join(outDir, file), res.svg);
     }
   }
-  writeFileSync(join(outDir, INDEX_NAME), indexPage(outDir));
+  const built = [...files].map(([path, svg]) => ({ file: basename(path), bytes: Buffer.byteLength(svg) }));
+  files.set(join(outDir, INDEX_NAME), indexPage(outDir, files));
+  output(files, { check: v.check, command: "npm run gallery" });
   for (const [w, files] of warned) console.error(`warning: ${w}\n  in ${files.length} SVGs: ${files.join(", ")}`);
+
+  if (v.check) return;
 
   const total = built.reduce((s, b) => s + b.bytes, 0);
   const label = `total (${built.length} SVGs)`;
