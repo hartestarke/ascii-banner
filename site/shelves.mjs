@@ -70,7 +70,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
  * pick(config) makes it that; opens = the path of a key it adds. `path` = of a value, or of a block with a "+" after it.
  */
 export function shelfOf(path, knob, config, ctx) {
-  const { presets } = ctx;
+  const { presets, moving } = ctx;
   const shelf = (key, size, choices) => {
     const small = sampler(key, ctx);
     return { size, tiles: choices.map(({ name, now = false, pick, opens }) => {
@@ -100,7 +100,7 @@ export function shelfOf(path, knob, config, ctx) {
         choose(c, path, now || DEEP, ctx);
         Object.assign(c.tagline.depth, usual, own, { size: c.tagline.depth.size });
         if (alone) choose(c, "reveal.preset", NONE, ctx);
-        else if (DEPTHS[is]?.[1] && ctx.moving) c.reveal = structuredClone(ctx.moving); // it went with the look that is left
+        else if (DEPTHS[is]?.[1] && moving) c.reveal = structuredClone(moving); // it went with the look that is left
       } };
     }));
   }

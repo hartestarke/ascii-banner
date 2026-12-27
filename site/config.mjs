@@ -1,7 +1,7 @@
 // A config as the page edits it: plain data, read and written by path, "field.options.size".
 
 export const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-export const at = (o, path) => (path === "" ? o : path.split(".").reduce((v, key) => v?.[key], o));
+export const at = (o, path) => (path === "" ? o : path.split(".").reduce((v, key) => (v !== null && typeof v === "object" ? v[key] : undefined), o));
 /** The path an error is about, as the page writes it: "taglines[0].font: ..." → taglines.0.font; null = about none. */
 export const pathIn = (error) => /^([\w.[\]]+): /.exec(error)?.[1].replace(/\[(\d+)\]/g, ".$1") ?? null;
 

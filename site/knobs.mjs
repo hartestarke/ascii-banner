@@ -159,9 +159,11 @@ export function wrongWith(path, typed, knob, presets) {
 function allowed(knob, v) {
   if (knob.kind === "number") return typeof v === "number" && Number.isFinite(v) ? clamp(knob.integer ? Math.round(v) : v, knob) : undefined;
   if (knob.kind === "text") return typeof v === "string" ? v.slice(0, LONGEST) : undefined;
+  if (knob.kind === "name") return knob.values.includes(v) ? v : undefined;
   return typeof v === "string" ? asHex(v) ?? undefined : undefined;
 }
 export const LONGEST = 400; // characters of a text
+export const MANY = 24; // texts, and lines of one
 
 // --- The config as the panel prints it. ---
 /** `items`, each a list of parts, with commas between them, and `buttons` after the last. */
@@ -203,20 +205,20 @@ export function print(config, ctx) {
   });
 
   const taglines = (indent) => {
-    const all = config.taglines, more = { more: "taglines", words: "next text" };
+    const all = config.taglines, more = all.length < MANY ? [{ more: "taglines", words: "next text" }] : [];
     const lineAt = (path, v) => (isObj(v) ? valueAt(path, LINE, v) : [{ path, knob: text, value: v }, plus(path).map((p) => ({ ...p, lead: " " }))]);
     const under = (path) => ({ below: path, words: "line below" });
-    if (all.length === 1 && typeof all[0] === "string") return line(indent, "taglines: [", listed([lineAt("taglines.0", all[0])], under("taglines.0"), more), "],");
+    if (all.length === 1 && typeof all[0] === "string") return line(indent, "taglines: [", listed([lineAt("taglines.0", all[0])], under("taglines.0"), ...more), "],");
     line(indent, "taglines: [");
     all.forEach((entry, i) => {
       const path = `taglines.${i}`, out = all.length > 1 ? dropping(path) : [];
       if (!Array.isArray(entry)) return line(indent + 1, lineAt(path, entry), { ...under(path), lead: " " }, out, ",");
       line(indent + 1, "[");
       entry.forEach((v, k) => line(indent + 2, lineAt(`${path}.${k}`, v), dropping(`${path}.${k}`), ","));
-      line(indent + 2, { ...under(`${path}.${entry.length - 1}`), lead: "" });
+      if (entry.length < MANY) line(indent + 2, { ...under(`${path}.${entry.length - 1}`), lead: "" });
       line(indent + 1, "]", out, ",");
     });
-    line(indent + 1, { ...more, lead: "" });
+    for (const button of more) line(indent + 1, { ...button, lead: "" });
     line(indent, "],");
   };
   const body = (knob, v, path, indent) => {
@@ -252,7 +254,10 @@ export const sourceOf = (lines) => lines.filter(({ parts }) => parts.some((p) =>
 // --- Keys that are not there yet. ---
 /** The block at a path: { knob, value }. */
 function blockAt(config, path) {
-  if (lineIn(path)) return { knob: LINE, value: isObj(at(config, path)) ? at(config, path) : { text: at(config, path) } };
+  if (lineIn(path)) {
+    const line = at(config, path);
+    return { knob: LINE, value: typeof line === "string" ? { text: line } : isObj(line) ? line : undefined };
+  }
   let knob = ROOT;
   for (const key of path ? path.split(".") : []) knob = Object.assign({}, ...knob.rows)[key];
   return { knob, value: at(config, path) };
@@ -304,31 +309,27 @@ export function complete(config, { presets }) {
   return config;
 }
 
-/**
- * Another preset at `path`, "field" or "reveal.exit", with the options it had when it was left:
- * `ctx.tuned` remembers them, by path and name, if the page has given it as an object.
- */
+const placeOf = (config) => (SCENES.includes(config.field.preset) ? "beside" : "across");
+/** `tuned` (ctx.tuned) with what this config has: the options of its presets, by path and name, and where the text stands beside a scene or across the banner. */
+export function remember(config, tuned) {
+  const { x, fill } = config.tagline, now = { ...tuned, [placeOf(config)]: { x, fill } };
+  for (const [path] of PRESETS) if (at(config, path)?.options) now[`${path} ${at(config, path).preset}`] = structuredClone(at(config, path).options);
+  return now;
+}
+/** Another preset at `path`, "field" or "reveal.exit", with the options it had when it was left. */
 function change(config, path, value, { tuned }) {
-  const v = at(config, path);
+  const v = at(config, path), own = tuned?.[`${path} ${value}`];
   if (v.preset === value) return;
-  if (tuned && v.options) tuned[`${path} ${v.preset}`] = v.options;
   delete v.options;
   v.preset = value;
-  const own = tuned?.[`${path} ${value}`];
   if (own) v.options = structuredClone(own);
-}
-/** The text beside a scene, or across the banner again, where it was. */
-function place(config, beside, { tuned = {} }) {
-  const { x, fill } = config.tagline;
-  tuned[beside ? "across" : "beside"] = { x, fill };
-  Object.assign(config.tagline, beside ? tuned.beside ?? BESIDE : tuned.across ?? ACROSS);
 }
 
 const PLAIN = "plain";
 /** The look of a line that stands under a name: smaller than it. */
 export const smaller = (config, { presets }) => (presets.fonts[config.tagline.font].kind === "outline" ? { rows: 4 } : { font: PLAIN });
 
-/** Puts a value that was picked or typed in its place, with all that goes with it. */
+/** Puts a value that was picked or typed in its place, with all that goes with it. `ctx.tuned` = what remember() did, or nothing. */
 export function choose(config, path, value, ctx) {
   const { presets } = ctx;
   if (path === "palette") {
@@ -336,11 +337,17 @@ export function choose(config, path, value, ctx) {
     delete config.accent;
     config[value.startsWith("#") ? "accent" : "palette"] = value;
   } else if (path === "field.preset") {
-    const scene = SCENES.includes(value), was = SCENES.includes(config.field.preset);
+    const scene = SCENES.includes(value), was = placeOf(config);
     change(config, "field", value, ctx);
     const kept = Object.fromEntries(Object.entries(config.field).filter(([key, v]) => FINE[key] !== v));
     config.field = { ...(scene && FINE), ...kept };
-    if (scene !== was) place(config, scene, ctx);
+    const place = placeOf(config);
+    if (place !== was) Object.assign(config.tagline, ctx.tuned?.[place] ?? (scene ? BESIDE : ACROSS));
+  } else if (path === "field.fontSize" && config.field.rowPitch && config.field.fontSize) {
+    const { field } = config, { cells } = { ...presets.fields[field.preset]?.look, ...field };
+    // The rows go with the letters; those of blocks have to overlap by a px.
+    field.rowPitch = Math.floor(10 * Math.min((field.rowPitch * value) / field.fontSize, cells === "ramp" ? Infinity : value * presets.defaults.font.blockHeight - 1)) / 10;
+    field.fontSize = value;
   } else {
     if (path.endsWith(".preset")) change(config, path.slice(0, -".preset".length), value, ctx);
     else put(config, path, value);
@@ -368,7 +375,6 @@ export function mend(config, error, path, ctx) {
   return own ? { path: wrong, without(c) { if (at(c, wrong) !== undefined) drop(c, wrong); return complete(c, ctx); } } : null;
 }
 
-const MANY = 24; // texts, and lines of one, a link may bring
 /** Of a config from somewhere else only what the page knows, within its limits: names no file, brings no code. */
 export function known(config, ctx) {
   const { presets } = ctx;

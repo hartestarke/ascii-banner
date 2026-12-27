@@ -41,7 +41,22 @@ export function panel(el, act) {
   addEventListener("click", () => setTimeout(release), true);
   addEventListener("pointercancel", release);
   addEventListener("blur", release);
-  const leave = (path, wrong) => { left.push([path, wrong]); settled(); };
+  /** It can build the panel anew, so the focus has to arrive where it goes first. */
+  const leave = (path, wrong) => { left.push([path, wrong]); setTimeout(settled); };
+  /**
+   * Ends what is being typed before something else is done; `stay` = with the cursor where it is. Not left to the
+   * browser: Safari leaves the focus in a field when a button is pressed. → whether what was typed was no value.
+   */
+  function finish({ stay = false } = {}) {
+    const input = document.activeElement, path = el.contains(input) && input.type === "text" ? pathOf(input) : undefined, wrong = path === undefined ? null : wrongIn(path);
+    typing = null;
+    if (path !== undefined && !stay) input.blur();
+    else if (wrong !== null) left.push([path, wrong]);
+    const any = left.some(([, text]) => text !== null);
+    release();
+    if (stay && wrong !== null && fields.has(path)) act.open(path);
+    return any;
+  }
 
   function field(part) {
     const { path, knob, value } = part, quoted = typeof value === "string", key = path.split(".").pop();
@@ -70,7 +85,7 @@ export function panel(el, act) {
 
   const button = (part) => {
     const what = Object.keys(BUTTONS).find((key) => part[key] !== undefined), path = part[what];
-    return make("button", { type: "button", id: path + BUTTONS[what], className: what, onclick: () => act[what](path),
+    return make("button", { type: "button", id: path + BUTTONS[what], className: what, onclick() { finish(); act[what](path); },
       textContent: what === "drop" ? "×" : ["+", ...(part.words ? [part.words] : [])].join(" "), ariaLabel: what === "drop" ? `Take out ${path}` : null });
   };
 
@@ -107,7 +122,7 @@ export function panel(el, act) {
   }
 
   function rebuild(lines) {
-    const { activeElement: was } = document, id = el.contains(was) ? was.id : null, marked = id && was.type === "text" ? [was.selectionStart, was.selectionEnd] : null, typed = marked && was.value, nth = id ? buttons().indexOf(was) : -1;
+    const { activeElement: was } = document, id = el.contains(was) ? was.id : null, marked = id && was.type === "text" ? [was.selectionStart, was.selectionEnd] : null, typed = marked && was.value, nth = id ? buttons().indexOf(was) : -1, order = [...fields.keys()];
     fields = new Map();
     rebuilding = true;
     el.replaceChildren(...lines.map(line));
@@ -116,7 +131,12 @@ export function panel(el, act) {
     again?.focus({ preventScroll: true });
     rebuilding = false;
     if (again && marked) { again.value = typed; again.setSelectionRange(...marked); }
-    if (marked && !again) { typing = null; leave(id, null); }
+    if (!marked || again) return;
+    typing = null;
+    leave(id, null);
+    // The field is gone, and nobody has said where to go: the last one before it that is still there.
+    const near = order.slice(0, order.indexOf(id)).findLast((path) => fields.has(path));
+    if (near && !COARSE.matches) setTimeout(() => { if (document.activeElement === document.body) fields.get(near)?.input.focus({ preventScroll: true }); });
   }
   /** `hue` = the colour of the palette, for its swatch. */
   function print(lines, hue) {
@@ -269,6 +289,6 @@ export function panel(el, act) {
       opened = path;
       mark();
     },
-    settle() { typing = null; },
+    finish,
   };
 }

@@ -128,7 +128,7 @@ test("a change while one is built is not lost, nor is an undo", async () => {
 test("a stranger's config is shown, and one's own stays until it is changed", async () => {
   const theirs = { ...START, a: 8 };
   let p = page(); p.e.open({ ...START, b: 4 }); p.e.open(theirs, { visiting: true }); await p.built();
-  assert.deepEqual([p.values(), p.last("kept"), p.last("show")[2]], [[8, 1, 1], undefined, "start"]);
+  assert.deepEqual([p.values(), p.last("kept"), p.last("show")[2]], [[8, 1, 1], undefined, "start"], "one's own is not even shown before it");
   p.e.undo(); await p.built(); assert.deepEqual([p.values(), JSON.parse(p.last("kept")[1]).b], [[1, 4, 1], 4]);
 
   p = page(); p.e.open(START); p.e.open(START, { visiting: true }); await p.built();
@@ -172,4 +172,41 @@ test("a build that was cut short is of no matter", async () => {
   e.open({ a: 1 }); e.change((c) => { c.a = 2; }); await turn(); e.change((c) => { c.a = 3; }); await turn();
   waiting.shift()(false); await turn();
   assert.deepEqual([log, waiting.length], [[3], 0]);
+});
+
+test("whose a config is goes with it", async () => {
+  const p = await opened(), theirs = (a) => ({ ...START, a });
+  p.set("b", 4); await p.built();
+  p.e.open(theirs(7), { visiting: true }); await p.built(); p.later();
+  p.e.open(theirs(8), { visiting: true }); await p.built();
+  p.e.undo(); await p.built(); p.e.undo(); p.e.redo(); await p.built();
+  assert.deepEqual([p.values(), JSON.parse(p.last("kept")[1]).b], [[7, 1, 1], 4], "going back to a link's is not making it one's own");
+  p.later(); p.set("c", 2); await p.built(); assert.equal(p.last("kept")[1], JSON.stringify({ ...theirs(7), c: 2 }));
+
+  const q = await opened({ hold: true });
+  q.e.open(theirs(7), { visiting: true }); await q.built(0); q.set("b", 44); await q.built();
+  assert.deepEqual([q.values(), JSON.parse(q.last("kept")[1]).a], [[7, 1, 1], 1], "nor is a change that could not be");
+});
+
+test("what was built is kept, though the next change was not to be", async () => {
+  const p = await opened({ hold: true });
+  p.set("a", 8); await p.built(0); p.set("a", 12); await p.built();
+  assert.deepEqual([p.values(), JSON.parse(p.last("kept")[1]).a], [[8, 1, 1], 8]);
+});
+
+test("undo passes over what never built", async () => {
+  const p = await opened();
+  p.set("b", 3); await p.built(); p.later();
+  p.e.enter("a"); p.type("a", 20); await p.built(); p.later();
+  p.e.change(() => structuredClone(START)); p.e.leave("a"); await p.built(); assert.deepEqual(p.values(), [1, 1, 1]);
+  p.e.undo(); await p.built();
+  assert.deepEqual([p.values(), JSON.parse(p.last("kept")[1]).b, p.last("said")[1]], [[1, 3, 1], 3, ""], "to one's own, and says nothing of what was wrong long ago");
+  p.e.undo(); await p.built(); assert.deepEqual([p.values(), p.e.canUndo], [[1, 1, 1], false]);
+});
+
+test("a pick makes no room for the fault of another", async () => {
+  const p = await opened({ hold: true });
+  p.e.change((c) => { c.off = true; }); await p.built(); p.later();
+  p.set("a", 38, { picked: "a", apart: true }); p.set("b", 5, { picked: "b", apart: true }); p.set("c", 2, { picked: "c", apart: true }); await p.built();
+  assert.deepEqual([p.values(), p.e.config.off], [[1, 5, 2], undefined]);
 });

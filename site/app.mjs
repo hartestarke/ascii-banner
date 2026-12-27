@@ -3,7 +3,7 @@
 import { at, below, built, drop, lineIn, linesOf, pack, textOf, unpack } from "./config.mjs";
 import { editor } from "./editor.mjs";
 import { generator } from "./generator.mjs";
-import { KINDS, START, choose, complete, isNumeric, known, mend, print, shuffled, smaller, sourceOf, wrongWith } from "./knobs.mjs";
+import { KINDS, MANY, START, choose, complete, isNumeric, known, mend, print, remember, shuffled, smaller, sourceOf, wrongWith } from "./knobs.mjs";
 import { panel } from "./panel.mjs";
 import { shelfOf } from "./shelves.mjs";
 import { show } from "./stage.mjs";
@@ -35,12 +35,21 @@ const banner = generator(lost), tiles = generator(lost); // one for the banner, 
 const { presets, error } = await banner({ ask: "presets" });
 if (error) say(error, { bad: true, stay: true });
 
-// --- The config, and what is on show of it. `ctx` = what choose() and the shelf know besides: options as they were tuned, and the last reveal that moved. ---
-const ctx = { presets, tuned: {}, moving: null };
+// --- The config, and what is on show of it. ---
+// `ctx` = what choose() and the shelf know besides: options as they were tuned, and the last reveal that moved. An edit can be
+// applied again later, so it keeps the one it was made with: what is new goes into a new object.
+let ctx = { presets, tuned: {}, moving: null };
 const start = () => complete(structuredClone(START), ctx);
 const SLOW = 600; // ms, a build one may wonder about
 let slow;
-const wonder = () => { slow = setTimeout(() => { say("building", { stay: true }); $("save").disabled = true; }, SLOW); };
+const wonder = () => { slow = setTimeout(() => say("building", { stay: true }), SLOW); };
+let busy = false, wanted = null;
+/** Something to take away: it waits until what is typed is settled and the banner of it is built. */
+const taking = (take) => () => {
+  ui.finish();
+  if (busy) wanted = take;
+  else take();
+};
 const edit = editor({
   build: (c) => banner({ config: built(c) }),
   hurry: () => banner.hurry(),
@@ -50,9 +59,12 @@ const edit = editor({
     print: () => reprint(),
     busy(is) {
       clearTimeout(slow);
-      if (is) wonder();
-      else $("save").disabled = false;
+      busy = is;
       $("stage").ariaBusy = String(is);
+      if (is) return wonder();
+      const take = wanted;
+      wanted = null;
+      take?.();
     },
     show(made, c, from) {
       clearTimeout(slow);
@@ -60,32 +72,37 @@ const edit = editor({
       size = `${Math.round(made.stats.rawBytes / 1024)} KB`;
       show(made, c.reveal, from);
       lit(c);
-      if (c.reveal.preset !== "none") ctx.moving = c.reveal;
+      if (c.reveal.preset !== "none") ctx = { ...ctx, moving: c.reveal };
     },
     said(words, how) {
       const [warning] = edit.made?.warnings ?? [];
       if (words || !warning) say(words, how);
       else say(warning, { stay: true });
     },
-    kept(c) {
+    kept(c, { visiting }) {
       keep(c);
-      clean();
+      if (!visiting) clean();
     },
   },
 });
 /** From where on a change is seen: a reveal from its start, an exit from just before it. */
 const partOf = (path) => (path.startsWith("reveal.exit") ? "exit" : /^reveal\.(?!hold)/.test(path) ? "start" : null);
-const set = (path, value, how) => edit.change((c) => choose(c, path, value, ctx), { path, from: partOf(path), ...how });
+function set(path, value, how) {
+  const now = ctx;
+  edit.change((c) => choose(c, path, value, now), { path, from: partOf(path), ...how });
+}
 
 /** The page takes the banner's accent, light enough for text on black. */
 const accentOf = (c) => c.accent ?? presets.palettes[c.palette].accent;
 const lit = (c) => document.documentElement.style.setProperty("--accent", `oklch(from ${accentOf(c)} max(l, .72) c h)`);
 
 // --- The panel. ---
-let knobs = new Map(); // path → its knob, for every value on the panel
+let knobs = new Map(), blocks = new Set(); // path → its knob, for every value on the panel; blocks = the paths that take another key
 function reprint() {
-  const lines = print(edit.config, ctx);
-  knobs = new Map(lines.flatMap(({ parts }) => parts).filter((p) => p.path !== undefined).map((p) => [p.path, p.knob]));
+  ctx = { ...ctx, tuned: remember(edit.whole, ctx.tuned) };
+  const lines = print(edit.config, ctx), parts = lines.flatMap((line) => line.parts);
+  knobs = new Map(parts.filter((p) => p.path !== undefined).map((p) => [p.path, p.knob]));
+  blocks = new Set(parts.filter((p) => p.add !== undefined).map((p) => p.add));
   ui.print(lines, accentOf(edit.config));
   $("undo").disabled = !edit.canUndo;
   $("redo").disabled = !edit.canRedo;
@@ -112,8 +129,7 @@ const ui = panel($("config"), {
   step(path, n, scale) {
     const knob = knobs.get(path);
     if (!knob) return;
-    ui.settle();
-    sift("");
+    ui.finish({ stay: true });
     set(path, KINDS[knob.kind].step(valueAt(path), n, knob, presets, scale), { picked: isNumeric(knob) ? null : path });
   },
   set,
@@ -122,7 +138,7 @@ const ui = panel($("config"), {
     if (knob?.kind === "text" && lineIn(path)) return under(path);
     // What is no value may be the beginning of one.
     const found = wrong && sifted && shelf.tiles.find((t) => !t.el.hidden && t.name.startsWith(sifted));
-    if (found) pick(found);
+    if (found) pick(found, { stay: true });
     else leave(path, wrong);
     edit.enter(path);
     document.activeElement.select?.();
@@ -136,7 +152,7 @@ const ui = panel($("config"), {
     ui.focus(texts()[Math.max(0, i - 1)], { end: true });
   },
   add(path) {
-    const to = `${path}+`, keys = shelfOf(to, null, edit.config, ctx).tiles;
+    const to = `${path}+`, keys = stockOf(to)?.tiles ?? [];
     if (keys.length === 1) { open = to; return pick(keys[0]); }
     reveal(to);
     if (!COARSE.matches) shelf.tiles[0]?.el.focus({ preventScroll: true });
@@ -152,32 +168,41 @@ const ui = panel($("config"), {
   below: (path) => under(path),
   drop(path) { edit.change((c) => { drop(c, path); complete(c, ctx); }, { picked: path }); },
 });
+let hush = false;
+/** Ends what is being typed, and if it is no value says nothing of it: something else is wanted. → whether it was none. */
+function abandon(how) {
+  hush = true;
+  const wrong = ui.finish(how);
+  hush = false;
+  return wrong;
+}
 /** `wrong` = what stands in the field and is no value. */
 function leave(path, wrong) {
   const knob = knobs.get(path);
   sift("");
   edit.leave(path, { wrong: wrong !== null });
-  if (wrong !== null && knob) say(wrongWith(path, wrong, knob, presets), { bad: true });
+  if (wrong !== null && knob && !hush) say(wrongWith(path, wrong, knob, presets), { bad: true });
   reprint();
 }
 function under(path) {
   let to;
+  if (linesOf(edit.config.taglines[path.split(".")[1]]).length >= MANY) return;
   edit.change((c) => { to = below(c, path, smaller(c, ctx)); });
   ui.focus(to);
 }
 
 // --- The shelf: `open` = the path whose values are on it, or that of a block with a "+" after it, for the keys it could have. ---
 let open = "field.preset", shelf = { key: null, tiles: [] }, sifted = "";
-const stockOf = (path) => (path.endsWith("+") || knobs.has(path) ? shelfOf(path, knobs.get(path), edit.whole, ctx) : null);
+const stockOf = (path) => ((path.endsWith("+") ? blocks.has(path.slice(0, -1)) : knobs.has(path)) ? shelfOf(path, knobs.get(path), edit.whole, ctx) : null);
 /** Puts the values of a path on the shelf, if they are anything to look at. */
 function reveal(path) {
   if (!stockOf(path)?.tiles.length) return;
   open = path;
   stock();
 }
-function pick({ pick: choice, opens }) {
+function pick({ pick: choice, opens }, how) {
   const path = opens ?? open;
-  ui.settle();
+  abandon(how);
   sift("");
   edit.change((c) => { choice(c); }, { path, from: partOf(path), picked: path, apart: true });
   if (!opens) return;
@@ -188,7 +213,7 @@ function stock() {
   let found = stockOf(open);
   if (!found?.tiles.length) found = stockOf(open = "field.preset"); // what was open is gone
   ui.mark(open);
-  const { size: s, tiles: all } = found, key = JSON.stringify([open, all.map((t) => t.name)]);
+  const { size: s, tiles: all } = found, key = JSON.stringify([open, all.map((t) => t.name)]), held = shelf.key !== key && $("shelf").contains(document.activeElement);
   if (shelf.key !== key) {
     for (const t of shelf.tiles) { seen.unobserve(t.el); URL.revokeObjectURL(t.url); }
     sifted = "";
@@ -207,6 +232,7 @@ function stock() {
     if (all[i].now && t.el.ariaPressed !== "true") t.el.scrollIntoView({ block: "nearest", inline: "nearest" });
     t.el.ariaPressed = String(all[i].now);
   });
+  if (held) (shelf.tiles.find((t) => t.el.ariaPressed === "true") ?? shelf.tiles[0]).el.focus({ preventScroll: true }); // the tile the keyboard was on is gone
   paint();
 }
 /** Leaves on the shelf what has `text` in its name, or all if nothing has. */
@@ -255,13 +281,15 @@ $("shelf").addEventListener("keydown", (e) => {
 
 // --- The bar. ---
 $("shuffle").onclick = () => {
+  abandon();
   const next = shuffled(edit.config, ctx);
   edit.change(() => structuredClone(next), { from: "start", picked: "tagline.font" });
 };
-$("undo").onclick = () => { ui.settle(); edit.undo(); };
-$("redo").onclick = () => { ui.settle(); edit.redo(); };
+$("undo").onclick = () => { if (!abandon({ stay: true })) edit.undo(); }; // a wrong value is what there is to undo
+$("redo").onclick = () => { abandon({ stay: true }); edit.redo(); };
 $("reset").onclick = () => {
-  ctx.tuned = {};
+  abandon();
+  ctx = { ...ctx, tuned: {} };
   edit.change(start, { from: "start" });
 };
 addEventListener("keydown", (e) => {
@@ -281,14 +309,14 @@ const clip = async (text, words) => {
     say("the browser keeps its clipboard closed", { bad: true });
   }
 };
-$("copy").onclick = () => clip(sourceOf(print(built(edit.whole), ctx)), "banner.config.mjs is in the clipboard");
-$("link").onclick = () => clip(`${location.href.split("#")[0]}#${pack(built(edit.whole))}`, "a link to this banner is in the clipboard");
+$("copy").onclick = taking(() => clip(sourceOf(print(built(edit.whole), ctx)), "banner.config.mjs is in the clipboard"));
+$("link").onclick = taking(() => clip(`${location.href.split("#")[0]}#${pack(built(edit.whole))}`, "a link to this banner is in the clipboard"));
 const framed = self !== top; // a page inside another is seldom let download, and its address is not the one in the bar
 if (framed) {
   $("save").textContent = "copy svg";
   $("link").hidden = true;
 }
-$("save").onclick = () => {
+$("save").onclick = taking(() => {
   if (!edit.made) return;
   const { svg } = edit.made, { taglines, size: { width } = { width: 880 } } = edit.whole;
   if (framed) return clip(svg, "banner.svg is in the clipboard");
@@ -298,7 +326,7 @@ $("save").onclick = () => {
   const alt = taglines.map((t) => linesOf(t).map(textOf).join(" ")).join(", ").replace(/\s+/g, " ").replace(/[&"<>]/g, "").trim();
   const tag = `<img src="banner.svg" width="${width}" alt="${alt}">`;
   say(tag, { stay: true, more: make("button", { type: "button", textContent: "copy", onclick: () => clip(tag, "it is in the clipboard, for the README") }) });
-};
+});
 
 // --- What was here before, or came with a link. ---
 const KEPT = "ascii-banner sandbox";
@@ -314,7 +342,10 @@ const clean = () => { if (location.hash) history.replaceState(null, "", location
 function arrive() {
   if (location.hash.length < 2) return;
   const linked = known(unpack(location.hash.slice(1)), ctx);
-  if (linked) return edit.open(linked, { visiting: true });
+  if (linked) {
+    abandon({ stay: true });
+    return edit.open(linked, { visiting: true });
+  }
   clean();
   say("no banner in this link: it may have been cut off", { bad: true });
 }

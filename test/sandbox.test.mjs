@@ -7,7 +7,7 @@ import { DEFAULTS, resolveConfig } from "../src/config.mjs";
 import { buildBanner } from "../src/index.mjs";
 import { listAll } from "../src/presets.mjs";
 import { at, below, built, drop, lineIn, linesOf, pack, put, unpack } from "../site/config.mjs";
-import { KINDS, ROOT, START, choose, complete, known, mend, missing, print, shuffled, smaller, sourceOf, stepOf, valuesOf, wrongWith } from "../site/knobs.mjs";
+import { KINDS, MANY, ROOT, START, choose, complete, known, mend, missing, print, remember, shuffled, smaller, sourceOf, stepOf, valuesOf, wrongWith } from "../site/knobs.mjs";
 import { shelfOf, sweep } from "../site/shelves.mjs";
 
 const ctx = { presets: JSON.parse(JSON.stringify(listAll())) }; // as it comes from the worker, without functions
@@ -203,17 +203,28 @@ test("a look that moves again brings back the reveal the still one took", () => 
 });
 
 test("a preset comes back as it was tuned, and the text to where it stood", () => {
-  const own = { ...ctx, tuned: {} }, c = start(), { options } = c.field;
-  choose(c, "field.options.size", 0.08, own);
-  choose(c, "tagline.fill", 0.7, own);
-  choose(c, "field.preset", "eye", own);
-  choose(c, "field.preset", "honeycomb", own);
+  let own = { ...ctx, tuned: {} };
+  const c = start(), { options } = c.field, pick = (path, value) => { own = { ...ctx, tuned: remember(c, own.tuned) }; choose(c, path, value, own); };
+  pick("field.options.size", 0.08);
+  pick("tagline.fill", 0.7);
+  pick("field.preset", "eye");
+  assert.deepEqual([c.tagline.fill, c.tagline.x], [0.5, 0]);
+  const before = JSON.stringify(own.tuned);
+  pick("field.preset", "honeycomb");
+  assert.notEqual(JSON.stringify(own.tuned), before);
+  assert.equal(before.includes("eye"), false, "what an edit was made with does not change");
   assert.deepEqual([c.field.options, c.tagline.fill, c.tagline.x], [{ ...options, size: 0.08 }, 0.7, 0.5]);
-  choose(c, "reveal.options.lanes", 5, own);
-  choose(c, "reveal.preset", "wipe", own);
+  pick("reveal.options.lanes", 5);
+  pick("reveal.preset", "wipe");
   assert.deepEqual(c.reveal.options, ctx.presets.reveals.wipe.options);
-  choose(c, "reveal.preset", "decrypt", own);
+  pick("reveal.preset", "decrypt");
   assert.equal(c.reveal.options.lanes, 5);
+});
+
+test("larger cells take their rows with them", () => {
+  const c = choose(start(), "field.preset", "eye", ctx), sizes = [];
+  for (const size of [8.5, 14, 7, 5]) { choose(c, "field.fontSize", size, ctx); resolveConfig(c); sizes.push(c.field.rowPitch); }
+  assert.deepEqual(sizes, [10, 16.4, 8.2, 5.6]);
 });
 
 test("a banner's size is picked from the common ones", async () => {
@@ -224,6 +235,29 @@ test("a banner's size is picked from the common ones", async () => {
   tiles.at(-1).pick(c);
   assert.deepEqual(c.size, { width: 1280, height: 640 });
   assert.equal((await buildBanner(tiles[1].config)).stats.size, "880x240");
+});
+
+test("nothing of one's own is lost on the way through a link", () => {
+  for (const [path, kind] of [["field", "fields"], ["tagline.field", "fields"], ["reveal", "reveals"], ["reveal.exit", "exits"]]) {
+    for (const [preset, { options, takes }] of Object.entries(ctx.presets[kind])) {
+      const c = start();
+      if (path === "tagline.field") c.tagline.field = { preset: "fire" };
+      choose(c, `${path}.preset`, preset, ctx);
+      for (const [key, d] of Object.entries(options)) {
+        const other = takes[key]?.oneOf?.findLast((v) => v !== d) ?? (typeof d === "number" ? KINDS.number.step(d, 1, values(c).find((p) => p.path === `${path}.options.${key}`).knob) : null);
+        if (other !== null) choose(c, `${path}.options.${key}`, other, ctx);
+      }
+      assert.deepEqual(known(unpack(pack(c)), ctx), c, `${path} ${preset}`);
+    }
+  }
+  const c = crowded();
+  assert.deepEqual(known(c, ctx), c);
+  c.taglines = Array(MANY).fill("x");
+  assert.deepEqual([known(c, ctx).taglines.length, buttons(c, "more").includes("taglines")], [MANY, false], "no more than come back");
+});
+
+test("a line that is gone has no keys", () => {
+  for (const [taglines, path] of [[["a"], "taglines.1"], [[["a", "b"]], "taglines.0"], [["ab"], "taglines.0.1"], [["a"], "taglines.0.0.1"]]) assert.deepEqual(missing({ ...start(), taglines }, path, ctx), [], path);
 });
 
 test("a stranger's numbers stay within what a browser bears", () => {
