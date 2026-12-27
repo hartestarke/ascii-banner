@@ -84,7 +84,7 @@ test("any reveal can hand its line to the exit", async () => {
 
 test("exit options are checked like a reveal's", async () => {
   for (const [exit, message] of [
-    [{ preset: "fall" }, /reveal\.exit\.preset: must be one of "infall", "none"/],
+    [{ preset: "fall" }, /reveal\.exit\.preset: must be one of "infall", .*"none"/],
     [{ seconds: -1 }, /reveal\.exit\.seconds/], [{ fps: 0 }, /reveal\.exit\.fps/], [{ out: 1 }, /unknown config key "reveal\.exit\.out"/],
     [{ options: { stagger: 1 } }, /reveal\.exit\.options\.stagger/],
     [{ options: { out: 1 } }, /unknown option "reveal\.exit\.options\.out" for exit preset "infall"/],
