@@ -8,9 +8,9 @@ import { bayerThresholds } from "./bayer.mjs";
 import { ConfigError } from "./checks.mjs";
 import { pathData, spans } from "./dots.mjs";
 import { animate, keyframes } from "./reveals/common.mjs";
+import { NO_REVEAL } from "./reveals/index.mjs";
 import { SX, SY, inkOf } from "./shape.mjs";
 
-const NO_REVEAL = "none";
 const ACROSS = SX, DOWN = SY; // dots to a cell: one to a part, as wide as high at the default pitch
 const SOLID = 0.4; // ink from which a part of a glyph is letter
 const TONES = [0.14, 0.27, 0.41, 0.56]; // alphas, dark to bright
