@@ -9,7 +9,7 @@ text{font-family:B,monospace;text-rendering:optimizeSpeed;font-variant-ligatures
 @keyframes k{0%{visibility:visible}1.563%{visibility:hidden}100%{visibility:hidden}}
 .tg{font-size:9.2px}
 .tx{fill:#0891B2}.s{fill:rgb(8 145 178 / 0.50)}
-.wp{transform:scale(0,1)}.wp{animation:wp 12s step-end infinite}@keyframes wp{0%{transform:scale(0,1);animation-timing-function:linear}11.667%{transform:none}50.000%{transform:scale(0,1)}100%{transform:scale(0,1)}}.wpl,.wps{transform:translateY(-480px)}.wpl{animation:wpl 12s step-end infinite}@keyframes wpl{0%{transform:none}11.667%{transform:translateY(-480px)}100%{transform:translateY(-480px)}}.wps{animation:wps 12s step-end infinite}@keyframes wps{0%{transform:translateY(-480px)}11.667%{transform:none}50.000%{transform:translateY(-480px)}100%{transform:translateY(-480px)}}
+.wp{transform:scale(0,1)}.wp{animation:wp 12s step-end infinite}@keyframes wp{0%{transform:scale(0,1);animation-timing-function:linear}11.667%{transform:none}50.000%{transform:scale(0,1)}100%{transform:scale(0,1)}}.wpl,.wps{transform:translateY(-480px)}.wpl{animation:wpl 12s step-end infinite}@keyframes wpl{0%{transform:none;animation-timing-function:linear}11.666%{transform:translateX(.01px)}11.667%{transform:translateY(-480px)}100%{transform:translateY(-480px)}}.wps{animation:wps 12s step-end infinite}@keyframes wps{0%{transform:translateY(-480px)}11.667%{transform:none}50.000%{transform:translateY(-480px)}100%{transform:translateY(-480px)}}
 .wpd1{animation-delay:6s}
 mask text{fill:#000;stroke:#000;stroke-width:8;stroke-linejoin:round}
 @media (prefers-reduced-motion:reduce){.f,[class^=wp]{animation:none}.f-still{visibility:visible}.wps.wpd0{transform:none}}

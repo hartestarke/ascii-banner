@@ -37,19 +37,27 @@ export function slideKeyframes(ctx, name, at, tail) {
 /** Hidden = moved off the canvas, by twice its height: letters may reach over its edge. Never visibility: a nested group can show through a hidden parent. */
 export const offCanvas = (H) => `transform:translateY(${-2 * H}px)`;
 
+const DRIFT = "transform:translateX(.01px)"; // too little to see
+
 /**
  * Live/settled swap for reveals drawn through a <mask> (wipe, dissolve). A
  * masked group composites through an offscreen surface and lands ±1 per channel
  * off directly drawn text, so at `seconds` the masked layer (`${px}l`) leaves the
  * canvas and a plain copy (`${px}s`) takes over: at rest every preset draws the
  * same pixels. Emit before the delays.
+ *
+ * Until then the masked layer drifts by DRIFT: the field's knockout and the ink
+ * of tagline.field are masks too, and Chromium does not repaint a mask when all
+ * that moves in it is the inside of another mask.
  */
 export function swapCss(ctx, px) {
   const { H, cfg, layout, pct } = ctx;
   const HIDE = offCanvas(H);
   const S = cfg.reveal.seconds;
+  const last = (pct(S) - 0.001).toFixed(3); // the last moment pct() can tell from S
   return `.${px}l,.${px}s{${HIDE}}` +
-    animate(`${px}l`, layout.TDUR) + keyframes(`${px}l`, [["0", "transform:none"], [pct(S), HIDE], ["100", HIDE]]) +
+    animate(`${px}l`, layout.TDUR) +
+    keyframes(`${px}l`, [["0", "transform:none;animation-timing-function:linear"], [last, DRIFT], [pct(S), HIDE], ["100", HIDE]]) +
     animate(`${px}s`, layout.TDUR) +
     keyframes(`${px}s`, [["0", HIDE], [pct(S), "transform:none"], [pct(layout.SLOT_T), HIDE], ["100", HIDE]]);
 }

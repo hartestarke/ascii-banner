@@ -7,6 +7,7 @@ Notable changes per version, newest first. Versions are git tags `vX.Y.Z` and fo
 - **A field inside the letters**: `tagline.field: { preset: "fire" }`. Fire, rain, water or any other field preset moves inside them, in 2–8 `colors` or in shades of the letters' own, dithered into one another. It works with every reveal, exit, font and shadow; see `docs/fonts.md`.
 - **Six exits** besides `infall`, for `reveal.exit.preset` after any reveal: `encrypt` (the line turns back into noise), `erase` (a cursor deletes it, as if somebody held backspace), `dissolve` (cell by cell in a wave), `crumble` (the letters crack, fall and pile up), `burn` (they burn down from their tops, with the flames of the `fire` field) and `wind` (they blow away as dust).
 - Fixed: Safari drew next to nothing of a dense field under `field.gradient`, and no letter shadows under `tagline.gradient`. The jellyfish example is 13 % larger for it; a banner without gradients is as it was.
+- Fixed: in Chrome the hole a tagline makes in the field opened only at the end of `wipe` and `dissolve`, not along with the letters. A mask inside a mask was not repainted while only the inner one moved.
 - `fire`: new option `core`, how bright the gas is behind a flame's front, and `width` goes up to 2, for a fire whose ends are out of sight.
 - README: a ninth example, fire inside the letters, and an exit of its own for each of seven. The gallery shows the exits and four fields inside letters.
 

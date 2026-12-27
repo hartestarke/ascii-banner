@@ -7,6 +7,7 @@
 
 ## Gotchas
 - WebKit (Safari) draws nothing of a gradient-filled run inside an `<a>`: runs of a gradient are `<tspan>` (`runIn` in `src/rows.mjs`), flat ones the shorter `<a>`. Playwright's WebKit runs without installing: its zip from cdn.playwright.dev and the missing libraries via `apt-get download` + `dpkg-deb -x` into a scratch folder.
+- Chromium does not repaint a mask while all that moves in it is the inside of another mask: a layer masked by a reveal's own `<mask>` has to move itself (`DRIFT` in `src/reveals/common.mjs`). Only live playback shows it: animations paused and set to a time get painted right.
 - Look at a banner through `<img>` or at an SVG with `text-rendering: geometricPrecision`: inlined or opened on its own in Chromium on Linux, text advances round to whole px (8.4 → 8) and the grid comes out short. In a README it does not happen. Playwright's headless shell does it in an `<img>` too: launch with `channel: "chromium"`.
 - Generated, never hand-edited: `banner.svg` (CI rebuilds and commits it on push to `main`), `docs/gallery/`, `docs/examples/*.svg`, `fonts/block/*.flf` (source `fonts/block/src/hairline.txt`).
 - The build fails over `budget.maxBytes` (`null` = automatic: 3 MiB raw per 240 px of canvas height, at least 3 MiB, with a warning from 1 MiB on: 2 to 3 MiB is fine, closer to 1 is better; the default 240 px banner is ~763 KB); gallery entries are capped at 200 KB. A field preset must be exactly periodic over the loop: the build only warns on a seam above 0.02.
