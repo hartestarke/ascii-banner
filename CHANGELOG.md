@@ -9,6 +9,7 @@ Notable changes per version, newest first. Versions are git tags `vX.Y.Z` and fo
 - **`ascii-banner new field|reveal|exit <name>`** writes a plugin that builds as it is, to start from.
 - An error in the config's code names the file and the line, and shows the line where it is a slip in the syntax.
 - `ascii-banner build --json` prints the file, its stats and the warnings for scripts. `fonts` and `presets` take `--config` and list what its plugins add.
+- The field `fire` builds twice as fast, the exit `burn` nearly so, to the same bytes.
 - The package exports `PluginError`, a `ConfigError` with `plugin`, `kind`, `preset` and `cause`.
 - `CONTRIBUTING.md` and `AGENTS.md`. The tests run on GitHub for every push and pull request, on Node 20 to 26, Linux, macOS and Windows.
 

@@ -4,6 +4,33 @@
 import { clamp, noise, smooth } from "./fields/util.mjs";
 
 const SWEEPS = 18, OVER = 1.8; // of the relaxation, which starts from the step before
+const ABREAST = 4; // rows of it that go at once: one call of cell() in relax() for each
+
+/**
+ * One sweep of the stream function `psi` towards the spin `w`. A cell wants the new
+ * values of the cells left of it and above, so a row alone is one long chain of
+ * additions, each waiting for the last. Rows go ABREAST, each a cell behind the one
+ * above it: the same numbers, in less than half the time.
+ */
+function relax(psi, w, C, rows) {
+  const cell = (k, up) => {
+    const was = psi[k];
+    psi[k] = was + OVER * ((psi[k - 1] + psi[k + 1] + psi[k - up] + psi[k + C] + w[k]) / 4 - was);
+  };
+  const next = C - 1; // from a cell to the one that goes with it in the row below
+  for (let j = 1; j < rows - 1; j += ABREAST) {
+    const up = j === 1 ? 0 : C, n = Math.min(ABREAST, rows - 1 - j); // the top is open: above it is what is in it
+    for (let i = 1; i < C - 2 + n; i++) {
+      const k = j * C + i;
+      if (n === ABREAST && i >= ABREAST && i < C - 1) {
+        cell(k, up);
+        cell(k + next, C);
+        cell(k + 2 * next, C);
+        cell(k + 3 * next, C);
+      } else for (let r = 0; r < n; r++) if (i > r && i - r < C - 1) cell(k + r * next, r ? C : up);
+    }
+  }
+}
 
 /**
  * `flux` = what flows up through the floor, summed from the left, in cells per
@@ -38,10 +65,7 @@ export function gas(cols, rows, flux) {
         w[k] -= lift * (heat[k + 1] - heat[k - 1]);
         if (heat[k] > 0.05) w[k] += gust * (noise(i / eddy, j / eddy + at, seed) - 0.5) * heat[k];
       }
-    for (let sweep = 0; sweep < SWEEPS; sweep++)
-      for (let j = 1; j < rows - 1; j++)
-        for (let i = 1, k = j * C + 1; i < C - 1; i++, k++)
-          psi[k] += OVER * ((psi[k - 1] + psi[k + 1] + (j === 1 ? psi[k] : psi[k - C]) + psi[k + C] + w[k]) / 4 - psi[k]);
+    for (let sweep = 0; sweep < SWEEPS; sweep++) relax(psi, w, C, rows);
     for (let j = 1; j < rows - 1; j++)
       for (let i = 1, k = j * C + 1; i < C - 1; i++, k++) {
         u[k] = (psi[k + C] - (j === 1 ? psi[k] : psi[k - C])) / 2;
