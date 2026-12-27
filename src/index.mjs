@@ -15,6 +15,7 @@ import { depthRoom, depthsOf } from "./depth.mjs";
 import { renderEmerge } from "./emerge.mjs";
 import { NO_EXIT } from "./exits/index.mjs";
 import { NO_FIELD } from "./fields/index.mjs";
+import { lookOf } from "./fields/looks.mjs";
 import { bakeField, cellBrightness, fieldFocus, fieldGrid } from "./field.mjs";
 import { layTaglines, loadFace } from "./face.mjs";
 import { PLAIN } from "./fonts.mjs";
@@ -36,6 +37,10 @@ const MIN_TAGLINE_PX = 6, MIN_TEXT_PX = 9; // of letters drawn out of glyphs, an
 // Largest brightness step across the loop wrap (t = loopSeconds vs 0) that
 // reads as continuous motion; beyond it the loop visibly jumps.
 const SEAM_TOLERANCE = 0.02;
+
+// Ramp cells larger than this many times those a preset drawn in lines asks for
+// lose the lines between them.
+const COARSE = 1.25;
 
 // Highest one-byte code point in UTF-8; ramp glyphs above it cost 2-4 bytes per cell.
 const ASCII_MAX = 0x7f;
@@ -167,6 +172,15 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
       `brightness jumps by up to ${field.seam.toFixed(3)} where the loop wraps (t = ${cfg.field.loopSeconds}s vs 0); ` +
       `whatever moves has to be back where it began by then, after whole turns`,
     );
+  const look = !cfg.field.sample && cfg.field.preset !== NO_FIELD && lookOf(registryOf(cfg).fields[cfg.field.preset]);
+  if (look && look.cells === "shape" && cfg.field.cells === "ramp" && cfg.field.fontSize > COARSE * look.fontSize) {
+    // Nulls are the look's already, and fps 0, a still field, is nobody's leftover.
+    const pinned = Object.keys(look).filter((key) => userConfig.field[key] && cfg.field[key] !== look[key]).map((key) => `field.${key}`);
+    warnings.push(
+      `field preset "${cfg.field.preset}" is made of thin lines, which fall between cells as large as these (field.cells "ramp", field.fontSize ${cfg.field.fontSize}) and break up; ` +
+      `delete ${pinned.slice(0, -1).join(", ")} and ${pinned.at(-1)} for the look it is drawn for (cells "${look.cells}", fontSize ${look.fontSize})`,
+    );
+  }
   const { exit } = cfg.reveal, { exitSeconds, exitTicks } = exitTime(cfg.reveal);
   if (exit.preset !== NO_EXIT && figs.length && exit.seconds > 0 && !exitTicks)
     warnings.push(`no exit: ${exitSeconds} s (reveal.exit.seconds, at most reveal.hold) at ${exit.fps} fps is less than one frame`);

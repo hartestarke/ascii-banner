@@ -9,7 +9,7 @@
 // Bundled presets run as they are: nothing is checked per cell for them.
 import { isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ConfigError, PluginError, check, colourList, describe, hexColour, isObj, kind as typeName, plainText } from "./checks.mjs";
+import { ConfigError, PluginError, check, colourList, describe, didYouMean, hexColour, isObj, kind as typeName, plainText } from "./checks.mjs";
 import * as cells from "./exits/cells.mjs";
 import { EXIT_PRESETS } from "./exits/index.mjs";
 import { FIELD_PRESETS, NO_FIELD } from "./fields/index.mjs";
@@ -47,12 +47,12 @@ const quoted = (names) => list(names.map((n) => JSON.stringify(n)));
 
 function shape(v, path, what, keys) {
   check(isObj(v), path, `must be a ${what} { ${list(keys)} }, got ${shown(v)}`);
-  for (const key of Object.keys(v)) check(keys.includes(key), `${path}.${key}`, `unknown key; a ${what} takes ${list(keys)}`);
+  for (const key of Object.keys(v)) check(keys.includes(key), `${path}.${key}`, `unknown key; a ${what} takes ${list(keys)}${didYouMean(key, keys)}`);
 }
 const fn = (v, path) => check(typeof v === "function", path, `must be a function, got ${shown(v)}`);
 const optional = (v, path, test, ...args) => v === undefined || test(v, path, ...args);
 const options = (v, path) => check(isObj(v), path, `must be an object of options with their defaults, {} for none, got ${shown(v)}`);
-const oneOf = (v, path, values) => check(values.includes(v), path, `must be one of ${quoted(values)}, got ${shown(v)}`);
+const oneOf = (v, path, values) => check(values.includes(v), path, `must be one of ${quoted(values)}, got ${shown(v)}${didYouMean(v, values)}`);
 
 function ramp(v, path) {
   check(typeof v === "string", path, `must be a string of glyphs, levels dim to bright with spaces between them, got ${shown(v)}`);
@@ -254,7 +254,7 @@ function build(plugins) {
   for (const [kind, run] of Object.entries(RUN)) for (const [name, plugin] of Object.entries(reg.plugin[kind])) {
     const entry = reg[kind][name], who = { plugin, kind: KINDS[kind].label, preset: name, lib: pluginLibs()[kind] };
     if (entry.ramp !== undefined) check(!SET_NAME.test(entry.ramp.trim()) || Object.hasOwn(reg.glyphSets, entry.ramp.trim()),
-      `plugins[${plugins.findIndex((p) => p.name === plugin)}].${kind}.${name}.ramp`, `unknown glyph set ${JSON.stringify(entry.ramp)}; use one of ${list(Object.keys(reg.glyphSets))} or a string of glyphs`);
+      `plugins[${plugins.findIndex((p) => p.name === plugin)}].${kind}.${name}.ramp`, `unknown glyph set ${JSON.stringify(entry.ramp)}; use one of ${list(Object.keys(reg.glyphSets))} or a string of glyphs${didYouMean(entry.ramp.trim(), Object.keys(reg.glyphSets))}`);
     reg[kind][name] = run({ ...entry, ...(entry.validate && { validate: guard(who, "validate()", entry.validate) }) }, who, who.lib, reg.glyphSets);
   }
   return reg;

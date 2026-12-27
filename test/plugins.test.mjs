@@ -133,7 +133,7 @@ test("a plugin of the wrong shape is a config error at its path", () => {
     [{}, /^plugins: expected an array/],
     [["kit"], /^plugins\[0\]: must be a plugin \{ name, fields/],
     [[{ name: "Kit" }], /^plugins\[0\]\.name: must match/],
-    [[{ name: "a", field: {} }], /^plugins\[0\]\.field: unknown key; a plugin takes name, fields/],
+    [[{ name: "a", field: {} }], /^plugins\[0\]\.field: unknown key; a plugin takes name, fields.*; did you mean "fields"\?$/],
     [[kit, kit], /^plugins\[1\]\.name: "kit" is the name of an earlier plugin/],
     [[{ name: "a", fields: { waves: field } }], /^plugins\[0\]\.fields\.waves: there is a field preset "waves" already, a bundled one/],
     [[{ name: "a", fields: { none: field } }], /field preset "none" already, a bundled one/],
@@ -143,7 +143,9 @@ test("a plugin of the wrong shape is a config error at its path", () => {
     [[{ name: "a", glyphSets: { x: ". o" } }], /the name of a glyph set must match/],
     [[{ name: "a", fields: { b: { ...field, ramp: ". o", make: 1 } } }], /^plugins\[0\]\.fields\.b\.make: must be a function, got 1/],
     [[{ name: "a", fields: { b: { ...field, bands: 4 } } }], /\.bands: must be 1, 2 or 3, got 4/],
-    [[{ name: "a", fields: { b: { ...field, ramp: "beads" } } }], /^plugins\[0\]\.fields\.b\.ramp: unknown glyph set "beads"/],
+    [[{ name: "a", fields: { b: { ...field, ramp: "beads" } } }], /^plugins\[0\]\.fields\.b\.ramp: unknown glyph set "beads".* or a string of glyphs$/],
+    [[{ name: "a", fields: { b: { ...field, ramp: "clasic" } } }], /^plugins\[0\]\.fields\.b\.ramp: unknown glyph set "clasic".*; did you mean "classic"\?$/],
+    [[{ name: "a", fonts: { b: { file: ttf, ink: "Solid" } } }], /^plugins\[0\]\.fonts\.b\.ink: must be one of .*, got "Solid"; did you mean "solid"\?$/],
     [[{ name: "a", fields: { b: { ...field, inside: { bar: 1 } } } }], /\.inside\.bar: is no option/],
     [[{ name: "a", fields: { b: { ...field, defaults: { ...field.defaults, x: 0.5 } } } }], /\.defaults\.x: must be null with place/],
     [[{ name: "a", fields: { b: { ...field, place: undefined, scene: true } } }], /\.scene: needs place/],
@@ -172,7 +174,7 @@ test("options of a plugin's preset are checked like any other's", () => {
   assert.throws(f({ colour: 3 }), /field\.options\.colour: must be a string/);
   assert.throws(f({ x: "left" }), /field\.options\.x: expected number or null/);
   assert.throws(() => resolveConfig({ plugins, field: { preset: "waves", options: { bars: 2 } } }), /it belongs to "bars"/);
-  assert.throws(() => resolveConfig({ plugins, field: { preset: "bar" } }), /field\.preset: must be one of waves, .*bars, none.*takes its plugin in `plugins`/);
+  assert.throws(() => resolveConfig({ plugins, field: { preset: "bar" } }), /field\.preset: must be one of waves, .*bars, none.*takes its plugin in `plugins`; did you mean "bars"\?$/);
 });
 
 test("defaults and options are copies, whatever is in them", () => {

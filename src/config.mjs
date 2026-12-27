@@ -4,7 +4,7 @@
 // reveal.options) merge over their preset's defaults, not over DEFAULTS.
 import { isAbsolute, resolve } from "node:path";
 import {
-  ConfigError, check, colourList, describe, expectObject, finite, fraction, hexColour, int, isObj, keywordOrPx, kind, nonNeg, oneOf, plainText, positive, unit,
+  ConfigError, check, colourList, describe, didYouMean, expectObject, finite, fraction, hexColour, int, isObj, keywordOrPx, kind, nonNeg, oneOf, plainText, positive, unit,
 } from "./checks.mjs";
 import { BLOCK_HEIGHT, BLOCK_OVERLAP_MAX, BLOCK_OVERLAP_MIN, CELLS, SHADES, lookOf } from "./fields/looks.mjs";
 import { FIELD_PRESETS, NO_FIELD } from "./fields/index.mjs";
@@ -302,13 +302,29 @@ function copy(v) {
 const OWN_PRESET = "; one of your own takes its plugin in `plugins`";
 const STILL_AT = 7; // s, field.stillAt without one of its own
 
+// What people write for a key in short, by its path, and what to write instead; `v` = the value they gave.
+const asPreset = (v) => `write { preset: ${v} }`, asText = (v) => `the text goes into taglines: [${v}]`;
+const IN_FULL = {
+  field: asPreset, reveal: asPreset, "reveal.exit": asPreset, "tagline.field": asPreset, "field.alpha": () => "write { lo: ..., hi: ... }",
+  taglines: (v) => `write [${v}]`, tagline: asText, "tagline.text": asText,
+};
+const MAX_REPEATED = 40; // characters of a string that is said twice in one message
+function inFull(path, v) {
+  if (!Object.hasOwn(IN_FULL, path)) return "";
+  const short = typeof v === "string" && v.trim() !== "" && v.length <= MAX_REPEATED;
+  return `; ${IN_FULL[path](short ? describe(v) : isObj(v) ? "{ ... }" : '"..."')}`;
+}
+
 /** `user` deep-merged over `def`. Arrays and NULLABLE values replace the default whole. */
 function merge(def, user, path) {
   if (user === undefined) return copy(def);
   if (isObj(def)) {
-    expectObject(user, path || "config");
-    for (const key of Object.keys(user))
-      if (!Object.hasOwn(def, key)) throw new ConfigError(`unknown config key "${path ? `${path}.` : ""}${key}"; ${path || "a config"} takes ${Object.keys(def).join(", ")}`);
+    expectObject(user, path || "config", inFull(path, user));
+    for (const key of Object.keys(user)) {
+      if (Object.hasOwn(def, key)) continue;
+      const at = path ? `${path}.${key}` : key, takes = Object.keys(def);
+      throw new ConfigError(`unknown config key "${at}"; ${path || "a config"} takes ${takes.join(", ")}${inFull(at, user[key]) || didYouMean(key, takes)}`);
+    }
     const out = {};
     for (const key of Object.keys(def)) out[key] = merge(def[key], user[key], path ? `${path}.${key}` : key);
     return out;
@@ -320,7 +336,7 @@ function merge(def, user, path) {
     return finite(user, path);
   }
   if (Array.isArray(def)) {
-    if (!Array.isArray(user)) throw new ConfigError(`${path}: expected an array, got ${describe(user)}`);
+    if (!Array.isArray(user)) throw new ConfigError(`${path}: expected an array, got ${describe(user)}${inFull(path, user)}`);
     return user;
   }
   if (user === null && NULLABLE[key]) return null; // e.g. cards[].screen: null = none
@@ -354,10 +370,10 @@ function optionChecks(o, path, extra) {
   };
 }
 
-/** Said of an option the chosen preset lacks and others have: most likely the preset was changed and its options were not. */
-function leftover(presets, key) {
+/** Said of an option the chosen `preset` lacks. If others have it, most likely the preset was changed and its options were not; if none has, it is a slip. */
+function stray(presets, key, { defaults }) {
   const owners = Object.keys(presets).filter((name) => Object.hasOwn(presets[name].defaults, key));
-  return owners.length ? `; it belongs to ${owners.map((n) => `"${n}"`).join(", ")}: with a new preset, delete the old one's options` : "";
+  return owners.length ? `; it belongs to ${owners.map((n) => `"${n}"`).join(", ")}: with a new preset, delete the old one's options` : didYouMean(key, Object.keys(defaults));
 }
 
 /** A copy of `user` merged over a preset's defaults, then its validate(o, v). `unknown(key, takes)` words a stray key's error. */
@@ -427,7 +443,7 @@ function glyphSet(value, path, sets) {
   if (!SET_NAME.test(name)) return value;
   check(Object.hasOwn(sets, name), path,
     `unknown glyph set ${JSON.stringify(name)}; use one of ${Object.keys(sets).join(", ")} ` +
-    `or a string of your own glyphs (a single lowercase word is read as a set name)`);
+    `or a string of your own glyphs (a single lowercase word is read as a set name)${didYouMean(name, Object.keys(sets))}`);
   return sets[name];
 }
 
@@ -506,13 +522,13 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   check(Math.round(d.seconds * d.fps) >= 1, `${at}.fps`,
     `seconds × fps must round to at least one reveal tick, got ${d.seconds * d.fps}`);
   d.options = presetOptions(reg.reveals[d.preset], reveal.options, reveal.path, (key, takes) =>
-    `unknown option "${reveal.path}.${key}" for reveal preset "${d.preset}" (it takes ${takes || "no options"})${leftover(reg.reveals, key)}`);
+    `unknown option "${reveal.path}.${key}" for reveal preset "${d.preset}" (it takes ${takes || "no options"})${stray(reg.reveals, key, reg.reveals[d.preset])}`);
   const e = d.exit;
   oneOf(e.preset, "reveal.exit.preset", Object.keys(reg.exits), OWN_PRESET);
   nonNeg(e.seconds, "reveal.exit.seconds");
   positive(e.fps, "reveal.exit.fps");
   e.options = presetOptions(reg.exits[e.preset], reveal.exitOptions, "reveal.exit.options", (key, takes) =>
-    `unknown option "reveal.exit.options.${key}" for exit preset "${e.preset}" (it takes ${takes || "no options"})${leftover(reg.exits, key)}`);
+    `unknown option "reveal.exit.options.${key}" for exit preset "${e.preset}" (it takes ${takes || "no options"})${stray(reg.exits, key, reg.exits[e.preset])}`);
 
   const f = c.field;
   const looked = f.sample === null && Object.hasOwn(reg.fields, f.preset) ? reg.fields[f.preset] : {};
@@ -537,12 +553,12 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   unit(f.alpha.lo, "field.alpha.lo");
   unit(f.alpha.hi, "field.alpha.hi");
   const fieldNames = [...Object.keys(reg.fields), NO_FIELD];
-  check(fieldNames.includes(f.preset), "field.preset", `must be one of ${fieldNames.join(", ")}; got ${describe(f.preset)}${OWN_PRESET}`);
+  check(fieldNames.includes(f.preset), "field.preset", `must be one of ${fieldNames.join(", ")}; got ${describe(f.preset)}${OWN_PRESET}${didYouMean(f.preset, fieldNames)}`);
   check(f.preset !== NO_FIELD || c.taglines.length > 0 || c.cards.length > 0, "field.preset",
     `"${NO_FIELD}" with taglines: [] and no cards leaves nothing to draw; give a tagline, a card or a field preset`);
   const preset = f.preset === NO_FIELD ? NO_FIELD_PRESET : reg.fields[f.preset];
   f.options = presetOptions(preset, withAliases(f.preset, field.options, field.aliases), "field.options",
-    (key, takes) => `field.options.${key}: unknown option for preset "${f.preset}" (it takes ${takes || "no options"})${leftover(reg.fields, key)}`, { field: f });
+    (key, takes) => `field.options.${key}: unknown option for preset "${f.preset}" (it takes ${takes || "no options"})${stray(reg.fields, key, preset)}`, { field: f });
   oneOf(f.cells, "field.cells", CELLS);
   check(f.cells !== "half" || f.ramp === null || f.ramp === preset.ramp, "field.ramp",
     `has no effect with field.cells "${f.cells}", which draws block glyphs; remove it or set cells: "ramp"`);
@@ -668,10 +684,10 @@ function resolveCard(user, i, field, cycle) {
 function resolveInside(t, options, accent, fields) {
   const f = t.field, at = (key) => `tagline.field.${key}`;
   const names = [...Object.keys(fields), NO_FIELD];
-  check(names.includes(f.preset), at("preset"), `must be one of ${names.join(", ")}; got ${describe(f.preset)}`);
+  check(names.includes(f.preset), at("preset"), `must be one of ${names.join(", ")}; got ${describe(f.preset)}${didYouMean(f.preset, names)}`);
   const preset = f.preset === NO_FIELD ? NO_FIELD_PRESET : fields[f.preset];
   f.options = presetOptions({ ...preset, defaults: { ...preset.defaults, ...preset.inside } }, options, at("options"),
-    (key, takes) => `${at("options")}.${key}: unknown option for preset "${f.preset}" (it takes ${takes || "no options"})${leftover(fields, key)}`, { field: f });
+    (key, takes) => `${at("options")}.${key}: unknown option for preset "${f.preset}" (it takes ${takes || "no options"})${stray(fields, key, preset)}`, { field: f });
   if (f.colors !== null) colourList(f.colors, at("colors"), 2, 8);
   nonNeg(f.fps, at("fps"));
   positive(f.loopSeconds, at("loopSeconds"));
@@ -745,9 +761,9 @@ function resolveFont(t, path, abs, deep, fonts) {
   // A bare word can only be meant as a name: a path has a slash or a dot.
   const named = Object.hasOwn(fonts, t.font);
   check(named || /[/\\.]/.test(t.font), at("font"),
-    `must be one of ${Object.keys(fonts).join(", ")}, or a path to a .flf or .ttf; got ${describe(t.font)}`);
+    `must be one of ${Object.keys(fonts).join(", ")}, or a path to a .flf or .ttf; got ${describe(t.font)}${didYouMean(t.font, Object.keys(fonts))}`);
   check(t.layout === null || LAYOUTS.includes(t.layout), at("layout"),
-    `must be one of ${LAYOUTS.map((l) => JSON.stringify(l)).join(", ")} or null, got ${describe(t.layout)}`);
+    `must be one of ${LAYOUTS.map((l) => JSON.stringify(l)).join(", ")} or null, got ${describe(t.layout)}${didYouMean(t.layout, LAYOUTS)}`);
   const own = named ? fonts[t.font] : {};
   const only = (kind, keys) => keys.forEach((k) => check(t[k] === null || t[k] === "", at(k),
     `is for ${kind} fonts, and ${JSON.stringify(t.font)} is not one; delete it`));
@@ -771,7 +787,7 @@ function resolveFont(t, path, abs, deep, fonts) {
     check(t.shadow === null, at("shadow"), `has no effect on ${JSON.stringify(PLAIN)} text; delete it`);
     check(typeof t.depth !== "number" || t.depth === 0, at("depth"), `has no effect on ${JSON.stringify(PLAIN)} text; delete it`);
   }
-  if (deep) check(t.shadow === null || t.shadow === NO_SHADOW, at("shadow"), "and tagline.depth are two ways to the same end; give one of them");
+  if (deep) check(t.shadow === null || t.shadow === NO_SHADOW, at("shadow"), `give either ${at("shadow")} or ${typeof t.depth === "number" ? at("depth") : "tagline.depth"}, not both; they are two ways to the same end`);
   t.shadow ??= (deep && !plain ? NO_SHADOW : own.shadow) ?? null;
   if (t.shadow !== null) oneOf(t.shadow, at("shadow"), [NO_SHADOW, ...Object.keys(SHADOWS)]);
   // A name wins over a file called the same.

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ConfigError, resolveConfig } from "../src/config.mjs";
+import { buildBanner } from "../src/index.mjs";
 import { cellBrightness, fieldGrid } from "../src/field.mjs";
 import { FIELD_PRESETS } from "../src/fields/index.mjs";
 import { SHADES, STROKES } from "../src/fields/looks.mjs";
@@ -88,6 +89,20 @@ test("a config with a look resolves to itself and leaves the user's object alone
   const field = Object.freeze({ preset: "mosaic", fontSize: 10 }), once = resolve(field);
   assert.deepEqual(resolveConfig(once), once);
   assert.deepEqual(field, { preset: "mosaic", fontSize: 10 });
+});
+
+test("thin lines in the large cells an older template pins are warned about, and the keys named bring them back", async () => {
+  const pinned = { cells: "ramp", fontSize: 14, rowPitch: 16 }, grid = { defaults: {}, ramp: ". #", bands: 1, make: () => () => 0.5, look: { cells: "shape", fontSize: 10 } };
+  const warned = async (field, own) => (await buildBanner({ taglines: [], ...own, field: { fps: 0, ...field } })).warnings;
+  const [said, ...more] = await warned({ preset: "honeycomb", ...pinned });
+  assert.match(said, /^field preset "honeycomb" .*field\.fontSize 14.*; delete field\.cells, field\.fontSize and field\.rowPitch for the look .*\(cells "shape", fontSize 8\)$/);
+  assert.deepEqual(more, []);
+  assert.match((await warned({ preset: "honeycomb", ...pinned, fps: 2, loopSeconds: 3 })).join(), /; delete field\.cells, field\.fontSize, field\.rowPitch, field\.fps and field\.loopSeconds for/);
+  assert.match((await warned({ preset: "helix", cells: "ramp", fontSize: 12.6 })).join(), /; delete field\.cells and field\.fontSize for the look .*\(cells "shape", fontSize 10\)$/);
+  assert.match((await warned({ preset: "grid", ...pinned }, { plugins: [{ name: "mine", fields: { grid } }] })).join(), /^field preset "grid" is made of thin lines/);
+  for (const field of [{}, { cells: "ramp" }, { fontSize: 14 }, { cells: "half", fontSize: 14 }, { ...pinned, fontSize: 10 }, { ...pinned, sample: () => 0.5 }, { ...pinned, preset: "helix", fontSize: 12.5 },
+    { ...pinned, preset: "waves" }, { ...pinned, preset: "aurora" }]) assert.deepEqual(await warned({ preset: "honeycomb", ...field }), [], JSON.stringify(field));
+  assert.deepEqual(await warned({ ...pinned, preset: "none" }, { taglines: ["hi"] }), []);
 });
 
 test("a plugin's look works like a bundled one, and a wrong one is named", () => {

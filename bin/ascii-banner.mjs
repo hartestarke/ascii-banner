@@ -15,6 +15,7 @@ import { stackOf } from "../src/checks.mjs";
 import { layTaglines, loadFace } from "../src/face.mjs";
 import { describeLayout, loadFlf } from "../src/figlet.mjs";
 import { NO_EXIT } from "../src/exits/index.mjs";
+import { SHADES, lookOf } from "../src/fields/looks.mjs";
 import { PLAIN, isOutlineFont } from "../src/fonts.mjs";
 import { bundledLetters } from "../src/letters.mjs";
 import { linesOf } from "../src/lines.mjs";
@@ -248,7 +249,7 @@ async function presets(argv) {
   const { names } = await namesOf(flags.config), { glyphSets, palettes } = names;
   const listed = (kind, look) => Object.fromEntries(Object.entries(names[kind]).map(([name, p]) =>
     [name, { ...look(p), options: p.defaults, ...(names.plugin[kind][name] && { plugin: names.plugin[kind][name] }) }]));
-  const fields = listed("fields", (p) => ({ ramp: p.ramp, bands: p.bands, gamma: p.gamma ?? PRESET_GAMMA }));
+  const fields = listed("fields", (p) => ({ ramp: p.ramp, bands: p.bands, gamma: p.gamma ?? PRESET_GAMMA, look: lookOf(p) }));
   const reveals = listed("reveals", () => ({})), exits = listed("exits", () => ({}));
   if (flags.json) return void console.log(JSON.stringify({ fields, reveals, exits, glyphSets, palettes }, null, 2));
 
@@ -256,9 +257,10 @@ async function presets(argv) {
   const options = (o) => Object.entries(o).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(", ") || "(no options)";
   const from = (plugin) => (plugin ? `  [plugin ${plugin}]` : "");
   const inline = (kind) => Object.keys(names[kind]).map((name) => (names.plugin[kind][name] ? `${name} [plugin ${names.plugin[kind][name]}]` : name)).join(", ");
-  console.log(`Field presets (field.preset; "${NO_FIELD}" draws no field). field.options overrides the defaults shown; null field.ramp / field.bands / field.gamma take the preset's.\n`);
+  const said = (o, but = {}) => Object.entries(o).filter(([k, v]) => v !== but[k]).map(([k, v]) => `${k} ${JSON.stringify(v)}`).join(", ");
+  console.log(`Field presets (field.preset; "${NO_FIELD}" draws no field). field.options overrides the defaults shown; null field.ramp / field.bands / field.gamma / field.cells / field.fontSize / field.rowPitch / field.fps / field.loopSeconds take the preset's, the last five ${said(SHADES)} where its line does not say.\n`);
   for (const [name, p] of Object.entries(fields))
-    console.log(`  ${name.padEnd(width)}  ramp ${JSON.stringify(p.ramp)}, bands ${p.bands}, gamma ${p.gamma}${from(p.plugin)}\n      ${options(p.options)}`);
+    console.log(`  ${name.padEnd(width)}  ${said({ ramp: p.ramp, bands: p.bands, gamma: p.gamma, ...p.look }, SHADES)}${from(p.plugin)}\n      ${options(p.options)}`);
   console.log(`\nReveal presets (reveal.preset). reveal.options overrides the defaults shown.\n`);
   for (const [name, p] of Object.entries(reveals)) console.log(`  ${name}${from(p.plugin)}\n      ${options(p.options)}`);
   console.log(`\nExit presets (reveal.exit.preset; "${NO_EXIT}" cuts to the next line). reveal.exit.options overrides the defaults shown.\n`);

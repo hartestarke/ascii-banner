@@ -40,10 +40,38 @@ export const describe = (v) => (v === null ? "null" : Array.isArray(v) ? "array"
 /** typeof, with arrays told apart from objects: the type names NULLABLE uses. */
 export const kind = (v) => (Array.isArray(v) ? "array" : typeof v);
 
+/** The edits that make one word of another: a letter added, dropped or replaced, or two neighbours swapped. */
+function edits(a, b) {
+  let before, row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const swapped = i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1];
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1]), swapped ? before[j - 2] + 1 : Infinity);
+    }
+    [before, row] = [row, next];
+  }
+  return row[b.length];
+}
+
+const LETTERS_PER_EDIT = 3; // with more edits than one in so many letters it is another word, not a slip
+/** The end of an error about `v`, which is none of `names`: the closest of them, "" if none is close. Case does not count. */
+export function didYouMean(v, names) {
+  if (typeof v !== "string") return "";
+  let best = null, least = Infinity;
+  for (const name of names.filter((n) => typeof n === "string")) {
+    const most = Math.floor(Math.max(v.length, name.length) / LETTERS_PER_EDIT);
+    if (Math.abs(v.length - name.length) > most) continue; // `v` can be a text of any length
+    const n = edits(v.toLowerCase(), name.toLowerCase());
+    if (n <= most && n < least) [best, least] = [name, n];
+  }
+  return best === null ? "" : `; did you mean ${JSON.stringify(best)}?`;
+}
+
 export function check(ok, path, msg) {
   if (!ok) throw new ConfigError(`${path}: ${msg}`);
 }
-export const expectObject = (v, path) => check(isObj(v), path, `expected an object, got ${describe(v)}`);
+export const expectObject = (v, path, hint = "") => check(isObj(v), path, `expected an object, got ${describe(v)}${hint}`);
 export const positive = (v, path) => check(v > 0, path, `must be > 0, got ${v}`);
 export const nonNeg = (v, path) => check(v >= 0, path, `must be >= 0, got ${v}`);
 export const unit = (v, path) => check(v >= 0 && v <= 1, path, `must be within [0, 1], got ${v}`);
@@ -52,7 +80,7 @@ export const int = (v, path, min, hint) =>
   check(Number.isInteger(v) && (min == null || v >= min), path,
     `must be an integer${min == null ? "" : ` >= ${min}`}${hint ? ` (${hint})` : ""}, got ${v}`);
 export const oneOf = (v, path, values, hint = "") =>
-  check(values.includes(v), path, `must be one of ${values.map((x) => JSON.stringify(x)).join(", ")}, got ${JSON.stringify(v)}${hint}`);
+  check(values.includes(v), path, `must be one of ${values.map((x) => JSON.stringify(x)).join(", ")}, got ${JSON.stringify(v)}${hint}${didYouMean(v, values)}`);
 export const hexColour = (v, path) =>
   check(typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v), path, `must be a #rrggbb hex colour, got ${describe(v)}`);
 export const plainText = (v, path) =>
@@ -65,7 +93,7 @@ export const colourList = (v, path, min, max) => {
 export const keywordOrPx = (v, path, keywords, px, range) =>
   typeof v === "number"
     ? check(px(v), path, `must be ${range}, got ${v}`)
-    : check(keywords.includes(v), path, `must be ${keywords.map((k) => JSON.stringify(k)).join(", ")} or ${range}, got ${describe(v)}`);
+    : check(keywords.includes(v), path, `must be ${keywords.map((k) => JSON.stringify(k)).join(", ")} or ${range}, got ${describe(v)}${didYouMean(v, keywords)}`);
 export const finite = (v, path) => {
   if (typeof v === "number" && !Number.isFinite(v)) throw new ConfigError(`${path}: expected a finite number, got ${v}`);
   return v;

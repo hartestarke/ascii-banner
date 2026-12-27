@@ -11,8 +11,9 @@ Notable changes per version, newest first. Versions are git tags `vX.Y.Z` and fo
 - A field preset can bring its `look`: the `cells`, `fontSize`, `rowPitch`, `fps` and `loopSeconds` it is drawn for, so that `field: { preset: "honeycomb" }` is all it needs. In the config these default to `null`, the preset's; the seventeen presets there were look as before. A config made by `init` in 0.4 pins them: delete its `fontSize`, `rowPitch`, `fps`, `loopSeconds`, `stillAt` and `cells` before you switch it to one of the ten.
 - An error in the config's code names the file and the line, and shows the line where it is a slip in the syntax.
 - `field.stillAt` and `field.fps` follow a loop by themselves: `loopSeconds: 6` or `loopSeconds: 2.25` alone was an error about a key nobody wrote.
-- An unknown key is answered with the keys there are.
-- `ascii-banner build --json` prints the file, its stats and the warnings for scripts. `fonts` and `presets` take `--config` and list what its plugins add.
+- An unknown key is answered with the keys there are, a slip in a name with the name (`honeycom`: did you mean "honeycomb"?), and a value given in short with how to write it (`field: "honeycomb"`, `taglines: "Hello"`).
+- The build warns when a pattern made of thin lines is drawn in cells too large for it, as a config of 0.4 has them.
+- `ascii-banner build --json` prints the file, its stats and the warnings for scripts. `fonts` and `presets` take `--config` and list what its plugins add. `presets` says how each field is drawn.
 - The field `fire` builds twice as fast, the exit `burn` nearly so, to the same bytes.
 - The package exports `PluginError`, a `ConfigError` with `plugin`, `kind`, `preset` and `cause`.
 - `CONTRIBUTING.md` and `AGENTS.md`. The tests run on GitHub for every pull request and every push to `main` and `dev`, on Node 20 to 26, Linux, macOS and Windows.

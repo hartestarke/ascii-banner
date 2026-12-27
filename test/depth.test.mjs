@@ -159,8 +159,11 @@ test("thin text has no depth, and a banner of nothing else is an error", async (
 test("depth takes the place of a shadow", async () => {
   const drawn = await deep({ tilt: 1 }, { tagline: { font: "ansi-shadow" } });
   assert.doesNotMatch(drawn, /[═║╔╗╚╝]/);
-  for (const config of [{ tagline: { shadow: "line", depth: { size: 2 } } }, { taglines: [{ text: "HI", shadow: "shade" }], tagline: { depth: { size: 2 } } }])
-    assert.throws(() => resolveConfig(config), (e) => e instanceof ConfigError && /shadow/.test(e.message) && /depth/.test(e.message));
+  for (const [config, message] of [
+    [{ tagline: { shadow: "line", depth: { size: 2 } } }, /^tagline\.shadow: give either tagline\.shadow or tagline\.depth, not both/],
+    [{ taglines: [{ text: "HI", shadow: "shade" }], tagline: { depth: { size: 2 } } }, /^taglines\[0\]\.shadow: give either taglines\[0\]\.shadow or tagline\.depth, not both/],
+    [{ taglines: [{ text: "HI", shadow: "shade", depth: 2 }] }, /^taglines\[0\]\.shadow: give either taglines\[0\]\.shadow or taglines\[0\]\.depth, not both/],
+  ]) assert.throws(() => resolveConfig(config), (e) => e instanceof ConfigError && message.test(e.message) || assert.fail(e.message));
 });
 
 test("a flat depth changes nothing, and the config resolves to itself", async () => {
