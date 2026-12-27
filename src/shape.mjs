@@ -75,6 +75,9 @@ const cut = (b, n) => Math.pow((b + 1) / n, BAND_CURVE);
 // Runs of at most this many cells between two of one other band take that band:
 // brightness wavers around a cut, and every change of band costs two tags.
 const SPECK = 2;
+// The last bit of Math.sin and the like differs between browsers and versions of V8.
+// Rounded to this part it does not decide which of two blocks that fit equally well, ▜ or ▙, is drawn.
+const GRAIN = 2 ** -20;
 
 /** Band indices of one row (-1 = blank, which ends no run) with the specks taken over by the runs around them. */
 export function despeckle(bands) {
@@ -111,7 +114,7 @@ export function shapeCells(glyphs, n) {
       return most > 0 ? Math.min(n - 1, top.findIndex((t) => most <= t || t === top[n - 1])) : -1;
     },
     glyph(samples, band, cell) {
-      for (let i = 0; i < PARTS; i++) scaled[i] = Math.min(1, samples[i] / top[band]);
+      for (let i = 0; i < PARTS; i++) scaled[i] = Math.round(Math.min(1, samples[i] / top[band]) / GRAIN) * GRAIN;
       return (band === n - 1 ? all : letters)(scaled, cell);
     },
   };
