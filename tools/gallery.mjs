@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Gallery: one small SVG per field preset, reveal preset, bundled tagline font
-// and glyph set, three colour samples, and an index page listing them with
+// Gallery: one small SVG per field preset, reveal, exit, bundled tagline font
+// and glyph set, samples of letters and colours, and an index page listing them with
 // their sizes. Output depends only on the registries and the configs below
 // (buildBanner is deterministic), so a rerun leaves git status clean.
 import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { buildBanner, ConfigError } from "../src/index.mjs";
 import { FIELD_PRESETS } from "../src/fields/index.mjs";
+import { EXIT_PRESETS, NO_EXIT } from "../src/exits/index.mjs";
 import { REVEAL_PRESETS } from "../src/reveals/index.mjs";
 import { BUNDLED_FONTS, isOutlineFont } from "../src/fonts.mjs";
 import { GLYPH_SETS, SHAPE_SET } from "../src/glyphsets.mjs";
@@ -91,6 +92,11 @@ const OUTLINE_HEIGHT = 0.8;
 const REVEAL_TIMING = { seconds: 1.6, hold: 2.4 };
 // Reveal settings a preset is shown with: infall stores a frame per tick.
 const REVEAL_SETTINGS = { infall: { fps: 9, exit: { preset: "infall" } } };
+// Exits take big plain letters, with enough of them to come apart, and start as soon as the line has been read.
+const EXITS = Object.keys(EXIT_PRESETS).filter((name) => name !== NO_EXIT);
+const EXIT_TAGLINE = { font: "sans", maxHeight: 0.6 };
+const EXIT_TIMING = { seconds: 0.4, hold: 2.8 };
+const EXIT_SECONDS = 1.8;
 const BASE = {
   size: SIZE,
   tagline: TAGLINE,
@@ -201,6 +207,20 @@ const FAMILIES = [
       `reveal ${REVEAL_TIMING.seconds} s + hold ${REVEAL_TIMING.hold} s per line, \`infall\` at \`fps: ${REVEAL_SETTINGS.infall.fps}\` with \`exit: { preset: "infall" }\`.`,
   },
   {
+    key: "exits",
+    prefix: "exit",
+    title: "Exits",
+    setting: "reveal.exit.preset",
+    names: EXITS,
+    config: (name) => {
+      const look = name === "infall" ? fieldLook("blackhole") : { accent: hue(EXITS, name), field: FONT_FIELD, tagline: EXIT_TAGLINE };
+      return { ...BASE, taglines: REVEAL_TAGLINES, ...look, reveal: { preset: "none", ...EXIT_TIMING, exit: { preset: name, seconds: EXIT_SECONDS } } };
+    },
+    intro:
+      `\`reveal.exit.preset\` with its default options (see [reveals.md](../reveals.md#exits)). ${looks}, stars field, \`infall\` over \`blackhole\`; ` +
+      `taglines ${quoted(REVEAL_TAGLINES)} in \`${EXIT_TAGLINE.font}\`, no reveal, each line held for ${+(EXIT_TIMING.seconds + EXIT_TIMING.hold).toFixed(1)} s, the last ${EXIT_SECONDS} s of them the exit.`,
+  },
+  {
     key: "fonts",
     prefix: "font",
     title: "Fonts",
@@ -256,8 +276,7 @@ const FAMILIES = [
 
 const USAGE = `node tools/gallery.mjs [--only ${FAMILIES.map((f) => f.key).join("|")}] [--out <dir>]
 
-Renders one ${SIZE.width}x${SIZE.height} SVG per field preset, reveal preset, bundled font and
-glyph set, plus samples of what can be done to letters and colours, into <dir> (default docs/gallery),
+Renders one ${SIZE.width}x${SIZE.height} SVG per field preset, reveal, exit, bundled font and glyph set, plus samples of what can be done to letters and colours, into <dir> (default docs/gallery),
 then rewrites <dir>/${INDEX_NAME}.`;
 
 const fileOf = (fam, name) => `${fam.prefix}-${name}.svg`;
@@ -281,7 +300,7 @@ function indexPage(outDir) {
     "",
     `This page is heavy: ${FAMILIES.reduce((n, f) => n + f.names.length, 0)} animated SVGs.`,
     "",
-    "Every field preset, reveal preset, bundled tagline font and glyph set, four fields in shape cells, eight treatments of the letters and three colour samples, rendered small. " +
+    "Every field preset, reveal, exit, bundled tagline font and glyph set, four fields in shape cells, eight treatments of the letters and three colour samples, rendered small. " +
       "Rebuild with `npm run gallery`. Sizes are raw bytes of these small SVGs; " +
       "[fields.md](../fields.md) and [reveals.md](../reveals.md) give full-size (880 × 240, 20 s) figures.",
   ];
