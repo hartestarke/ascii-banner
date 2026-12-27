@@ -22,6 +22,14 @@ export class PluginError extends ConfigError {
   }
 }
 
+const OWN = ["./", "../bin/"].map((dir) => new URL(dir, import.meta.url).href);
+/** The stack of an error in a plugin's or a config's code down to the last line that is not the tool's or Node's; null without one. */
+export function stackOf(e) {
+  const lines = String(e?.stack ?? "").split("\n");
+  const last = lines.findLastIndex((line) => /^\s+at /.test(line) && ![...OWN, "node:"].some((own) => line.includes(own)));
+  return last < 0 ? null : lines.slice(0, last + 1).join("\n");
+}
+
 // C0 controls other than tab, LF and CR, and DEL: XML 1.0 forbids the former.
 const CONTROL_CHARS = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F\uFFFE\uFFFF]/;
 

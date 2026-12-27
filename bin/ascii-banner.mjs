@@ -11,12 +11,14 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { assetPaths, buildBanner, ConfigError, DEFAULTS, NO_FIELD, PluginError, PRESET_GAMMA, resolveConfig } from "../src/index.mjs";
 import { fetchCards } from "../src/card/index.mjs";
+import { stackOf } from "../src/checks.mjs";
 import { layTaglines, loadFace } from "../src/face.mjs";
 import { describeLayout, loadFlf } from "../src/figlet.mjs";
 import { NO_EXIT } from "../src/exits/index.mjs";
 import { PLAIN, isOutlineFont } from "../src/fonts.mjs";
 import { bundledLetters } from "../src/letters.mjs";
 import { linesOf } from "../src/lines.mjs";
+import { loadConfig } from "../src/load.mjs";
 import { registryOf } from "../src/registry.mjs";
 
 /** The highest port there is; `dev --port 0` takes any free one. */
@@ -120,27 +122,10 @@ next:
   3. add to your README:  <img src="${OUT_NAME}" width="${width}" alt="">`);
 }
 
-const noConfig = (path) => `config not found: ${path}\nrun \`ascii-banner init\` to create one, or pass --config <path>`;
-
-/** The --config file's default export (default ./banner.config.mjs) and the directory its paths resolve against. */
-async function loadConfig(path) {
-  const configPath = resolve(path ?? CONFIG_NAME);
-  if (!existsSync(configPath)) throw new ConfigError(noConfig(configPath));
-  let mod;
-  try {
-    mod = await import(pathToFileURL(configPath).href);
-  } catch (e) {
-    throw new ConfigError(`cannot load ${configPath}: ${e.message}`);
-  }
-  if (!mod.default || typeof mod.default !== "object")
-    throw new ConfigError(`${configPath} must \`export default { ... }\``);
-  return { config: mod.default, baseDir: dirname(configPath) };
-}
-
 /** Every name a config can use, the plugins of the one at `path` included when given. */
 async function namesOf(path) {
   if (path === undefined) return { config: resolveConfig(), names: registryOf() };
-  const { config, baseDir } = await loadConfig(path);
+  const { config, baseDir } = await loadConfig(resolve(path));
   const resolved = resolveConfig(config, { baseDir });
   return { config: resolved, names: registryOf(resolved) };
 }
@@ -160,7 +145,7 @@ async function build(argv) {
   const { pos, flags } = parseArgs(argv, ["--config", "--out", "--data"], ["--json"]);
   if (pos.length) throw new ConfigError(`build takes no positional arguments\n\n${USAGE}`);
   const outPath = resolve(flags.out ?? OUT_NAME);
-  const { config, baseDir } = await loadConfig(flags.config);
+  const { config, baseDir } = await loadConfig(resolve(flags.config ?? CONFIG_NAME));
 
   const { svg, stats, warnings } = await buildBanner(config, { baseDir, dataPath: flags.data && resolve(flags.data) });
   writeOut(outPath, svg);
@@ -181,10 +166,8 @@ async function devCmd(argv) {
   const port = flags.port === undefined ? undefined : Number(flags.port);
   if (port !== undefined && !(Number.isInteger(port) && port >= 0 && port <= MAX_PORT))
     throw new ConfigError(`--port must be a whole number from 0 to ${MAX_PORT}, got ${JSON.stringify(flags.port)}`);
-  const configPath = resolve(flags.config ?? CONFIG_NAME);
-  if (!existsSync(configPath)) throw new ConfigError(noConfig(configPath));
   const { dev } = await import("../src/dev/server.mjs");
-  await dev({ configPath, dataPath: flags.data && resolve(flags.data), port, host: flags.host });
+  await dev({ configPath: resolve(flags.config ?? CONFIG_NAME), dataPath: flags.data && resolve(flags.data), port, host: flags.host });
 }
 
 async function newCmd(argv) {
@@ -200,7 +183,7 @@ async function newCmd(argv) {
 async function fetchCmd(argv) {
   const { pos, flags } = parseArgs(argv, ["--config", "--out"], []);
   if (pos.length) throw new ConfigError(`fetch takes no positional arguments\n\n${USAGE}`);
-  const { config, baseDir } = await loadConfig(flags.config);
+  const { config, baseDir } = await loadConfig(resolve(flags.config ?? CONFIG_NAME));
   const cfg = resolveConfig(config, { baseDir });
   const snapshot = await fetchCards(cfg, process.env.GITHUB_TOKEN || process.env.GH_TOKEN);
   const outPath = resolve(flags.out ?? cfg.data);
@@ -301,8 +284,8 @@ async function main(argv) {
 main(process.argv.slice(2)).catch((e) => {
   if (e instanceof ConfigError) {
     console.error(`ascii-banner: ${e.message}`);
-    // Its author needs the line of their own code.
-    if (e instanceof PluginError && e.cause?.stack) console.error(e.cause.stack.replace(/^/gm, "  "));
+    const stack = e instanceof PluginError && stackOf(e.cause);
+    if (stack) console.error(stack.replace(/^/gm, "  "));
     process.exit(1);
   }
   console.error(e?.stack ?? e);

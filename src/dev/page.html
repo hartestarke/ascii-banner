@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ascii-banner</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face { font-family: B; src: url(data:font/woff2;base64,__FONT__) format("woff2") }
+:root { --accent: #e62d42; --ink: #e6e6e6; --dim: #8c8c8c; --faint: #4a4a4a; --on: #333333; --bad: #f85149; --odd: #d29922; --light: #ffffff; --dark: #0d1117; --dimmed: #212830; --gap: 24px }
+* { box-sizing: border-box; margin: 0 }
+[hidden] { display: none !important }
+html, body { height: 100% }
+body { display: grid; grid-template-rows: minmax(0, 1fr) auto; background: #000; color: var(--ink); font: 14px/20px B, ui-monospace, monospace; font-variant-ligatures: none }
+
+/* The pages the banner stands on, in GitHub's colours. */
+#stage { display: grid; grid-auto-rows: minmax(max-content, 1fr); overflow: auto }
+.page { display: grid; place-content: center; justify-items: center; padding: 16px var(--gap); min-width: max-content }
+.light { background: var(--light) }
+.dark { background: var(--dark) }
+.dimmed { background: var(--dimmed) }
+.film { display: grid; transition: opacity .15s }
+.film iframe { grid-area: 1 / 1; border: 0; display: block; color-scheme: normal }
+.film iframe:not(.on) { visibility: hidden }
+.stale .film { opacity: .35 }
+
+#dock { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px var(--gap); padding: 16px var(--gap) }
+button, label, input { font: inherit; color: inherit }
+button { border: 0; background: none; padding: 0; text-align: left; cursor: pointer }
+.keys { display: grid; align-content: start }
+.keys button { padding: 0 1ch; margin-left: -1ch; justify-self: start }
+#time { color: var(--dim) }
+button:hover, label:hover { color: #fff }
+[aria-pressed=true], input:checked + span { background: var(--on); color: #fff }
+:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px }
+input:focus-visible + span { outline: 1px solid var(--ink); outline-offset: 2px }
+
+/* The film: how much of a line is there, second by second. */
+.names { position: relative; height: 20px; color: var(--dim) }
+.names button { position: absolute; white-space: pre; overflow: hidden; height: 20px; padding-right: 1ch }
+.names .on { color: var(--ink) }
+.lane { position: relative; display: block; cursor: ew-resize; touch-action: none }
+.lane .cells, #cell { font-size: 15px } /* a whole 9 px a cell, or the shades of the ramp shimmer */
+.lane .cells { will-change: transform; /* of a layer of its own: no coloured fringes */ display: block; height: 20px; overflow: hidden; white-space: pre; color: var(--faint); user-select: none }
+.lane .done { color: var(--accent) }
+.lane .now { background: var(--ink); color: var(--ink) }
+.lane input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize }
+.lane:has(input:focus-visible) { outline: 1px solid var(--accent); outline-offset: 2px }
+
+#foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px var(--gap); align-items: baseline }
+fieldset { border: 0; padding: 0; display: flex }
+legend { float: left; color: var(--dim); margin-right: 1ch; padding: 0 }
+fieldset label { cursor: pointer }
+fieldset input { position: absolute; opacity: 0 }
+fieldset span { padding: 0 1ch; display: block }
+#status { margin-left: auto; color: var(--dim); white-space: pre-wrap }
+#notes { grid-column: 1 / -1; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 110ch }
+/* Over the page, or the banner would jump with every slip while one types. */
+#notes.over { grid-column: auto; position: absolute; bottom: 100%; left: 0; right: 0; max-width: none; max-height: 50vh; overflow: auto; background: #000; padding: 16px var(--gap) 0 }
+#notes b { font-weight: normal; background: var(--odd); color: #000; padding: 0 1ch; margin-right: 1ch }
+#notes div + div { margin-top: 8px }
+#notes.over b { background: var(--bad) }
+#notes .stack { color: var(--dim) }
+@media (max-width: 760px) {
+  #dock { grid-template-columns: minmax(0, 1fr) }
+  .keys { display: flex; gap: 1ch }
+  #time { margin-left: auto }
+  :root { --gap: 16px }
+  #status { margin-left: 0 }
+}
+@media (prefers-reduced-motion: reduce) { .film { transition: none } }
+</style>
+
+<main id="stage"></main>
+<footer id="dock">
+  <div class="keys" id="keys">
+    <button id="play" type="button">pause</button>
+    <button id="again" type="button">restart</button>
+    <button id="slow" type="button" aria-pressed="false">slow</button>
+    <span id="time"></span>
+  </div>
+  <div id="lanes">
+    <div class="names" id="names"></div>
+    <label class="lane" id="lines"><span class="cells" aria-hidden="true"></span><input type="range" min="0" step="0.05" aria-label="Time in the lines, seconds"></label>
+    <div class="names" id="loop"></div>
+    <label class="lane" id="field"><span class="cells" aria-hidden="true"></span><input type="range" min="0" step="0.05" aria-label="Time in the loop of the field, seconds"></label>
+  </div>
+  <div id="notes" role="status" hidden></div>
+  <div id="foot">
+    <form id="look"></form>
+    <div id="status"></div>
+  </div>
+</footer>
+
+<script type="module" nonce="__NONCE__">
+const $ = (id) => document.getElementById(id);
+const make = (tag, props = {}, ...children) => {
+  const el = Object.assign(document.createElement(tag), props);
+  el.append(...children);
+  return el;
+};
+
+// --- Settings: what the banner stands on, how wide, how still. Kept for the next visit. ---
+const PHONE = 358; // px of a README on a phone 390 px wide
+const CHOICES = {
+  page: { both: ["light", "dark"], light: ["light"], dark: ["dark"], dimmed: ["dimmed"] },
+  size: { "1x": (w) => w, phone: () => PHONE, "2x": (w) => 2 * w },
+  motion: { full: false, reduced: true },
+};
+const KEPT = "ascii-banner dev";
+const kept = (() => { try { return JSON.parse(localStorage.getItem(KEPT)) ?? {}; } catch { return {}; } })();
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const look = { page: "both", size: "1x", ...Object.fromEntries(Object.entries(kept).filter(([k, v]) => Object.hasOwn(CHOICES[k] ?? {}, v))), motion: calm ? "reduced" : "full" };
+for (const [name, values] of Object.entries(CHOICES)) {
+  $("look").append(make("fieldset", {}, make("legend", { textContent: name }), ...Object.keys(values).map((value) =>
+    make("label", {}, make("input", { type: "radio", name, value, checked: look[name] === value }), make("span", { textContent: value })))));
+}
+$("look").style.display = "contents";
+$("look").addEventListener("change", ({ target }) => {
+  look[target.name] = target.value;
+  try { localStorage.setItem(KEPT, JSON.stringify(look)); } catch { /* private window */ }
+  show();
+});
+
+// --- Time: one clock for every copy of the banner on the page. ---
+const SLOW = 0.25, STEP = 0.1;
+const time = { at: 0, since: performance.now(), rate: 1, playing: true };
+const now = () => time.at + (time.playing ? ((performance.now() - time.since) / 1000) * time.rate : 0);
+/** The time and how it runs, to a copy of the banner. All its animations began when it loaded. */
+const setTime = ({ animations }) => {
+  for (const a of animations) {
+    a.playbackRate = time.rate;
+    a.currentTime = now() * 1000;
+    if (time.playing) a.play(); else a.pause();
+  }
+};
+function go(change) {
+  Object.assign(time, { at: Math.max(0, now()), since: performance.now() }, change);
+  for (const film of films) if (film.shown) setTime(film.shown);
+  $("play").textContent = time.playing ? "pause" : "play";
+  $("slow").setAttribute("aria-pressed", String(time.rate !== 1));
+  draw();
+}
+$("play").onclick = () => go({ playing: !time.playing });
+$("again").onclick = () => go({ at: 0 });
+$("slow").onclick = () => go({ rate: time.rate === 1 ? SLOW : 1 });
+addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest("button, input")) return;
+  if (e.key === " ") go({ playing: !time.playing });
+  else if (e.key === "ArrowLeft" || e.key === "ArrowRight") go({ playing: false, at: now() + (e.key === "ArrowLeft" ? -STEP : STEP) });
+  else return;
+  e.preventDefault();
+});
+
+// --- The banner, once on each page. A new one takes over when it is ready, at the same moment. ---
+let films = []; // { el, page, shown }, shown = { frame, animations }
+let state = { banner: null, error: null, building: true };
+
+function show() {
+  const pages = CHOICES.page[look.page];
+  if (films.map((f) => f.page).join() !== pages.join()) {
+    films = pages.map((page) => ({ page, el: make("div", { className: "film" }), shown: null }));
+    $("stage").replaceChildren(...films.map((f) => make("section", { className: `page ${f.page}`, ariaLabel: `On a ${f.page} page` }, f.el)));
+  }
+  if (state.banner) for (const film of films) load(film);
+  tell();
+}
+
+function load(film) {
+  const { id, stats } = state.banner, key = `${id} ${look.motion}`;
+  const [w, h] = stats.size.split("x").map(Number), width = CHOICES.size[look.size](w);
+  const size = (frame) => { frame.style.width = `${width}px`; frame.style.height = `${(h * width) / w}px`; };
+  if (film.shown?.key === key) return size(film.shown.frame);
+  if (film.next?.key === key) return size(film.next.frame);
+  film.next?.frame.remove();
+  const frame = make("iframe", { src: `/banner.svg?${id}`, title: "The banner", tabIndex: -1 });
+  const next = (film.next = { key, frame, animations: [] });
+  size(frame);
+  frame.onload = () => {
+    if (film.next !== next) return;
+    const svg = frame.contentDocument?.documentElement;
+    if (svg?.localName !== "svg") return;
+    svg.setAttribute("width", "100%");
+    svg.setAttribute("height", "100%");
+    // Chromium rounds the advances of text to whole px in a page of its own, though not in an <img>.
+    svg.append(Object.assign(frame.contentDocument.createElementNS(svg.namespaceURI, "style"), { textContent: "text{text-rendering:geometricPrecision!important}" }));
+    for (const rule of [...frame.contentDocument.styleSheets].flatMap((s) => [...s.cssRules]))
+      if (rule.media?.mediaText.includes("prefers-reduced-motion")) rule.media.mediaText = CHOICES.motion[look.motion] ? "all" : "not all";
+    next.animations = frame.contentDocument.getAnimations();
+    setTime(next);
+    film.shown?.frame.remove();
+    film.shown = next;
+    film.next = null;
+    frame.className = "on";
+    tell();
+  };
+  film.el.append(frame);
+}
+
+// --- The film strip: the ramp says how much of a line is there. ---
+const RAMP = "░▒▓", FULL = "█", LAST = "▉"; // LAST = full, with a gap before the next line
+const mod = (v, n) => ((v % n) + n) % n;
+/** The glyph of a line at second t of its slot: denser as it comes, thinner as it goes. */
+function density({ from, shown, leaves, to }, t) {
+  if (t < shown) return RAMP[Math.min(RAMP.length - 1, Math.floor((RAMP.length * (t - from)) / (shown - from)))];
+  if (t >= leaves) return RAMP[Math.max(0, RAMP.length - 1 - Math.floor((RAMP.length * (t - leaves)) / (to - leaves)))];
+  return FULL;
+}
+const lineAt = (t) => state.banner.film.lines.findLast((l) => l.from <= t);
+const lanes = {
+  lines: { length: 0, glyph(t, next) {
+    const glyph = density(lineAt(t), t);
+    return glyph === FULL && lineAt(next) !== lineAt(t) ? LAST : glyph;
+  } },
+  field: { length: 0, glyph: () => "·" },
+};
+for (const [name, lane] of Object.entries(lanes)) {
+  Object.assign(lane, { el: $(name), cells: $(name).firstElementChild, input: $(name).lastElementChild, at: -1 });
+  lane.input.addEventListener("input", () => {
+    // Same turn of the loop, another place in it.
+    const t = now();
+    go({ playing: false, at: t - mod(t, lane.length) + Math.min(+lane.input.value, lane.length - 0.001) });
+  });
+}
+const wide = make("span", { id: "cell", textContent: FULL.repeat(100), style: "position:absolute;visibility:hidden" });
+document.body.append(wide);
+
+function strip() {
+  const film = state.banner?.film ?? { lines: [], field: null };
+  const still = films.every((f) => !f.shown?.animations.length);
+  lanes.lines.length = film.lines.length && film.lines.at(-1).to;
+  lanes.field.length = film.field?.seconds ?? 0;
+  $("loop").textContent = film.field ? `${film.field.name}, ${film.field.seconds} s` : "";
+  $("lanes").hidden = $("keys").hidden = still || !(film.lines.length || film.field);
+  $("names").hidden = !film.lines.length;
+  $("loop").hidden = !film.field;
+  const cell = wide.getBoundingClientRect().width / 100;
+  for (const lane of Object.values(lanes)) {
+    lane.el.hidden = !lane.length;
+    lane.input.max = lane.length;
+    lane.columns = Math.max(1, Math.floor($("lanes").clientWidth / cell));
+    lane.el.style.width = `${lane.columns * cell}px`;
+    lane.text = lane.length ? Array.from({ length: lane.columns }, (_, c) => lane.glyph(...[c, c + 1].map((k) => ((k + 0.5) / lane.columns) * lane.length))).join("") : "";
+    lane.at = -1;
+  }
+  const { columns, length } = lanes.lines, start = (l) => Math.round((l.from / length) * columns);
+  $("names").replaceChildren(...film.lines.map((l) => make("button", {
+    type: "button", textContent: l.text, title: l.text, onclick: () => go({ at: now() - mod(now(), length) + l.from }),
+    style: `left:${start(l) * cell}px;width:${(Math.round((l.to / length) * columns) - start(l)) * cell}px`,
+  })));
+  draw();
+}
+
+function draw() {
+  const t = now(), shown = `${t.toFixed(1)} s`;
+  if ($("time").textContent !== shown) $("time").textContent = shown;
+  for (const lane of Object.values(lanes)) {
+    if (!lane.length) continue;
+    const s = mod(t, lane.length), at = Math.min(lane.columns - 1, Math.floor((s / lane.length) * lane.columns));
+    if (document.activeElement !== lane.input || time.playing) lane.input.value = s;
+    if (at === lane.at) continue;
+    lane.at = at;
+    lane.cells.replaceChildren(
+      make("span", { className: "done", textContent: lane.text.slice(0, at) }), make("span", { className: "now", textContent: lane.text[at] }), lane.text.slice(at + 1));
+    if (lane === lanes.lines) [...$("names").children].forEach((name, p) => name.classList.toggle("on", s >= state.banner.film.lines[p].from && s < state.banner.film.lines[p].to));
+  }
+}
+const loop = () => { if (time.playing) draw(); requestAnimationFrame(loop); };
+addEventListener("resize", strip);
+
+// --- What the server says. ---
+let live = false;
+/** The accent of the banner, light enough to read on the black of the dock. */
+function readable(hex) {
+  const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const lum = (c) => [0.2126, 0.7152, 0.0722].reduce((sum, k, i) => sum + k * (c[i] <= 10 ? c[i] / 3294.6 : ((c[i] / 255 + 0.055) / 1.055) ** 2.4), 0);
+  let mixed = rgb;
+  for (let k = 0; k < 20 && lum(mixed) < 0.19; k++) mixed = mixed.map((c) => c + (255 - c) * 0.1);
+  return `rgb(${mixed.map(Math.round).join(" ")})`;
+}
+const kb = (bytes) => `${Math.round(bytes / 1024)} KB`;
+function tell() {
+  const { config, banner, error, building } = state;
+  document.title = `${error ? "error: " : ""}${config ?? "ascii-banner"}`;
+  if (banner) document.documentElement.style.setProperty("--accent", readable(banner.accent));
+  $("stage").classList.toggle("stale", Boolean(error));
+  const notes = error ? [["error", error.message, error.stack]] : (banner?.warnings ?? []).map((w) => ["warning", w]);
+  $("notes").hidden = !notes.length;
+  $("notes").classList.toggle("over", Boolean(error));
+  $("notes").replaceChildren(...notes.map(([kind, text, stack]) => make("div", {}, make("b", { textContent: kind }), text, ...(stack ? [make("div", { className: "stack", textContent: stack })] : []))));
+  $("status").textContent = !live ? "the preview has stopped; start it again and this page follows"
+    : building && !banner ? `building ${config}` : [
+      config, ...(banner ? [banner.stats.size.replace("x", " x "), kb(banner.stats.rawBytes)] : []),
+      building ? "building" : `${error ? "failed" : "built"} ${(error ?? banner).at}`].join("  ");
+  strip();
+}
+const events = new EventSource("/events");
+events.onmessage = ({ data }) => {
+  state = JSON.parse(data);
+  live = true;
+  show();
+};
+events.onerror = () => { live = false; tell(); };
+show();
+loop();
+</script>
+</html>

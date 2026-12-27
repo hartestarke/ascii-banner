@@ -15,4 +15,6 @@ import glitch from "./glitch.mjs";
 import infall from "./infall.mjs";
 import none from "./none.mjs";
 
-export const REVEAL_PRESETS = { scramble, decrypt, typewriter, wipe, dissolve, fall, glitch, infall, none };
+/** reveal.preset value for a line that is there at once. */
+export const NO_REVEAL = "none";
+export const REVEAL_PRESETS = { scramble, decrypt, typewriter, wipe, dissolve, fall, glitch, infall, [NO_REVEAL]: none };
