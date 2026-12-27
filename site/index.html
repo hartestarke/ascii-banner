@@ -2,6 +2,8 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- A link can bring a config from anybody: whatever it held, nothing but the page's own files runs. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; img-src blob: data:; font-src 'self' data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>ascii-banner sandbox</title>
 <meta name="description" content="Make an animated ASCII banner for your GitHub README in the browser: type a name, pick a moving background, a palette, a font, and take the SVG with you.">
 <link rel="icon" href="data:,">
@@ -28,18 +30,30 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px }
 #stage:hover #grip { background: var(--ink) }
 #stage:has(input:focus-visible) { outline: 1px solid var(--accent); outline-offset: -1px }
 
-/* The config is the panel: whatever is lit in it can be changed. */
-#config { padding: 20px var(--gap); overflow: auto; color: var(--dim); white-space: pre-wrap; overflow-wrap: anywhere }
+/* The config is the panel: whatever is lit in it is a field. */
+#config { padding: 20px var(--gap); overflow: auto; color: var(--dim); white-space: pre-wrap; overflow-wrap: anywhere; overscroll-behavior: contain }
 #config div { padding-left: calc(var(--in) * 2ch + 2ch); text-indent: -2ch }
 #config div > * { text-indent: 0 }
 .whole { white-space: pre }
-.v { color: var(--accent); display: inline-block }
-.v:hover, .v[aria-expanded=true], .v.held { background: var(--accent); color: #000 }
-.num { cursor: ew-resize; user-select: none; touch-action: pan-y }
-.text { color: var(--ink); background: var(--on); padding: 0 1ch; field-sizing: content; min-width: 4ch; max-width: 100% }
-.text:focus { outline: 1px solid var(--accent) }
-.add { color: var(--dim) }
-.add:hover { color: var(--ink) }
+.v { color: var(--accent); display: inline-block; cursor: pointer }
+.v input { text-overflow: clip; cursor: inherit; max-width: 100% }
+.v input::selection { background: #000; color: var(--accent) }
+.v:hover, .v.open, .v.held, .v:focus-within { background: var(--accent); color: #000 }
+.v input:focus { outline: 0; cursor: text; caret-color: #000 }
+.v.open:not(:focus-within, :hover) { background: none; color: var(--accent); box-shadow: 0 1px var(--accent) }
+.number { cursor: ew-resize; user-select: none; touch-action: pan-y }
+.text { color: var(--ink); white-space: pre }
+.text input { background: var(--on); padding: 0 1ch; box-sizing: content-box }
+.text:hover, .text:focus-within { background: none; color: var(--ink) }
+.text input:focus { background: var(--ink); color: #000 }
+.text input::selection { background: var(--accent); color: #000 }
+.v.bad, .v.bad:hover { background: var(--bad); color: #000 }
+.v input[type=color] { appearance: none; width: 1ch; height: 1ch; margin-right: 1ch; vertical-align: baseline; cursor: pointer; outline: 1px solid #000 }
+.v input[type=color]::-webkit-color-swatch-wrapper { padding: 0 }
+.v input[type=color]::-webkit-color-swatch, .v input[type=color]::-moz-color-swatch { border: 0; border-radius: 0 }
+#config button { color: var(--dim) }
+#config button:hover, #config button.open { color: #000; background: var(--accent) }
+.drop { padding: 0 .5ch; margin: 0 -.5ch }
 
 /* Everything one value can be, on the banner as it is now. */
 #shelf { padding: 20px var(--gap) 20px 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px 12px; align-content: start }
@@ -51,24 +65,29 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px }
 .tile:hover div { outline: 1px solid var(--dim) }
 .tile[aria-pressed=true] span { background: var(--accent); color: #000 }
 .tile[aria-pressed=true] div { outline: 1px solid var(--accent) }
+.tile.none { display: none }
 
+#dock { display: contents }
 #bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px var(--gap); background: var(--on); padding: 6px var(--gap) }
 #bar button::before { content: "[" / ""; color: var(--dim) }
 #bar button::after { content: "]" / ""; color: var(--dim) }
 #bar button:hover { color: #fff }
 #bar button:disabled { color: var(--dim); cursor: default }
-#say { margin-inline: auto; color: var(--dim); overflow-wrap: anywhere }
+#say { margin-inline: auto; color: var(--dim); overflow-wrap: anywhere; max-width: 60ch }
+#say.news { color: var(--ink) }
 #say.bad { background: var(--bad); color: #000; padding: 0 1ch }
 
 @media (max-width: 900px) {
   :root { --gap: 16px }
+  html { font-size: 16px } /* below it an iPhone zooms in on every field */
   body { display: flex; flex-direction: column; height: auto; min-height: 100dvh }
   #config { flex: 1; overflow: visible }
   #stage { position: sticky; top: 0; z-index: 1; padding: 20px 0 }
-  #shelf { position: sticky; bottom: 60px; background: #000; border-top: 1px solid var(--on); grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 180px; padding: 12px var(--gap) 8px; overflow: auto hidden; scroll-snap-type: x proximity }
+  #dock { display: block; position: sticky; bottom: 0; background: #000 }
+  #shelf { border-top: 1px solid var(--on); grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 180px; padding: 12px var(--gap) 8px; overflow: auto hidden; scroll-snap-type: x proximity }
   .tile { scroll-snap-align: start; scroll-margin-left: var(--gap) }
-  #bar { position: sticky; bottom: 0; height: 60px; gap: 0 2ch; align-content: center; font-size: 14px }
-  #say { position: absolute; bottom: 100%; left: 0; margin: 0; max-width: 100%; background: var(--on); padding: 0 var(--gap) }
+  #bar { gap: 0 1.5ch; font-size: 14px }
+  #say { order: -1; width: 100%; max-width: none; margin: 0 }
   #say.size { display: none }
 }
 </style>
@@ -81,13 +100,17 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px }
   <input id="split" type="range" min="0" max="100" value="50" step="0.5" aria-label="Where the white page ends and the dark one begins">
 </main>
 <section id="config" aria-label="Config"></section>
+<div id="dock">
 <section id="shelf" aria-label="Choices"></section>
 <footer id="bar">
   <a href="https://github.com/hartestarke/ascii-banner">ascii-banner</a>
   <button id="shuffle" type="button">shuffle</button>
   <button id="undo" type="button" disabled>undo</button>
+  <button id="reset" type="button">reset</button>
   <output id="say"></output>
   <button id="copy" type="button">copy config</button>
+  <button id="link" type="button">copy link</button>
   <button id="save" type="button">download svg</button>
 </footer>
+</div>
 <script type="module" src="app.mjs"></script>

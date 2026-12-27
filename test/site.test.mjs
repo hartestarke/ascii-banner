@@ -8,6 +8,7 @@ import { join, relative } from "node:path";
 import { after, before, test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { Worker } from "node:worker_threads";
+import { DEFAULTS } from "../src/config.mjs";
 import { BUNDLED_FONTS, packagePath } from "../src/fonts.mjs";
 import { buildBanner } from "../src/index.mjs";
 import { importsOf } from "../src/load.mjs";
@@ -127,9 +128,10 @@ test("the worker builds what Node builds", async () => {
 });
 
 test("the presets are those of the CLI, and the fonts with what they are set in", async () => {
-  const { id, ok, presets: { fonts, ...presets } } = await ask({ id: 7, ask: "presets" });
+  const { id, ok, presets: { fonts, defaults, ...presets } } = await ask({ id: 7, ask: "presets" });
   assert.deepEqual([id, ok], [7, true]);
   assert.deepEqual(presets, JSON.parse(run("bin/ascii-banner.mjs", "presets", "--json").stdout));
+  assert.deepEqual(defaults, DEFAULTS);
   assert.deepEqual(Object.keys(fonts), Object.keys(BUNDLED_FONTS));
   assert.deepEqual(fonts.standard, { kind: "figlet", rows: null, ink: null, shadow: null, layout: "header" });
   assert.deepEqual(fonts.marquee, { kind: "outline", rows: 6, ink: "blocks", shadow: "line", layout: null });

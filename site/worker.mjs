@@ -5,13 +5,12 @@
 // and { ready: true } once, when it takes them. They are answered in order, one at a
 // time. `config` is that of a banner.config.mjs as plain data; stats.gzipBytes can be null.
 // Here in site/ its imports lead nowhere: tools/site.mjs puts src/ and fonts/ next to it.
-import { PLAIN, isOutlineFont } from "./src/fonts.mjs";
+import { PLAIN } from "./src/fonts.mjs";
 import { assetPaths, buildBanner, resolveConfig } from "./src/index.mjs";
 import { GLYPH_LISTS, letterFiles } from "./src/letters.mjs";
 import { linesOf } from "./src/lines.mjs";
 import { forgetFailures, load, loadAsked } from "./src/platform.mjs";
-import { listPresets } from "./src/presets.mjs";
-import { registryOf } from "./src/registry.mjs";
+import { listAll } from "./src/presets.mjs";
 
 async function build(config) {
   const cfg = resolveConfig(config), { font, faces } = assetPaths(cfg);
@@ -29,20 +28,9 @@ async function build(config) {
   }
 }
 
-/** What a config that names a font and nothing more gets of it; null = not for this kind of font. */
-function fontLook(font) {
-  const { rows, ink, shadow, layout } = resolveConfig({ tagline: { font } }).tagline;
-  return { kind: font === PLAIN ? "plain" : isOutlineFont(font) ? "outline" : "figlet", rows, ink, shadow, layout };
-}
-
-function presets() {
-  const names = registryOf();
-  return { ...listPresets(names), fonts: Object.fromEntries(Object.keys(names.fonts).map((font) => [font, fontLook(font)])) };
-}
-
 async function answer({ id, ask, config }) {
   try {
-    if (ask === "presets") return { id, ok: true, presets: presets() };
+    if (ask === "presets") return { id, ok: true, presets: listAll() };
     if (ask !== undefined) throw new Error(`the worker knows no ask ${JSON.stringify(ask)}`);
     return { id, ok: true, ...await build(config) };
   } catch (e) {

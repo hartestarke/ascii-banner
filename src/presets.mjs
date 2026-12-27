@@ -1,6 +1,8 @@
 // What there is to choose from, as plain data: `ascii-banner presets` and the page on the web show it.
-import { PRESET_GAMMA } from "./config.mjs";
+import { DEFAULTS, PRESET_GAMMA, resolveConfig } from "./config.mjs";
 import { lookOf } from "./fields/looks.mjs";
+import { PLAIN, isOutlineFont } from "./fonts.mjs";
+import { registryOf } from "./registry.mjs";
 
 /**
  * What the options of a preset take, by key, as its validate() checks them:
@@ -38,4 +40,16 @@ export function listPresets(names) {
     glyphSets: names.glyphSets,
     palettes: names.palettes,
   };
+}
+
+/** What a config that names a bundled font and nothing more gets of it; null = not for this kind of font. */
+function fontLook(font) {
+  const { rows, ink, shadow, layout } = resolveConfig({ tagline: { font } }).tagline;
+  return { kind: font === PLAIN ? "plain" : isOutlineFont(font) ? "outline" : "figlet", rows, ink, shadow, layout };
+}
+
+/** All that comes with the tool, for a page that edits a config: the presets, the fonts and the defaults of every key. */
+export function listAll() {
+  const names = registryOf();
+  return { ...listPresets(names), defaults: DEFAULTS, fonts: Object.fromEntries(Object.keys(names.fonts).map((font) => [font, fontLook(font)])) };
 }
