@@ -73,6 +73,20 @@ test("a value given in short is answered with how to write it", () => {
   ]) assert.throws(() => resolveConfig(config), (e) => e instanceof ConfigError && message.test(e.message) || assert.fail(`${message}\n${e.message}`));
 });
 
+test("`presets --json` says what each option takes", () => {
+  const { fields, reveals, exits } = JSON.parse(spawnSync(process.execPath, [BIN, "presets", "--json"], { encoding: "utf8" }).stdout);
+  assert.deepEqual(fields.eye.takes, {
+    x: { min: 0, max: 1 }, y: { min: 0, max: 1 }, size: { above: 0 }, slit: { min: 0, max: 1 }, look: { min: 0, max: 1 },
+    blinks: { oneOf: [0, 1] }, skin: { min: 0, max: 1 }, seed: { integer: true },
+  });
+  assert.deepEqual(reveals.dissolve.takes, { matrix: { oneOf: [2, 4, 8] }, order: { oneOf: ["bayer", "random"] } });
+  for (const [name, { options, takes }] of Object.entries({ ...fields, ...reveals, ...exits })) {
+    for (const key of Object.keys(takes)) assert.ok(Object.hasOwn(options, key), `${name}.${key}`);
+    // A word is one of a few: its preset says which. A cursor is any glyph.
+    for (const [key, v] of Object.entries(options)) assert.ok(typeof v !== "string" || key === "cursor" || takes[key]?.oneOf.includes(v), `${name}.${key}`);
+  }
+});
+
 test("`presets` says how each field is drawn, a plugin's too", () => {
   const dir = mkdtempSync(join(tmpdir(), "ascii-banner-"));
   try {
