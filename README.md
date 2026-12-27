@@ -2,16 +2,16 @@
 
 # ascii-banner
 
-An animated ASCII banner for your GitHub README, baked into one self-contained SVG. A brightness field is pushed through a glyph ramp and precomputed into a CSS frame-flip loop, because README images allow no JavaScript. Taglines appear on top, set in a figlet font or any TrueType font drawn into text cells, one after another. Seventeen field presets (or your own function, or none), eight reveals (or none), thirty-one bundled fonts and nine glyph sets, all picked in one config file. Inside it, any number of [info cards](#info-cards) of you or your repositories, neofetch-style, with live numbers from GitHub, come out of the field. Zero dependencies, Node ≥ 20.
+An animated ASCII banner for your GitHub README, baked into one self-contained SVG. A brightness field is pushed through a glyph ramp and precomputed into a CSS frame-flip loop, because README images allow no JavaScript. Taglines appear on top, set in a figlet font or any TrueType font drawn into text cells, one after another, in a flat colour, a gradient or with fire, rain or any other field moving inside the letters. Seventeen field presets (or your own function, or none), eight reveals (or none), seven exits (or none), thirty-one bundled fonts and nine glyph sets, all picked in one config file. Inside it, any number of [info cards](#info-cards) of you or your repositories, neofetch-style, with live numbers from GitHub, come out of the field. Zero dependencies, Node ≥ 20.
 
 ## Examples
 
-Eight looks from [`docs/examples/`](docs/examples), one for each reveal, each in colours and a font of its own; open a line for its config, `npm run examples` rebuilds them. The scenes make room for the text themselves: `tagline.x: 0` or `1` puts it at either edge and the scene on the other side, `taglines: []` leaves the scene alone in the middle ([docs/fields.md](docs/fields.md#placement)).
+Nine looks from [`docs/examples/`](docs/examples), one for each reveal and one without, each in colours of its own and most with an exit of their own; open a line for its config, `npm run examples` rebuilds them. The scenes make room for the text themselves: `tagline.x: 0` or `1` puts it at either edge and the scene on the other side, `taglines: []` leaves the scene alone in the middle ([docs/fields.md](docs/fields.md#placement)).
 
 <img src="docs/examples/blackhole-infall.svg" width="880" alt="a black hole with its accretion disc in amber ASCII; condensed two-line taglines, amber above and rust below, stream out of the disc, settle, and are drawn back into the hole">
 
 <details>
-<summary><code>blackhole</code> field, <code>infall</code> reveal</summary>
+<summary><code>blackhole</code> field, <code>infall</code> reveal, <code>infall</code> exit</summary>
 
 ```js
 export default {
@@ -28,10 +28,10 @@ export default {
 
 </details>
 
-<img src="docs/examples/eye-typewriter.svg" width="880" alt="a reptile's eye in green ASCII that turns to the text beside it and blinks while a cursor types “I see you” in dripping letters">
+<img src="docs/examples/eye-typewriter.svg" width="880" alt="a reptile's eye in green ASCII that turns to the text beside it and blinks while a cursor types “I see you” in dripping letters and then deletes it again">
 
 <details>
-<summary><code>eye</code> field, <code>typewriter</code> reveal</summary>
+<summary><code>eye</code> field, <code>typewriter</code> reveal, <code>erase</code> exit</summary>
 
 ```js
 export default {
@@ -42,16 +42,16 @@ export default {
     preset: "eye", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8, stillAt: 3,
     colors: ["#3F6212", "#65A30D", "#A3A30D"],
   },
-  reveal: { preset: "typewriter", seconds: 1.6, hold: 6.4 },
+  reveal: { preset: "typewriter", seconds: 1.6, hold: 6.4, exit: { preset: "erase" } },
 };
 ```
 
 </details>
 
-<img src="docs/examples/tornado-glitch.svg" width="880" alt="a slate-blue tornado in ASCII at the left; at the right “Storm warning” in stencil letters jumps in slices like a bad signal, then holds still">
+<img src="docs/examples/tornado-glitch.svg" width="880" alt="a slate-blue tornado in ASCII at the left; at the right “Storm warning” in stencil letters jumps in slices like a bad signal, holds still, and is torn off by the wind into the tornado">
 
 <details>
-<summary><code>tornado</code> field, <code>glitch</code> reveal</summary>
+<summary><code>tornado</code> field, <code>glitch</code> reveal, <code>wind</code> exit</summary>
 
 ```js
 export default {
@@ -62,16 +62,16 @@ export default {
     preset: "tornado", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8, stillAt: 3,
     colors: ["#64748B", "#5B7FA6", "#5B8DB8"],
   },
-  reveal: { preset: "glitch", seconds: 1.6, hold: 6.4 },
+  reveal: { preset: "glitch", seconds: 1.6, hold: 6.4, exit: { preset: "wind" } },
 };
 ```
 
 </details>
 
-<img src="docs/examples/fire-dissolve.svg" width="880" alt="orange flames with crimson edges and sparks in ASCII out of a fluid simulation; slab letters shaded from yellow to dark red appear cell by cell">
+<img src="docs/examples/fire-dissolve.svg" width="880" alt="orange flames with crimson edges and sparks in ASCII out of a fluid simulation; slab letters shaded from yellow to dark red appear cell by cell and burn down from their tops">
 
 <details>
-<summary><code>fire</code> field, <code>dissolve</code> reveal</summary>
+<summary><code>fire</code> field, <code>dissolve</code> reveal, <code>burn</code> exit</summary>
 
 ```js
 export default {
@@ -82,16 +82,16 @@ export default {
     preset: "fire", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 12, loopSeconds: 8, stillAt: 3,
     colors: ["#B91C1C", "#E62D42", "#F97316"],
   },
-  reveal: { preset: "dissolve", seconds: 1.4, hold: 6.6, options: { matrix: 8, order: "random" } },
+  reveal: { preset: "dissolve", seconds: 1.4, hold: 6.6, options: { matrix: 8, order: "random" }, exit: { preset: "burn" } },
 };
 ```
 
 </details>
 
-<img src="docs/examples/jellyfish-decrypt.svg" width="880" alt="a jellyfish in ASCII, blue at the tentacles and pink at the bell, swims off by pulses; fat italic letters from violet to pink lock in out of noise">
+<img src="docs/examples/jellyfish-decrypt.svg" width="880" alt="a jellyfish in ASCII, blue at the tentacles and pink at the bell, swims off by pulses; fat italic letters from violet to pink lock in out of noise and dissolve in a wave">
 
 <details>
-<summary><code>jellyfish</code> field, <code>decrypt</code> reveal</summary>
+<summary><code>jellyfish</code> field, <code>decrypt</code> reveal, <code>dissolve</code> exit</summary>
 
 ```js
 export default {
@@ -102,16 +102,16 @@ export default {
     preset: "jellyfish", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 10, loopSeconds: 8, stillAt: 3,
     gradient: ["#2D8CE6", "#2D8CE6", "#8A5CF6", "#DB2777"],
   },
-  reveal: { preset: "decrypt", seconds: 1.8, hold: 6.2, pool: "classic" },
+  reveal: { preset: "decrypt", seconds: 1.8, hold: 6.2, pool: "classic", exit: { preset: "dissolve" } },
 };
 ```
 
 </details>
 
-<img src="docs/examples/stars-3d.svg" width="880" alt="stars drawn in dots under a gradient from teal to red; two-tone blocks-3d taglines fall in letter by letter">
+<img src="docs/examples/stars-3d.svg" width="880" alt="stars drawn in dots under a gradient from teal to red; two-tone blocks-3d taglines fall in letter by letter, then crack and crumble to a heap">
 
 <details>
-<summary><code>stars</code> field, <code>fall</code> reveal</summary>
+<summary><code>stars</code> field, <code>fall</code> reveal, <code>crumble</code> exit</summary>
 
 ```js
 export default {
@@ -121,7 +121,7 @@ export default {
     preset: "stars", loopSeconds: 12, ramp: "dots", bands: 1, options: { density: 0.08, drift: 2 },
     gradient: ["#14A38B", "#2D8CE6", "#8A5CF6", "#E62D42"],
   },
-  reveal: { preset: "fall", seconds: 1.8, hold: 3.6 },
+  reveal: { preset: "fall", seconds: 1.8, hold: 4.2, exit: { preset: "crumble" } },
 };
 ```
 
@@ -147,10 +147,10 @@ export default {
 
 </details>
 
-<img src="docs/examples/rain-scramble.svg" width="880" alt="violet and magenta rain; “Neon rain” in letters bent out of four neon tubes settles left to right out of classic ASCII noise">
+<img src="docs/examples/rain-scramble.svg" width="880" alt="violet and magenta rain; “Neon rain” in letters bent out of four neon tubes settles left to right out of classic ASCII noise and turns back into it">
 
 <details>
-<summary><code>rain</code> field, <code>scramble</code> reveal</summary>
+<summary><code>rain</code> field, <code>scramble</code> reveal, <code>encrypt</code> exit</summary>
 
 ```js
 export default {
@@ -158,7 +158,7 @@ export default {
   taglines: ["Neon rain", "After dark"],
   tagline: { font: "neon", gradient: ["#DB2777", "#8A5CF6"], maxHeight: 0.6 },
   field: { preset: "rain", loopSeconds: 12, options: { columns: 0.6 }, colors: ["#8A5CF6", "#A855F7", "#DB2777"] },
-  reveal: { preset: "scramble", seconds: 2, hold: 4, pool: "classic" },
+  reveal: { preset: "scramble", seconds: 2, hold: 5, pool: "classic", exit: { preset: "encrypt" } },
 };
 ```
 
@@ -335,6 +335,26 @@ The previews are animated SVGs: 440 × 120, a 6 s field loop at 6 fps, default o
 </tr>
 </table>
 
+**Exits** (`reveal.exit.preset`: how a line leaves, after any reveal; see [docs/reveals.md](docs/reveals.md#exits)):
+
+<table>
+<tr>
+<td align="center"><img src="docs/gallery/exit-burn.svg" width="440" alt="letters that burn down from their tops, flames and sparks over them"><br><code>burn</code></td>
+<td align="center"><img src="docs/gallery/exit-crumble.svg" width="440" alt="letters that crack, fall down in pieces and pile up"><br><code>crumble</code></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/gallery/exit-wind.svg" width="440" alt="letters blown away to the right as dust"><br><code>wind</code></td>
+<td align="center"><img src="docs/gallery/exit-encrypt.svg" width="440" alt="letters that turn into noise from the end of the line, then fade"><br><code>encrypt</code></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/gallery/exit-erase.svg" width="440" alt="a cursor that deletes the line letter by letter"><br><code>erase</code></td>
+<td align="center"><img src="docs/gallery/exit-dissolve.svg" width="440" alt="letters that go out cell by cell in a wave"><br><code>dissolve</code></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><img src="docs/gallery/exit-infall.svg" width="440" alt="letters drawn into a black hole"><br><code>infall</code></td>
+</tr>
+</table>
+
 **Fonts** (`tagline.font`, see [docs/fonts.md](docs/fonts.md)): twelve outline fonts with it, and any TrueType file of yours, drawn into text cells at the size you ask for (`tagline.font: "./Lobster.ttf"`, `tagline.rows`); nineteen figlet and block fonts besides are on the [gallery page](docs/gallery/README.md#fonts), and any `.flf` works too:
 
 <table>
@@ -477,9 +497,9 @@ export default {
 | `reveal.fps` | `20` | step rate of stepped reveals; scramble reads as noise below ~15 |
 | `reveal.pool` | `null` | glyphs of scramble's and decrypt's noise and glitch's flashes: a glyph set name (see `field.ramp`) or your own string, spaces ignored; `null` = the field's ramp (over `rain` that is all bars; `"classic"` mixes the noise up) |
 | `reveal.options` | the preset's | the preset's own knobs, merged over its defaults; unknown ones are an error, so replace them when you switch preset. `ascii-banner presets` lists them, [docs/reveals.md](docs/reveals.md) explains them |
-| `reveal.exit.preset` | `"none"` | how a settled line leaves, whichever reveal brought it: `"infall"`, drawn into the field's focus (the hole of `blackhole`), or `"none"`: it stays to the end and cuts to the next |
+| `reveal.exit.preset` | `"none"` | how a settled line leaves, whichever reveal brought it: `"encrypt"` (back into noise), `"erase"` (a cursor deletes it), `"dissolve"`, `"crumble"` (falls apart), `"burn"`, `"wind"` (blows away as dust), `"infall"` (drawn into the field's focus, the hole of `blackhole`), or `"none"`: it stays to the end and cuts to the next |
 | `reveal.exit.seconds` | `1.8` | seconds it takes, from the end of `hold` and at most that; 0 = no exit |
-| `reveal.exit.fps` | `10` | its frames per second, about 3 KB each |
+| `reveal.exit.fps` | `10` | its frames per second; the file grows with `seconds × fps` |
 | `reveal.exit.options` | the exit's | its own knobs, merged over its defaults ([docs/reveals.md](docs/reveals.md#exits)) |
 
 ### `field`

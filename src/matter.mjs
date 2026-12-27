@@ -32,7 +32,7 @@ export const matterCss = (fill, cls) => ALPHAS.map((a, b) => `.${cls}${b}{${fill
  * the whole tagline even where that is larger than its block. `cells` are its
  * inked ones { i, col, c, letter, x, y }, letter = a number of the character it
  * belongs to, (x, y) = the middle in px; at(x, y) = the index of the part there
- * in a buffer from light(), cellAt(x, y) = that of the cell, row by row, -1 off
+ * in a buffer from light(), middle(i) = the other way round, cellAt(x, y) = that of the cell, row by row, -1 off
  * the grid. `solid` = the line is drawn in blocks, so its grains may be too.
  */
 export function matterGrid(ctx, p) {
@@ -60,6 +60,10 @@ export function matterGrid(ctx, p) {
       const col = Math.floor((x - x0) / TPX) - first, row = Math.floor((y - rowY(0)) / TPY + 0.5) - top;
       return col < 0 || col >= COLS || row < 0 || row >= ROWS ? -1 : row * COLS + col;
     },
+    middle: (i) => [
+      x0 + (first + ((i % (COLS * SX)) + 0.5) / SX) * TPX,
+      rowY(0) + (top - 0.5 + (Math.floor(i / (COLS * SX)) + 0.5) / SY) * TPY,
+    ],
     at(x, y) {
       const sc = Math.floor(((x - x0) / TPX - first) * SX), sr = Math.floor(((y - rowY(0)) / TPY + 0.5 - top) * SY);
       return sc < 0 || sc >= COLS * SX || sr < 0 || sr >= ROWS * SY ? -1 : sr * COLS * SX + sc;

@@ -127,13 +127,20 @@ export default {
       burst: 0.85, // pace jitter of the front: 0 = even, 1 = from a stall to a double step
       noiseAlpha: 0.65, // alpha of not-yet-decoded glyphs
     },
-    // How the settled line leaves, over the last `seconds` of its hold. "infall"
-    // draws it into the hole of the blackhole field (options turns, stagger, pull,
-    // as for the reveal); "none" = it stays to the end and cuts to the next line.
+    // How the settled line leaves, over the last `seconds` of its hold, after any
+    // reveal. "none" = it stays to the end and cuts to the next line. The others,
+    // with their options:
+    //   encrypt:  spread (14), noiseAlpha (0.65); back into the noise of `pool`
+    //   erase:    cursor ("█"), pause (0.3); as if somebody held backspace
+    //   dissolve: matrix (4), order ("bayer"), stagger (0.65); a wave of cells
+    //   crumble:  gravity (1), chunk (2.6 rows), bounce (0.5); falls to pieces
+    //   burn:     from ("top" | "left" | "right"), flames (1), sparks (90)
+    //   wind:     direction ("auto" | "right" | "left"), speed (1), turbulence (1)
+    //   infall:   turns, stagger, pull, as for the reveal; into the black hole
     exit: {
       preset: "none",
       seconds: 1.8, // s, at most `hold`
-      fps: 10, // frames per second, each stored, about 3 KB
+      fps: 10, // the file grows with seconds × fps
       options: {},
     },
   },

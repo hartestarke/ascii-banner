@@ -4,6 +4,12 @@ Notable changes per version, newest first. Versions are git tags `vX.Y.Z` and fo
 
 ## [Unreleased]
 
+- **A field inside the letters**: `tagline.field: { preset: "fire" }`. Fire, rain, water or any other field preset moves inside them, in 2–8 `colors` or in shades of the letters' own, dithered into one another. It works with every reveal, exit, font and shadow; see `docs/fonts.md`.
+- **Six exits** besides `infall`, for `reveal.exit.preset` after any reveal: `encrypt` (the line turns back into noise), `erase` (a cursor deletes it, as if somebody held backspace), `dissolve` (cell by cell in a wave), `crumble` (the letters crack, fall and pile up), `burn` (they burn down from their tops, with the flames of the `fire` field) and `wind` (they blow away as dust).
+- Fixed: Safari drew next to nothing of a dense field under `field.gradient`, and no letter shadows under `tagline.gradient`. The jellyfish example is 13 % larger for it; a banner without gradients is as it was.
+- `fire`: new option `core`, how bright the gas is behind a flame's front, and `width` goes up to 2, for a fire whose ends are out of sight.
+- README: a ninth example, fire inside the letters, and an exit of its own for each of seven. The gallery shows the exits and four fields inside letters.
+
 ## [0.4.1] - 2026-12-27
 
 - **Any TrueType font as a tagline font**: `tagline.font: "./Lobster.ttf"`. Its letters are drawn into text cells at build time, each cell in the glyph whose ink lies most like the letter there; `tagline.rows` sets how many rows a capital takes, `tagline.ink` what it is drawn with (`"blocks"`, `"solid"`, `"ascii"`). Letters beyond ASCII work if the font has them, Cyrillic included. The font file does not go into the SVG.

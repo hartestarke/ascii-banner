@@ -13,10 +13,10 @@ text{font-family:B,monospace;text-rendering:optimizeSpeed;font-variant-ligatures
 .nrd1{animation-delay:3.2s}
 .x0{fill:rgb(217 119 6 / 0.40)}.x1{fill:rgb(217 119 6 / 0.70)}.x2{fill:rgb(217 119 6 / 1.00)}
 .xf{visibility:hidden;font-size:8.3px}.xf{animation:xf 6.4s step-end infinite}@keyframes xf{0%{visibility:visible}1.563%{visibility:hidden}100%{visibility:hidden}}
-.xs{animation:xs 6.4s step-end infinite}@keyframes xs{0%{transform:none}21.875%{transform:translateY(-240px)}100%{transform:translateY(-240px)}}mask .xs{animation-name:xk}@keyframes xk{0%{transform:none}27.500%{transform:translateY(-240px)}100%{transform:translateY(-240px)}}
+.xs{animation:xs 6.4s step-end infinite}@keyframes xs{0%{transform:none}21.875%{transform:translateY(-240px)}100%{transform:translateY(-240px)}}#cut .xs{animation-name:xk}@keyframes xk{0%{transform:none}27.500%{transform:translateY(-240px)}100%{transform:translateY(-240px)}}
 .xd1{animation-delay:3.2s}
 mask text{fill:#000;stroke:#000;stroke-width:6;stroke-linejoin:round}
-@media (prefers-reduced-motion:reduce){.f,.nr,.xs,mask .xs,.xf{animation:none}.f-still{visibility:visible}.nrd0{transform:none}}
+@media (prefers-reduced-motion:reduce){.f,.nr,.xs,#cut .xs,.xf{animation:none}.f-still{visibility:visible}.nrd0{transform:none}}
 </style>
 <defs><mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="440" height="120"><rect width="440" height="120" fill="#fff"/><g transform="translate(5)"><g class="xs xd0"><g class="nr nrd0"><text class="tg" y="35.1">██╗  ██╗███████╗██╗     ██╗      ██████╗</text><text class="tg" y="45.1">██║  ██║██╔════╝██║     ██║     ██╔═══██╗</text><text class="tg" y="55">███████║█████╗  ██║     ██║     ██║   ██║</text><text class="tg" y="65">██╔══██║██╔══╝  ██║     ██║     ██║   ██║</text><text class="tg" y="74.9">██║  ██║███████╗███████╗███████╗╚██████╔╝</text><text class="tg" y="84.9">╚═╝  ╚═╝╚══════╝╚══════╝╚══════╝ ╚═════╝</text></g></g></g><g transform="translate(5)"><g class="xs xd1"><g class="nr nrd1"><text class="tg" y="35.1">██╗    ██╗ ██████╗ ██████╗ ██╗     ██████╗</text><text class="tg" y="45.1">██║    ██║██╔═══██╗██╔══██╗██║     ██╔══██╗</text><text class="tg" y="55">██║ █╗ ██║██║   ██║██████╔╝██║     ██║  ██║</text><text class="tg" y="65">██║███╗██║██║   ██║██╔══██╗██║     ██║  ██║</text><text class="tg" y="74.9">╚███╔███╔╝╚██████╔╝██║  ██║███████╗██████╔╝</text><text class="tg" y="84.9"> ╚══╝╚══╝  ╚═════╝ ╚═╝  ╚═╝╚══════╝╚═════╝</text></g></g></g></mask></defs>
 <g mask="url(#cut)">

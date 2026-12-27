@@ -135,7 +135,7 @@ The line appears at once. Then, for `seconds`, a few rows per tick jump sideways
 
 ## infall
 
-The letters are matter in orbit around the point the field is drawn around: the hole of [`blackhole`](fields.md#blackhole), the pupil of `eye`, the funnel of `tornado`, the mouth of `jellyfish`, the foot of `fire`, the middle of `vortex`, `interference` and `solid`, or a spot beside the text for a field that has none. A line streams out of the disc over `seconds` and settles left to right, circling with the disc. The [`infall` exit](#exits) is the way back.
+The letters are matter in orbit around the point the field is drawn around: the hole of [`blackhole`](fields.md#blackhole), the pupil of `eye`, the funnel of `tornado`, the mouth of `jellyfish`, the foot of `fire`, the middle of `vortex`, `interference` and `solid`, or a spot beside the text for a field that has none. A line streams out of the disc over `seconds` and settles left to right, circling with the disc. The [`infall` exit](#infall-1) is the way back.
 
 | option | default | meaning |
 | --- | --- | --- |
@@ -153,22 +153,96 @@ On the template (three taglines) it adds 14 KB and one @keyframes to the bare fi
 
 ## Exits
 
-By default a settled line stays to the end of its slot and cuts to the next. `reveal.exit` takes it away over the last `seconds` of its `hold` instead, whichever reveal brought it:
+By default a settled line stays to the end of its slot and cuts to the next. `reveal.exit` takes it away over the last `seconds` of its `hold` instead, whichever reveal brought it; the [gallery](gallery/README.md#exits) shows each one.
 
 ```js
-reveal: { preset: "scramble", exit: { preset: "infall" } }, // decodes, holds, falls into the hole
+reveal: { preset: "decrypt", exit: { preset: "encrypt" } }, // locks in, holds, scrambles itself again
 ```
 
 | key | default | meaning |
 | --- | --- | --- |
-| `preset` | `"none"` | `"infall"` or `"none"` |
+| `preset` | `"none"` | `"infall"`, `"encrypt"`, `"erase"`, `"dissolve"`, `"crumble"`, `"burn"`, `"wind"` or `"none"` |
 | `seconds` | `1.8` | how long it takes, at most `hold`; 0 = no exit |
-| `fps` | `10` | its own frame rate, since every frame is stored (about 3 KB each) |
+| `fps` | `10` | its own frame rate, since its frames are stored |
 | `options` | the preset's | merged over its defaults |
 
-**infall** draws the line into the same point the reveal of that name takes it from. The side nearest the hole comes loose first; the letters break up into filaments and dust, swing round in front of the hole and are gone. Options: `turns`, `stagger` and `pull`, as [above](#infall). On the template it adds 123.3 KB to the default scramble (904,818 bytes).
+Every exit takes the letters' own colour, gradient or [field](fonts.md#taglinefield), and works with every font. What each adds to the template (three taglines, 781,507 bytes):
 
-An exit is a module in `src/exits/`, registered in `src/exits/index.mjs`, where its contract is written down. It draws only what the line turns into: the renderer takes the settled line and its knockout away around any reveal, so a reveal preset knows nothing of exits.
+| exit | file bytes | adds |
+| --- | ---: | ---: |
+| erase | 812,654 | 31.1 KB |
+| encrypt | 827,518 | 46.0 KB |
+| dissolve | 828,205 | 46.7 KB |
+| infall | 904,818 | 123.3 KB |
+| crumble | 905,596 | 124.1 KB |
+| wind | 908,463 | 127.0 KB |
+| burn | 930,359 | 148.9 KB |
+
+### encrypt
+
+The way back of [`decrypt`](#decrypt). Noise eats the line in a ragged sweep from its end; for a moment all of it is noise, bright and still, locked; then it wears out cell by cell while the field comes back through it. The glyphs are `reveal.pool`'s.
+
+| option | default | meaning |
+| --- | --- | --- |
+| `spread` | `14` | columns over which settled and loose cells mix; 0 = a straight front |
+| `noiseAlpha` | `0.65` | alpha of the cycling noise; the sweep's edge and the locked line are at full alpha |
+
+### erase
+
+The way back of [`typewriter`](#typewriter): somebody holds backspace. The cursor returns to the end, takes one letter, hesitates like a key about to repeat, then runs back to the start and blinks there once. A tagline of several lines goes from its last line up.
+
+| option | default | meaning |
+| --- | --- | --- |
+| `cursor` | `"█"` | as in `typewriter`; `""` = none |
+| `pause` | `0.3` | share of the time the first strokes hesitate for; 0 = an even pace |
+
+### dissolve
+
+The way back of [`dissolve`](#dissolve), in the same order reversed: a wave runs along the line, and on its way out each cell passes through `█ ▒ ░ ·`, a stroke through ever lighter strokes. A letter loses its shadow first.
+
+| option | default | meaning |
+| --- | --- | --- |
+| `matrix` | `4` | the dither tile, `2`, `4` or `8`; give both the same as the reveal has |
+| `order` | `"bayer"` | `"bayer"` or `"random"` |
+| `stagger` | `0.65` | share of the time the wave takes along the line; 0 = the whole line at once |
+
+### infall
+
+Draws the line into the same point the [reveal](#infall) of that name takes it from. The side nearest the hole comes loose first; the letters break up into filaments and dust, swing round in front of the hole and are gone. Options: `turns`, `stagger` and `pull`, as in the reveal.
+
+### crumble
+
+The letters fall apart. Cracks run through them and crumbs trickle out, then the pieces come down under one steady acceleration, burst on the floor, pile up and turn to dust. The floor is the bottom of the canvas, or of the taglines' block when there are cards. Letters drawn in characters (`standard`, `tagline.ink: "ascii"`) fall in pieces of those characters.
+
+| option | default | meaning |
+| --- | --- | --- |
+| `gravity` | `1` | how hard the pieces come down, > 0; the exit still ends on time |
+| `chunk` | `2.6` | size of a piece, in text rows |
+| `bounce` | `0.5` | share of its speed the liveliest grain leaves the floor with, in [0, 1] |
+
+### burn
+
+The letters go like candles: the line catches at one end, the fire runs along the tops and eats its way down behind a ragged front. The flames are the ones of the [`fire`](fields.md#fire) field, out of the same fluid simulation, with the letters for fuel; sparks ride the same air. Under a `tagline.gradient` in fire colours it looks like the real thing, in one flat colour it still reads. It adds half a second to the build.
+
+| option | default | meaning |
+| --- | --- | --- |
+| `from` | `"top"` | where the fire comes from: the `"top"` of each letter, or the `"left"` or `"right"` end of the line |
+| `flames` | `1` | how high they stand, > 0 |
+| `sparks` | `90` | thrown up by a tagline |
+
+### wind
+
+The letters blow away as dust. The side the wind meets first frays, and grains stream off in a turbulent flow, a few bright wisps between dust that thins out. It needs a quiet field behind it: over dense `waves` the dust is lost.
+
+| option | default | meaning |
+| --- | --- | --- |
+| `direction` | `"auto"` | `"right"`, `"left"`, or `"auto"`: to where there is room, left when `tagline.x` is above 0.5, else right |
+| `speed` | `1` | how hard it blows, > 0 |
+| `turbulence` | `1` | how much the dust swirls; 0 = straight streaks |
+
+### Writing an exit
+
+An exit is a module in `src/exits/`, registered in `src/exits/index.mjs`, where its contract is written down. It draws only what the line turns into: the renderer takes the settled line and its knockout away around any reveal, so a reveal preset knows nothing of exits. `src/exits/cells.mjs` has what exits share whose letters stay on their cells, `src/matter.mjs` what those share that turn letters into moving grains. Paint with `ctx.fill()`, `ctx.runs()` and class `tx` alone: under `tagline.field` the letters are a mask, and a colour of its own would be lost.
 
 ## Writing a preset
 

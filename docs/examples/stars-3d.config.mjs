@@ -5,5 +5,5 @@ export default {
     preset: "stars", loopSeconds: 12, ramp: "dots", bands: 1, options: { density: 0.08, drift: 2 },
     gradient: ["#14A38B", "#2D8CE6", "#8A5CF6", "#E62D42"],
   },
-  reveal: { preset: "fall", seconds: 1.8, hold: 3.6 },
+  reveal: { preset: "fall", seconds: 1.8, hold: 4.2, exit: { preset: "crumble" } },
 };

@@ -6,5 +6,5 @@ export default {
     preset: "jellyfish", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 10, loopSeconds: 8, stillAt: 3,
     gradient: ["#2D8CE6", "#2D8CE6", "#8A5CF6", "#DB2777"],
   },
-  reveal: { preset: "decrypt", seconds: 1.8, hold: 6.2, pool: "classic" },
+  reveal: { preset: "decrypt", seconds: 1.8, hold: 6.2, pool: "classic", exit: { preset: "dissolve" } },
 };

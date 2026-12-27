@@ -6,5 +6,5 @@ export default {
     preset: "tornado", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8, stillAt: 3,
     colors: ["#64748B", "#5B7FA6", "#5B8DB8"],
   },
-  reveal: { preset: "glitch", seconds: 1.6, hold: 6.4 },
+  reveal: { preset: "glitch", seconds: 1.6, hold: 6.4, exit: { preset: "wind" } },
 };
