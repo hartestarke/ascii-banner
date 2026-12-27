@@ -4,6 +4,8 @@ Notable changes per version, newest first. Versions are git tags `vX.Y.Z` and fo
 
 ## [Unreleased]
 
+- Fixed: in Safari the live preview drew letters with a gradient in one flat colour. The banner itself was right all along.
+
 ## [0.5.0] - 2026-12-27
 
 - **Live preview**: `ascii-banner dev` shows the banner in the browser and follows every save of the config, of a plugin, a font or the cards' snapshot. On GitHub's light and dark page side by side, at README, phone and double size, with full and reduced motion. The strip under it shows how much of a line is there from second to second: drag it to any moment, or play it slowly. A broken save shows its error over the last banner that built.

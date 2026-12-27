@@ -198,8 +198,8 @@ function load(film) {
     }
     svg.setAttribute("width", "100%");
     svg.setAttribute("height", "100%");
-    // Chromium rounds the advances of text to whole px in a page of its own, though not in an <img>.
-    svg.append(Object.assign(frame.contentDocument.createElementNS(svg.namespaceURI, "style"), { textContent: "text{text-rendering:geometricPrecision!important}" }));
+    // Chromium rounds the advances of text to whole px in a page of its own, though not in an <img>. In Safari the cure takes a gradient off the letters.
+    if (navigator.vendor.startsWith("Google")) svg.append(Object.assign(frame.contentDocument.createElementNS(svg.namespaceURI, "style"), { textContent: "text{text-rendering:geometricPrecision!important}" }));
     for (const rule of [...frame.contentDocument.styleSheets].flatMap((s) => [...s.cssRules]))
       if (rule.media?.mediaText.includes("prefers-reduced-motion")) rule.media.mediaText = still ? "all" : "not all";
     next.animations = frame.contentDocument.getAnimations();
