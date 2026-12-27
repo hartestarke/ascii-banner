@@ -166,6 +166,7 @@ async function devCmd(argv) {
   const port = flags.port === undefined ? undefined : Number(flags.port);
   if (port !== undefined && !(Number.isInteger(port) && port >= 0 && port <= MAX_PORT))
     throw new ConfigError(`--port must be a whole number from 0 to ${MAX_PORT}, got ${JSON.stringify(flags.port)}`);
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => process.exit(0)); // "exit" stops the build under way; the signal alone would not
   const { dev } = await import("../src/dev/server.mjs");
   await dev({ configPath: resolve(flags.config ?? CONFIG_NAME), dataPath: flags.data && resolve(flags.data), port, host: flags.host });
 }

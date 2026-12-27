@@ -109,7 +109,7 @@ export const DEFAULTS = {
     rowPitch: 16, // row pitch, px
     fps: 10, // flipbook rate; about half a column of motion per flip, the finest the grid can show; 0 = one still frame at stillAt
     loopSeconds: 20, // loop length — wave speeds are integer cycles per loop, so the seam is exact
-    stillAt: 7, // second of the loop shown under prefers-reduced-motion
+    stillAt: null, // second of the loop shown under prefers-reduced-motion; null = 7, or 0.7 of a loop that ends before
     alpha: { lo: 0.3, hi: 0.95 }, // field alpha across the ramp
     colors: null, // 1–3 #rrggbb, dim band → bright band, the last one filling the rest; null = [accent]
     gradient: null, // 2–8 #rrggbb stops spread left → right over the width, in place of colors
@@ -241,6 +241,7 @@ const NULLABLE = {
   "reveal.pool": "string",
   "field.bands": "number",
   "field.flip": "boolean",
+  "field.stillAt": "number",
   "field.options.x": "number",
   "field.options.y": "number",
   "field.gamma": "number",
@@ -287,21 +288,30 @@ const NULLABLE = {
 // Keys that hold a keyword or a number of px; resolveConfig checks which.
 const KEYWORD_OR_PX = new Set(["size.height", "tagline.width", "cards[].width"]);
 
+/** Arrays and plain objects anew, all else as it is. */
+function copy(v) {
+  if (Array.isArray(v)) return v.map(copy);
+  return isObj(v) && [Object.prototype, null].includes(Object.getPrototypeOf(v)) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, copy(x)])) : v;
+}
+
+const OWN_PRESET = "; one of your own takes its plugin in `plugins`";
+const STILL_AT = 7; // s, field.stillAt without one of its own
+
 /** `user` deep-merged over `def`. Arrays and NULLABLE values replace the default whole. */
 function merge(def, user, path) {
-  if (user === undefined) return typeof def === "function" ? def : structuredClone(def);
+  if (user === undefined) return copy(def);
   if (isObj(def)) {
     expectObject(user, path || "config");
     for (const key of Object.keys(user))
-      if (!Object.hasOwn(def, key)) throw new ConfigError(`unknown config key "${path ? `${path}.` : ""}${key}"`);
+      if (!Object.hasOwn(def, key)) throw new ConfigError(`unknown config key "${path ? `${path}.` : ""}${key}"; ${path || "a config"} takes ${Object.keys(def).join(", ")}`);
     const out = {};
     for (const key of Object.keys(def)) out[key] = merge(def[key], user[key], path ? `${path}.${key}` : key);
     return out;
   }
   const key = path.replace(/(\[\d+\])+/g, "[]"); // the NULLABLE / KEYWORD_OR_PX name of a card's or a line's key
   if (def === null) {
-    if (user !== null && kind(user) !== NULLABLE[key])
-      throw new ConfigError(`${path}: expected ${NULLABLE[key]} or null, got ${describe(user)}`);
+    const type = NULLABLE[key]; // none for an option a plugin works out by itself: what else it takes is for its validate() to say
+    if (user !== null && type && kind(user) !== type) throw new ConfigError(`${path}: expected ${type} or null, got ${describe(user)}`);
     return finite(user, path);
   }
   if (Array.isArray(def)) {
@@ -320,10 +330,13 @@ function merge(def, user, path) {
  * resolved field config.
  */
 function optionChecks(o, path, extra) {
-  const at = (key) => `${path}.${key}`;
+  const at = (key) => {
+    if (!Object.hasOwn(o, key)) throw new Error(`validate() checks "${key}", which is not in defaults`);
+    return `${path}.${key}`;
+  };
   return {
     ...extra,
-    check: (ok, key, msg) => check(ok, at(key), msg),
+    check: (ok, key, msg) => check(ok, `${path}.${key}`, msg),
     positive: (key) => positive(o[key], at(key)),
     nonNeg: (key) => nonNeg(o[key], at(key)),
     unit: (key) => unit(o[key], at(key)),
@@ -342,14 +355,12 @@ function leftover(presets, key) {
   return owners.length ? `; it belongs to ${owners.map((n) => `"${n}"`).join(", ")}: with a new preset, delete the old one's options` : "";
 }
 
-/** `user` merged over a preset's defaults, then its validate(o, v). `unknown(key, takes)` words a stray key's error. */
+/** A copy of `user` merged over a preset's defaults, then its validate(o, v). `unknown(key, takes)` words a stray key's error. */
 function presetOptions({ defaults, validate }, user, path, unknown, extra) {
   if (user !== undefined) expectObject(user, path);
   const takes = Object.keys(defaults).join(", ");
   for (const key of Object.keys(user ?? {})) if (!Object.hasOwn(defaults, key)) throw new ConfigError(unknown(key, takes));
-  // A null default stands for a value the preset works out by itself: what else it takes is for its validate() to say.
-  const open = Object.keys(user ?? {}).filter((key) => defaults[key] === null && !NULLABLE[`${path}.${key}`]);
-  const o = { ...merge(defaults, { ...user, ...Object.fromEntries(open.map((key) => [key, null])) }, path), ...Object.fromEntries(open.map((key) => [key, finite(user[key], `${path}.${key}`)])) };
+  const o = merge(defaults, copy(user), path);
   validate?.(o, optionChecks(o, path, extra));
   return o;
 }
@@ -477,7 +488,7 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
 
   const d = c.reveal;
   const at = reveal.path === "decode" ? "decode" : "reveal"; // errors name the key the user wrote
-  oneOf(d.preset, "reveal.preset", Object.keys(reg.reveals));
+  oneOf(d.preset, "reveal.preset", Object.keys(reg.reveals), OWN_PRESET);
   positive(d.seconds, `${at}.seconds`);
   nonNeg(d.hold, `${at}.hold`);
   positive(d.fps, `${at}.fps`);
@@ -486,7 +497,7 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   d.options = presetOptions(reg.reveals[d.preset], reveal.options, reveal.path, (key, takes) =>
     `unknown option "${reveal.path}.${key}" for reveal preset "${d.preset}" (it takes ${takes || "no options"})${leftover(reg.reveals, key)}`);
   const e = d.exit;
-  oneOf(e.preset, "reveal.exit.preset", Object.keys(reg.exits));
+  oneOf(e.preset, "reveal.exit.preset", Object.keys(reg.exits), OWN_PRESET);
   nonNeg(e.seconds, "reveal.exit.seconds");
   positive(e.fps, "reveal.exit.fps");
   e.options = presetOptions(reg.exits[e.preset], reveal.exitOptions, "reveal.exit.options", (key, takes) =>
@@ -504,12 +515,13 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   // fps 0 bakes one still frame, so there is no frame count to keep whole.
   check(f.fps === 0 || Number.isInteger(f.fps * f.loopSeconds), "field.fps",
     `fps × loopSeconds must be a whole frame count, got ${f.fps * f.loopSeconds}`);
+  f.stillAt ??= f.loopSeconds > STILL_AT ? STILL_AT : 0.7 * f.loopSeconds;
   check(f.stillAt >= 0 && f.stillAt < f.loopSeconds, "field.stillAt",
     `must be within [0, loopSeconds) = [0, ${f.loopSeconds}), got ${f.stillAt}`);
   unit(f.alpha.lo, "field.alpha.lo");
   unit(f.alpha.hi, "field.alpha.hi");
   const fieldNames = [...Object.keys(reg.fields), NO_FIELD];
-  check(fieldNames.includes(f.preset), "field.preset", `must be one of ${fieldNames.join(", ")}; got ${describe(f.preset)}`);
+  check(fieldNames.includes(f.preset), "field.preset", `must be one of ${fieldNames.join(", ")}; got ${describe(f.preset)}${OWN_PRESET}`);
   check(f.preset !== NO_FIELD || c.taglines.length > 0 || c.cards.length > 0, "field.preset",
     `"${NO_FIELD}" with taglines: [] and no cards leaves nothing to draw; give a tagline, a card or a field preset`);
   const preset = f.preset === NO_FIELD ? NO_FIELD_PRESET : reg.fields[f.preset];

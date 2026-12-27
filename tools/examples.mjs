@@ -1,5 +1,5 @@
 // Rebuilds every docs/examples/*.svg from the config next to it, and the plugins of
-// plugin-helix, which are what `ascii-banner new` writes: `npm run examples`; with
+// helix-plugin, which are what `ascii-banner new` writes: `npm run examples`; with
 // --check it writes nothing and fails if a file is not up to date.
 // The card examples draw their cards offline from the snapshot their `data` names,
 // cards.json. A fetch writes only its config's cards, so refresh it from the example

@@ -113,11 +113,11 @@ export function renderReveal(cfg, layout, figs, pool, lines, { focus = null, can
   const own = paint && cfg.tagline.field.preset === NO_FIELD ? paint.of.map(({ fill }) => ` fill="${fill}"`) : [];
   const left = (p) => layout.left(figs[p][0].length);
   const rowText = (p, i) => {
-    const row = figs[p][i].trimEnd();
+    const row = figs[p][i]?.trimEnd(); // none: a line is as high as its font, and may end under the last row
     return row ? `<text class="tg tx" y="${num(rowY(i))}">${twoTone(row, p, i)}</text>` : "";
   };
   const rowKnock = (p, i) => {
-    const row = text[p]?.[i] ? strip(figs[p][i]) : figs[p][i].trimEnd();
+    const row = text[p]?.[i] ? strip(figs[p][i]) : figs[p][i]?.trimEnd();
     return row ? `<text class="tg" y="${num(rowY(i))}">${esc(row)}</text>` : "";
   };
   const ctx = {

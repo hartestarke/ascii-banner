@@ -9,7 +9,7 @@
 // Bundled presets run as they are: nothing is checked per cell for them.
 import { isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ConfigError, PluginError, check, colourList, describe, hexColour, isObj, plainText } from "./checks.mjs";
+import { ConfigError, PluginError, check, colourList, describe, hexColour, isObj, kind as typeName, plainText } from "./checks.mjs";
 import * as cells from "./exits/cells.mjs";
 import { EXIT_PRESETS } from "./exits/index.mjs";
 import { FIELD_PRESETS, NO_FIELD } from "./fields/index.mjs";
@@ -17,6 +17,7 @@ import * as util from "./fields/util.mjs";
 import { BUNDLED_FONTS, INKS, LAYOUTS, ROWS, isOutlineFont } from "./fonts.mjs";
 import { GLYPH_SETS, SET_NAME, parseRamp } from "./glyphsets.mjs";
 import { jitter } from "./jitter.mjs";
+import { malformed } from "./markup.mjs";
 import { flipCss, flipbook } from "./matter.mjs";
 import { PALETTES } from "./palettes.mjs";
 import * as common from "./reveals/common.mjs";
@@ -57,12 +58,20 @@ function ramp(v, path) {
   plainText(v, path);
   check(parseRamp(v).length > 1, path, "needs at least one level of glyphs");
 }
+function glyphSet(v, path) {
+  ramp(v, path);
+  check(!SET_NAME.test(v.trim()), path, `one lowercase word is read as the name of a set, not as its glyphs; put spaces between the levels: ${JSON.stringify([...v.trim()].join(" "))}`);
+}
 
 function field(p, path) {
   shape(p, path, "field preset", ["defaults", "inside", "ramp", "bands", "gamma", "validate", "make", "place", "scene", "focus"]);
   options(p.defaults, `${path}.defaults`);
   optional(p.inside, `${path}.inside`, options);
-  for (const key of Object.keys(p.inside ?? {})) check(Object.hasOwn(p.defaults, key), `${path}.inside.${key}`, "is no option of the preset: it is not in defaults");
+  for (const [key, v] of Object.entries(p.inside ?? {})) {
+    check(Object.hasOwn(p.defaults, key), `${path}.inside.${key}`, "is no option of the preset: it is not in defaults");
+    const type = typeName(p.defaults[key]);
+    check(p.defaults[key] === null || (v !== null && typeName(v) === type), `${path}.inside.${key}`, `must be of the type its default has, ${type}, got ${shown(v)}`);
+  }
   ramp(p.ramp, `${path}.ramp`);
   check([1, 2, 3].includes(p.bands), `${path}.bands`, `must be 1, 2 or 3, got ${shown(p.bands)}`);
   optional(p.gamma, `${path}.gamma`, (v, at) => check(Number.isFinite(v) && v > 0, at, `must be a number > 0, got ${shown(v)}`));
@@ -111,27 +120,34 @@ function palette(p, path) {
 
 // --- What its code gives back -------------------------------------------------------------
 
-/** Runs a preset's code for `who` = { plugin, kind, preset }: what it throws and what `wrong(result)` says of its result become PluginErrors. */
+/** Runs a preset's code for `who` = { plugin, kind, preset, lib }: what it throws and what `wrong(result, ...args)` says of its result become PluginErrors. */
 const guard = (who, what, code, wrong = () => null) => {
-  const fail = (says, cause) => { throw new PluginError(`plugin "${who.plugin}", ${who.kind} "${who.preset}": ${what} ${says}`, { ...who, cause }); };
+  const { plugin, kind, preset } = who;
+  const fail = (says, cause) => { throw new PluginError(`plugin "${plugin}", ${kind} "${preset}": ${what} ${says}`, { plugin, kind, preset, cause }); };
   return (...args) => {
     let result;
     try {
       result = code(...args);
     } catch (e) {
       if (e instanceof ConfigError) throw e; // said through `v`, of the user's options
-      fail(`threw: ${e?.message ?? e}`, e);
+      const [, name] = (e instanceof ReferenceError && /^(\S+) is not defined/.exec(e.message)) || [];
+      fail(`threw: ${e?.message ?? e}${name && Object.hasOwn(who.lib, name) ? `; it is one of the helpers, lib.${name}` : ""}`, e);
     }
-    const why = wrong(result);
+    const why = wrong(result, ...args);
     if (why) fail(`returned ${why}`);
     return result;
   };
 };
 
-const notStrings = (r, keys) => {
-  if (!isObj(r)) return `${shown(r)}, not an object { ${list(keys)} }`;
-  const bad = keys.find((key) => typeof r[key] !== "string");
-  return bad && `${shown(r[bad])} for ${bad}, not a string`;
+const GLYPHS = "extraGlyphs"; // the one string of a preset that is no markup
+const notMarkup = (r, keys, all) => {
+  if (!isObj(r)) return `${shown(r)}, not an object { ${list(all)} }`;
+  for (const key of keys) {
+    if (typeof r[key] !== "string") return `${shown(r[key])} for ${key}, not a string`;
+    const why = key !== GLYPHS && malformed(r[key]);
+    if (why) return `${key} that is not well-formed: ${why}`;
+  }
+  return null;
 };
 const notSelectors = (v, key) => (Array.isArray(v) && v.every((s) => typeof s === "string") ? null : `${shown(v)} for ${key}, not a list of selectors`);
 const notNumbers = (r, keys) => {
@@ -140,8 +156,8 @@ const notNumbers = (r, keys) => {
   return bad && `${shown(r[bad])} for ${bad}, not a number`;
 };
 
-const REVEAL_STRINGS = ["defs", "css", "overlay", "knockout", "extraGlyphs"];
-const EXIT_STRINGS = ["css", "extraGlyphs"];
+const REVEAL_STRINGS = ["defs", "css", "overlay", "knockout", GLYPHS];
+const EXIT_STRINGS = ["css", GLYPHS];
 const STILL_FOCUS = { squash: 1, cos: 1, sin: 0, spin: 1 };
 
 const RUN = {
@@ -164,20 +180,25 @@ const RUN = {
     };
   },
   reveals(p, who, lib) {
-    const render = guard(who, "render()", p.render, (r) => notStrings(r, REVEAL_STRINGS) ??
+    const render = guard(who, "render()", p.render, (r, { figs }) => notMarkup(r, REVEAL_STRINGS, [...REVEAL_STRINGS, "reducedMotionCss"]) ??
       (isObj(r.reducedMotionCss) ? notSelectors(r.reducedMotionCss.stop, "reducedMotionCss.stop") ??
         (typeof r.reducedMotionCss.settle === "string" ? null : `${shown(r.reducedMotionCss.settle)} for reducedMotionCss.settle, not a string`)
-        : `${shown(r.reducedMotionCss)} for reducedMotionCss, not an object { stop, settle }`));
+        : `${shown(r.reducedMotionCss)} for reducedMotionCss, not an object { stop, settle }`) ??
+      (r.overlay.trim() || !figs.length ? null : "no overlay: the letters are the reveal's to draw, ctx.textRows(p) for each tagline p"));
     return { ...p, render: (ctx) => render({ ...ctx, lib }) };
   },
   exits(p, who, lib) {
-    const render = guard(who, "render()", p.render, (r) => notStrings(r, EXIT_STRINGS) ?? notSelectors(r.stop, "stop") ?? notNumbers(r, ["knockOut"]) ??
+    const render = guard(who, "render()", p.render, (r) => notMarkup(r, EXIT_STRINGS, ["frames", "stop", "knockOut", ...EXIT_STRINGS]) ?? notSelectors(r.stop, "stop") ?? notNumbers(r, ["knockOut"]) ??
       (typeof r.frames === "function" ? null : `${shown(r.frames)} for frames, not a function (p) => markup`));
     return {
       ...p,
       render(ctx) {
         const out = render({ ...ctx, lib });
-        return { ...out, frames: guard(who, "frames()", out.frames, (r) => (typeof r === "string" ? null : `${shown(r)}, not a string`)) };
+        return { ...out, frames: guard(who, "frames()", out.frames, (r) => {
+          if (typeof r !== "string") return `${shown(r)}, not a string`;
+          const why = malformed(r);
+          return why && `markup that is not well-formed: ${why}`;
+        }) };
       },
     };
   },
@@ -188,7 +209,7 @@ const KINDS = {
   fields: { label: "field preset", name: NAME, look: field, taken: [NO_FIELD] },
   reveals: { label: "reveal preset", name: NAME, look: animated("reveal preset") },
   exits: { label: "exit preset", name: NAME, look: animated("exit preset") },
-  glyphSets: { label: "glyph set", name: SET_NAME, look: ramp },
+  glyphSets: { label: "glyph set", name: SET_NAME, look: glyphSet },
   fonts: { label: "font", name: NAME, look: font },
   palettes: { label: "palette", name: NAME, look: palette },
 };
@@ -200,8 +221,9 @@ const bundled = { ...BUNDLED, plugin: Object.fromEntries(Object.keys(KINDS).map(
 function build(plugins) {
   const reg = Object.fromEntries(Object.keys(KINDS).map((k) => [k, { ...BUNDLED[k] }]));
   reg.plugin = Object.fromEntries(Object.keys(KINDS).map((k) => [k, {}]));
-  plugins.forEach((p, i) => {
+  [...plugins].forEach((p, i) => { // a copy: a stray comma leaves a hole, which forEach alone would pass over
     const path = `plugins[${i}]`;
+    check(p?.[Symbol.toStringTag] !== "Module", path, "is a whole module; import what it exports: `import mine from`, not `import * as mine from`");
     shape(p, path, "plugin", KEYS);
     check(typeof p.name === "string" && NAME.test(p.name), `${path}.name`, `must match ${NAME}, got ${shown(p.name)}`);
     check(plugins.findIndex((q) => q?.name === p.name) === i, `${path}.name`, `"${p.name}" is the name of an earlier plugin; is it in the list twice?`);
@@ -222,10 +244,10 @@ function build(plugins) {
   });
   // All glyph sets are in by now, so a preset's ramp can name one of a later plugin's.
   for (const [kind, run] of Object.entries(RUN)) for (const [name, plugin] of Object.entries(reg.plugin[kind])) {
-    const entry = reg[kind][name], who = { plugin, kind: KINDS[kind].label, preset: name };
+    const entry = reg[kind][name], who = { plugin, kind: KINDS[kind].label, preset: name, lib: pluginLibs()[kind] };
     if (entry.ramp !== undefined) check(!SET_NAME.test(entry.ramp.trim()) || Object.hasOwn(reg.glyphSets, entry.ramp.trim()),
       `plugins[${plugins.findIndex((p) => p.name === plugin)}].${kind}.${name}.ramp`, `unknown glyph set ${JSON.stringify(entry.ramp)}; use one of ${list(Object.keys(reg.glyphSets))} or a string of glyphs`);
-    reg[kind][name] = run({ ...entry, ...(entry.validate && { validate: guard(who, "validate()", entry.validate) }) }, who, pluginLibs()[kind], reg.glyphSets);
+    reg[kind][name] = run({ ...entry, ...(entry.validate && { validate: guard(who, "validate()", entry.validate) }) }, who, who.lib, reg.glyphSets);
   }
   return reg;
 }

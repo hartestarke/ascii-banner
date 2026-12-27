@@ -164,7 +164,8 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
   if (field.seam > SEAM_TOLERANCE)
     warnings.push(
       `${cfg.field.sample ? "field.sample" : `field preset "${cfg.field.preset}"`} is not periodic over the loop: ` +
-      `brightness jumps by up to ${field.seam.toFixed(3)} where the loop wraps (t = ${cfg.field.loopSeconds}s vs 0)`,
+      `brightness jumps by up to ${field.seam.toFixed(3)} where the loop wraps (t = ${cfg.field.loopSeconds}s vs 0); ` +
+      `whatever moves has to be back where it began by then, after whole turns`,
     );
   const { exit } = cfg.reveal, { exitSeconds, exitTicks } = exitTime(cfg.reveal);
   if (exit.preset !== NO_EXIT && figs.length && exit.seconds > 0 && !exitTicks)
@@ -191,7 +192,7 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
     "field.cells": cellsMode ? field.ramp.flat() : [],
     "reveal.pool": [],
     "the tagline font": figs.flat().flatMap((r) => [...r]).filter((c) => c !== " "),
-    "the options of reveal or reveal.exit": extra.filter((c) => !inPool.has(c)),
+    "the options or extraGlyphs of reveal or reveal.exit": extra.filter((c) => !inPool.has(c)),
   };
   drawnBy[cfg.reveal.pool === cfg.field.ramp ? "field.ramp" : "reveal.pool"].push(...extra.filter((c) => inPool.has(c)));
   const drawn = new Set(Object.values(drawnBy).flat());

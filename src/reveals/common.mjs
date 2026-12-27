@@ -2,7 +2,7 @@
 
 /** What a preset returns when there is no tagline to reveal. */
 export const EMPTY = Object.freeze({
-  defs: "", css: "", overlay: "", knockout: "", reducedMotionCss: { stop: [], settle: "" }, extraGlyphs: "",
+  defs: "", css: "", overlay: "", knockout: "", reducedMotionCss: Object.freeze({ stop: Object.freeze([]), settle: "" }), extraGlyphs: "",
 });
 
 /**

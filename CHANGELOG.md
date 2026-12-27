@@ -5,13 +5,15 @@ Notable changes per version, newest first. Versions are git tags `vX.Y.Z` and fo
 ## [Unreleased]
 
 - **Live preview**: `ascii-banner dev` shows the banner in the browser and follows every save of the config, of a plugin, a font or the cards' snapshot. On GitHub's light and dark page side by side, at README, phone and double size, with full and reduced motion. The strip under it shows how much of a line is there from second to second: drag it to any moment, or play it slowly. A broken save shows its error over the last banner that built.
-- **Plugins**: fields, reveals, exits, glyph sets, fonts and palettes of your own, `plugins: [mine]`, used by name like the bundled ones. One file without imports: the helpers the bundled presets are written with come along. An error in it names the plugin, the preset and the line. The guide is `docs/plugins.md`.
+- **Plugins**: fields, reveals, exits, glyph sets, fonts and palettes of your own, `plugins: [mine]`, used by name like the bundled ones. One file without imports: the helpers the bundled presets are written with come along. An error in it names the plugin, the preset and the line, markup that a browser could not read among them. The guide is `docs/plugins.md`.
 - **`ascii-banner new field|reveal|exit <name>`** writes a plugin that builds as it is, to start from.
 - An error in the config's code names the file and the line, and shows the line where it is a slip in the syntax.
+- `field.stillAt` follows a short loop by itself: `loopSeconds: 6` alone was an error about a key nobody wrote.
+- An unknown key is answered with the keys there are.
 - `ascii-banner build --json` prints the file, its stats and the warnings for scripts. `fonts` and `presets` take `--config` and list what its plugins add.
 - The field `fire` builds twice as fast, the exit `burn` nearly so, to the same bytes.
 - The package exports `PluginError`, a `ConfigError` with `plugin`, `kind`, `preset` and `cause`.
-- `CONTRIBUTING.md` and `AGENTS.md`. The tests run on GitHub for every push and pull request, on Node 20 to 26, Linux, macOS and Windows.
+- `CONTRIBUTING.md` and `AGENTS.md`. The tests run on GitHub for every pull request and every push to `main` and `dev`, on Node 20 to 26, Linux, macOS and Windows.
 
 ## [0.4.3] - 2026-12-27
 

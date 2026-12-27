@@ -22,7 +22,7 @@ field: {
   rowPitch: 16,       // px between rows
   fps: 10,            // flipbook rate; 0 = one still frame, at stillAt
   loopSeconds: 20,    // loop length; frames = fps × loopSeconds
-  stillAt: 7,         // second shown under prefers-reduced-motion
+  stillAt: null,      // second shown under prefers-reduced-motion; null = 7, or 0.7 of a shorter loop
   alpha: { lo: 0.3, hi: 0.95 },
   colors: null,       // 1–3 #rrggbb, dimmest band first; null = [accent]
   gradient: null,     // 2–8 #rrggbb stops, left → right; not with colors

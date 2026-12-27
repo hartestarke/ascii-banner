@@ -172,7 +172,7 @@ export default {
     // shows. 0 = a still field: one frame, the one at stillAt.
     fps: 10,
     loopSeconds: 20, // s, loop length; the file holds fps × loopSeconds frames
-    stillAt: 7, // s into the loop, the frame prefers-reduced-motion visitors see (and fps 0 shows)
+    stillAt: 7, // s into the loop, the frame prefers-reduced-motion visitors see (and fps 0 shows); null = 7, or 0.7 of a shorter loop
     alpha: { lo: 0.3, hi: 0.95 }, // field alpha of the dimmest and the brightest band
     colors: null, // 1–3 #rrggbb, dimmest band first, the last filling the rest; null = [accent]
     gradient: null, // 2–8 #rrggbb stops, left → right across the width, at the band alphas; not with colors

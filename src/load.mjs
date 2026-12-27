@@ -1,9 +1,9 @@
 // Reading a config file, for the CLI and the live preview.
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { ConfigError } from "./checks.mjs";
+import { ConfigError, isOwn } from "./checks.mjs";
 
 /** The default export of the config at the absolute `path`, and the directory its own paths are relative to. */
 export async function loadConfig(path) {
@@ -18,20 +18,48 @@ export async function loadConfig(path) {
   return { config: mod.default, baseDir: dirname(path) };
 }
 
-const LOCATE_MS = 5000;
+const CODE = /\.[cm]?[jt]s$/;
+const RELATIVE = /\b(?:from|import|require)\s*\(?\s*(["'])(\.{1,2}\/[^"'\n]+)\1/g;
+
+/**
+ * The file at `path`, those it imports by a relative path that is written out, and so on:
+ * absolute paths, missing files among them. Read from the text, nothing runs; what it finds
+ * in a comment or a string as well does no harm to those who watch or check the files.
+ */
+export function importsOf(path) {
+  const found = new Set([path]);
+  for (const file of found) { // which grows meanwhile
+    if (!CODE.test(file)) continue;
+    try {
+      for (const [, , to] of readFileSync(file, "utf8").matchAll(RELATIVE)) found.add(fileURLToPath(new URL(to, pathToFileURL(file))));
+    } catch { /* not there, not to be read, or no path of a file */ }
+  }
+  return found;
+}
+
+const LOCATE_MS = 5000; // for all the files together
 
 /** "\n  file:line" of what went wrong while the config at `path` was imported, and the code there where Node shows it; "" if nothing says. */
 function placeOf(e, path) {
-  const from = (url) => relative(dirname(path), fileURLToPath(url)) || url;
-  const shown = (text) => {
-    const [, url, line, code] = /^(file:\S+):(\d+)\n([^]*?)\n\n?\w*Error/m.exec(text) ?? [];
-    return url && `\n  ${from(url)}:${line}\n${code.replace(/^/gm, "    ")}`;
-  };
+  const from = (file) => relative(dirname(path), file) || file;
   const stack = String(e?.stack ?? "");
-  const thrown = /(file:\S+?):(\d+):\d+\)?$/m.exec(stack);
-  if (shown(stack)) return shown(stack);
-  if (thrown) return `\n  ${from(thrown[1])}:${thrown[2]}`;
-  // Where a file stops being JavaScript Node tells only as it dies of it, before any of the code has run.
-  if (e instanceof SyntaxError) return shown(spawnSync(process.execPath, [path], { encoding: "utf8", timeout: LOCATE_MS }).stderr ?? "") ?? "";
+  const [, url, line, code] = /^(file:\S+):(\d+)\n([^]*?)\n\n?\w*Error/m.exec(stack) ?? [];
+  if (url) return `\n  ${from(fileURLToPath(url))}:${line}\n${code.replace(/^/gm, "    ")}`;
+  const [, thrown, at] = stack.split("\n").filter((l) => !isOwn(l)).map((l) => /(file:\S+?):(\d+):\d+\)?$/.exec(l)).find(Boolean) ?? [];
+  if (thrown) return `\n  ${from(fileURLToPath(thrown))}:${at}`;
+  return e instanceof SyntaxError ? slipOf(path, from) : "";
+}
+
+/** The same for a file that is no JavaScript, of which the error says only what: `node --check` reads one without running it. */
+function slipOf(path, from) {
+  const until = Date.now() + LOCATE_MS;
+  for (const file of importsOf(path)) {
+    const timeout = until - Date.now();
+    if (timeout <= 0) break;
+    if (!CODE.test(file)) continue;
+    const { stderr } = spawnSync(process.execPath, ["--check", file], { encoding: "utf8", timeout });
+    const [, line, code] = /:(\d+)\n([^]*?)\n\n?\w*Error/.exec(stderr ?? "") ?? [];
+    if (line) return `\n  ${from(file)}:${line}\n${code.replace(/^/gm, "    ")}`;
+  }
   return "";
 }

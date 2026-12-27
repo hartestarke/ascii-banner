@@ -232,7 +232,7 @@ jobs:
 
 ## See it while you edit
 
-`ascii-banner dev` shows the banner of your config on a page of its own, `http://127.0.0.1:4880/`. Edit the file in your editor: every save shows at once, on GitHub's light and dark page side by side. The strip shows how much of a line is there from second to second; drag it to look at one moment, or play it slowly. A slip shows as an error with its line, over the last banner that worked.
+`ascii-banner dev` shows the banner of your config on a page of its own, `http://127.0.0.1:4880/`. Edit the file in your editor: every save shows at once, on GitHub's light and dark page side by side. The strip shows how much of a line is there from second to second; drag it to look at one moment, or play it slowly. A slip shows as an error over the last banner that worked, with the line if it is one in the code.
 
 <img src="docs/dev.webp" width="880" alt="the live preview: a slate-blue tornado banner on a white and on a dark page, and under them a film strip of ░▒▓█ that shows two lines coming, staying and blowing away, with buttons to pause, slow down and change the page, the size and the motion">
 
@@ -588,7 +588,7 @@ export default {
 | `field.rowPitch` | `16` | px between field rows |
 | `field.fps` | `10` | flipbook rate; about half a column of motion per flip, the finest the grid shows. `0` = a still field: one frame, the one at `stillAt` |
 | `field.loopSeconds` | `20` | loop length; `fps × loopSeconds` frames, and file size scales with it |
-| `field.stillAt` | `7` | second of the loop shown under `prefers-reduced-motion` and by `fps: 0`; must be below `loopSeconds` |
+| `field.stillAt` | `null` | second of the loop shown under `prefers-reduced-motion` and by `fps: 0`; must be below `loopSeconds`. `null` = 7, or 0.7 of a loop that ends before |
 | `field.alpha.lo`, `field.alpha.hi` | `0.3`, `0.95` | field alpha from the dimmest to the brightest band |
 | `field.colors` | `null` | 1–3 `#rrggbb`, dimmest band first, the last filling the bands past it; `null` = `[accent]` ([docs/fields.md](docs/fields.md#colours)) |
 | `field.gradient` | `null` | 2–8 `#rrggbb` stops spread left → right across the width, every band at its own alpha; not with `colors` |

@@ -126,7 +126,7 @@ export default {
 };
 ```
 
-With `place`, `x` and `y` are `null` in `defaults` and are filled in before `make` runs. It gets the middle of the text as `{ x, y }` in fractions of the banner, or `null` if there is none. Draw for text at the left: when it is at the right, the field is mirrored.
+With `place`, `x` and `y` are `null` in `defaults` and are filled in before `make` runs. It gets the middle of the text as `{ x, y }` in fractions of the banner, or `null` if there is none, and returns `{ x, y }`, both of them, in the same measure. Draw for text at the left: when it is at the right, the field is mirrored.
 
 `focus` returns `{ x, y, radius }` in px of the banner. A disc that lies at a slant around the point has `squash` (how flat, 1 = round), `cos` and `sin` of its angle, and `spin`, 1 or -1.
 
@@ -168,17 +168,17 @@ Tagline `p` has the slot from `p * SLOT_T` to `(p + 1) * SLOT_T`: hidden, then c
 | --- | --- |
 | `o`, `cfg` | the options; the whole config, defaults filled in |
 | `figs[p]` | the rows of text that are tagline `p` |
-| `lines[p]` | its lines: the row each starts `from`, its `height`, and `spans`, the columns `[a, b)` of each character |
+| `lines[p]` | its lines: the row each starts `from`, its `height`, and `spans`, the columns `[a, b)` of each character. The height is that of the font, so the last line may end under the last row of `figs[p]`; a row that is not there is `""` as markup |
 | `layout` | `TROWS` rows of `TPY` px, columns of `TPX` px, `rowY(i)` = the middle of row `i`; `SLOT_T`, `TDUR` = all slots together, s; `NT` ticks of the reveal, `tickT(k)` = when tick `k` is |
 | `H`, `W`, `CUT` | the header in px, and how wide the hole is cut around the letters, 0 = no hole |
 | `rowText(p, i)`, `textRows(p)` | a settled row as markup, all of them |
-| `rowKnock(p, i)`, `knockRows(p)` | the same for the hole |
+| `rowKnock(p, i)`, `knockRows(p)` | the same for the hole; [in `knockout` alone](#the-hole) |
 | `wrap(p, body)` | `body` moved to where tagline `p` is |
 | `runs(text, p, i)` | text of row `i` in the tones of its letters and shadow |
 | `fill(alpha)` | the CSS that paints as the letters are painted |
 | `pool` | the glyphs of `reveal.pool`, for noise |
 | `pct(s)` | seconds as a percentage of `TDUR`, for keyframes |
-| `delays(cls)` | rules that delay `.cls0`, `.cls1` … to their slots; they go after the `animation` rules |
+| `delays(cls)` | rules that delay `.cls1`, `.cls2` … to their slots, `.cls0` needs none; they go after the `animation` rules |
 | `jitter(i)`, `num(v)`, `num2(v)`, `esc(text)` | chance from 0 to 1; numbers with one and two decimals; text for XML |
 
 Rules that keep it whole:
@@ -197,10 +197,19 @@ Rules that keep it whole:
 | `slideKeyframes(ctx, name, at, tail)` | keyframes of `at(k)`, a declaration for each tick, then `tail` from the end of the slot |
 | `offCanvas(H)` | the declaration that hides |
 | `swapCss(ctx, prefix)` | swaps a masked layer, `<prefix>l`, for a plain one, `<prefix>s`, once the line has settled |
-| `margins(layout, CUT)`, `rowsBox(layout, MY)` | the room to leave around the letters for a clip or a mask, and the box of the rows with it |
+| `margins(layout, CUT)`, `rowsBox(layout, MY)` | `{ MX, MY }`, the room to leave beside and above the letters for a clip or a mask, and `{ top, bottom, height }` of the rows with it, px inside `wrap` |
 | `shuffle(n, rand)`, `noiseRow(row, pool, rand)` | an order of 0 to n - 1; a row with noise in place of its letters |
 | `checkCursor(o, v)` | the check of an option `cursor`: one character or `""` |
 | `KNOCKED` | the selector of the hole while an exit runs |
+
+### The hole
+
+The hole is a mask over the field, and text in a mask is black with a stroke `CUT` wide: a rule of the banner paints it so. That rule has two sides:
+
+- What `rowKnock` and `knockRows` return cuts where it stands itself in `knockout`. Put it in `defs`, and a `<use>` of it cuts nothing.
+- In a mask of your own, draw shapes: text in it would be black as well.
+
+To move single letters, repeat the rows for each, in a window of its own: a `<g>` that moves, in it one with a `clip-path` over the columns `spans` gives, `CUT` wider all round for the hole.
 
 ## Exits
 
@@ -220,7 +229,7 @@ An exit takes the settled line away over the last `reveal.exit.seconds` of its s
 | --- | --- |
 | `inked(ctx, p)` | the cells of tagline `p`: `{ i, c, glyph }`, row, column and glyph |
 | `cellFrames(ctx, pieces, cls)` | `{ frames, css }` from what each cell shows when: `pieces[p]` is a list of `{ i, c, glyph, from, to, look }`, in ticks; `look` is a class of yours, and without it the piece looks like the letters |
-| `closeHole(ctx, cls, at)` | lets the field back in piece by piece instead of at once: `{ defs(p), css, stop }` from `at(p, k)` |
+| `closeHole(ctx, cls, at)` | lets the field back in piece by piece instead of at once. `at(p, k)` says what is left of the hole at tick `k`: `{ alpha }` of all of it, or `{ open: [[x0, y0, x1, y1], …] }`, the boxes it is still open in, px inside `wrap`, `open: null` = everywhere. It returns `{ defs(p), css, stop }`: put `defs(p)` before the markup of `frames(p)`, and the others to your own |
 | `flipbook(ctx, frames, p, start, tick, cls)`, `flipCss(ctx, tick, cls)` | markup of your own as frames, and the CSS they need |
 
 A whole one:
@@ -336,6 +345,7 @@ A field also has `v.field`, the `field` block of the config.
 
 - A plugin of the wrong shape is an error with the path: `plugins[0].fields.helix.make: must be a function, got undefined`.
 - When its code throws, or returns something else than it should, the error names the plugin and the preset, and under it is the stack down to your own line. `dev` shows it over the last banner that built.
+- Markup has to be well-formed XML, CSS too: write `&amp;` for `&`, `&lt;` for `<`, close every tag. A browser shows nothing at all of an SVG with one slip in it, so the build stops at it and says where.
 - `field preset "helix" is not periodic over the loop` is a warning: something in it does not make whole turns.
 - A banner over 1 MiB gets a warning, over 3 MiB it fails. What costs is cells that are drawn times frames: a darker field, fewer `bands`, a shorter loop.
 

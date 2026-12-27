@@ -12,6 +12,7 @@ import { PALETTES } from "../src/palettes.mjs";
 import { registryOf } from "../src/registry.mjs";
 import { REVEAL_PRESETS } from "../src/reveals/index.mjs";
 import { EXIT_PRESETS } from "../src/exits/index.mjs";
+import * as helixModule from "../docs/examples/plugins/helix.mjs";
 
 const SHORT = { fps: 2, loopSeconds: 2, stillAt: 1 };
 const QUICK = { seconds: 0.5, hold: 1 };
@@ -149,6 +150,10 @@ test("a plugin of the wrong shape is a config error at its path", () => {
     [[{ name: "a", reveals: { b: { ...reveal, renders: 1 } } }], /\.renders: unknown key; a reveal preset takes defaults, validate, render/],
     [[{ name: "a", exits: { b: { render() {} } } }], /^plugins\[0\]\.exits\.b\.defaults: must be an object of options/],
     [[{ name: "a", glyphSets: { bs: " " } }], /needs at least one level/],
+    [[{ name: "a", glyphSets: { letters: "abc" } }], /^plugins\[0\]\.glyphSets\.letters: one lowercase word is read as the name of a set.*"a b c"/],
+    [[{ name: "a", fields: { b: { ...field, inside: { bars: "9" } } } }], /\.inside\.bars: must be of the type its default has, number, got "9"/],
+    [[, kit], /^plugins\[0\]: must be a plugin/],
+    [[helixModule], /^plugins\[0\]: is a whole module; import what it exports/],
     [[{ name: "a", fonts: { b: { file, rows: 5 } } }], /\.rows: is for outline \(\.ttf\) fonts/],
     [[{ name: "a", fonts: { b: { file: ttf, rows: 99 } } }], /\.rows: must be an integer from 3 to 24, got 99/],
     [[{ name: "a", fonts: { b: { file: new URL("https://example.com/a.flf") } } }], /\.file: must be the path/],
@@ -167,7 +172,18 @@ test("options of a plugin's preset are checked like any other's", () => {
   assert.throws(f({ colour: 3 }), /field\.options\.colour: must be a string/);
   assert.throws(f({ x: "left" }), /field\.options\.x: expected number or null/);
   assert.throws(() => resolveConfig({ plugins, field: { preset: "waves", options: { bars: 2 } } }), /it belongs to "bars"/);
-  assert.throws(() => resolveConfig({ plugins, field: { preset: "bar" } }), /field\.preset: must be one of waves, .*bars, none/);
+  assert.throws(() => resolveConfig({ plugins, field: { preset: "bar" } }), /field\.preset: must be one of waves, .*bars, none.*takes its plugin in `plugins`/);
+});
+
+test("defaults and options are copies, whatever is in them", () => {
+  const given = [3, 1, 2], paint = () => 1;
+  const sorts = { ...field, inside: undefined, ramp: ". o", defaults: { x: null, y: null, list: [paint, 2], glow: { colour: null, size: 1 }, any: null }, validate: (o) => void o.list.sort() };
+  const options = (o) => resolveConfig({ plugins: [{ name: "a", fields: { b: sorts } }], field: { preset: "b", options: o } }).field.options;
+  const o = options({ list: given, glow: { colour: ["#fff", { at: 1 }] }, any: undefined });
+  assert.deepEqual(o, { x: o.x, y: o.y, list: [1, 2, 3], glow: { colour: ["#fff", { at: 1 }], size: 1 }, any: null });
+  assert.deepEqual(given, [3, 1, 2], "the user's own stays as it was");
+  assert.ok(options({}).list.includes(paint));
+  assert.equal(sorts.defaults.list[0], paint);
 });
 
 test("what goes wrong in a plugin's code names the plugin and the preset", async () => {
@@ -181,6 +197,12 @@ test("what goes wrong in a plugin's code names the plugin and the preset", async
     ["fields", { ...field, place: () => ({ x: 1 }) }, 'plugin "bad", field preset "b": place() returned undefined for y, not a number'],
     ["reveals", { ...reveal, render: oops }, 'plugin "bad", reveal preset "b": render() threw: oops', true],
     ["reveals", { ...reveal, render: () => ({ overlay: "" }) }, 'plugin "bad", reveal preset "b": render() returned undefined for defs, not a string'],
+    ["fields", { ...field, make: () => () => TAU }, 'plugin "bad", field preset "b": the function of make() threw: TAU is not defined; it is one of the helpers, lib.TAU', "TAU is not defined"],
+    ["fields", { ...field, validate: (o, v) => v.positive("size") }, 'plugin "bad", field preset "b": validate() threw: validate() checks "size", which is not in defaults', 'validate() checks "size", which is not in defaults'],
+    ["reveals", { ...reveal, render: ({ lib }) => lib.EMPTY }, 'plugin "bad", reveal preset "b": render() returned no overlay: the letters are the reveal\'s to draw, ctx.textRows(p) for each tagline p'],
+    ["reveals", { ...reveal, render: ({ lib }) => ({ ...lib.EMPTY, overlay: "<g><text>a</text>" }) }, 'plugin "bad", reveal preset "b": render() returned overlay that is not well-formed: <g> that is not closed'],
+    ["exits", { ...exit, render: () => ({ css: "", extraGlyphs: "", stop: [], knockOut: 0, frames: () => "<text>R & D</text>" }) }, 'plugin "bad", exit preset "b": frames() returned markup that is not well-formed: a bare & at "& D</text>"; write it &amp;'],
+    ["exits", { ...exit, render() {} }, 'plugin "bad", exit preset "b": render() returned undefined, not an object { frames, stop, knockOut, css, extraGlyphs }'],
     ["reveals", { ...reveal, render: ({ lib }) => ({ ...lib.EMPTY, reducedMotionCss: null }) }, 'plugin "bad", reveal preset "b": render() returned null for reducedMotionCss, not an object { stop, settle }'],
     ["exits", { ...exit, render: () => ({ css: "", extraGlyphs: "", stop: [], knockOut: NaN }) }, 'plugin "bad", exit preset "b": render() returned NaN for knockOut, not a number'],
     ["exits", { ...exit, render: () => ({ css: "", extraGlyphs: "", stop: [], knockOut: 0, frames: () => null }) }, 'plugin "bad", exit preset "b": frames() returned null, not a string'],
@@ -192,7 +214,7 @@ test("what goes wrong in a plugin's code names the plugin and the preset", async
       assert.equal(e.message, message);
       assert.ok(e instanceof PluginError && e instanceof ConfigError);
       assert.deepEqual([e.plugin, e.preset], ["bad", "b"]);
-      assert.equal(e.cause?.message, thrown ? "oops" : undefined);
+      assert.equal(e.cause?.message, thrown === true ? "oops" : thrown);
       return true;
     });
   }
@@ -201,4 +223,6 @@ test("what goes wrong in a plugin's code names the plugin and the preset", async
 test("helpers cannot be changed by a plugin", async () => {
   const greedy = { ...field, ramp: ". o", make: (g, o, cfg, lib) => { lib.TAU = 1; return () => 0; } };
   await assert.rejects(build({ plugins: [{ name: "greedy", fields: { b: greedy } }], field: { preset: "b" } }), /make\(\) threw: Cannot assign to read only/);
+  const adds = { ...reveal, render: ({ lib }) => { lib.EMPTY.reducedMotionCss.stop.push(".x"); } };
+  await assert.rejects(build({ plugins: [{ name: "adds", reveals: { b: adds } }], reveal: { preset: "b" } }), /render\(\) threw: Cannot add property 0/);
 });

@@ -22,11 +22,13 @@ export class PluginError extends ConfigError {
   }
 }
 
-const OWN = ["./", "../bin/"].map((dir) => new URL(dir, import.meta.url).href);
+const OWN = [...["./", "../bin/"].map((dir) => new URL(dir, import.meta.url).href), "node:"];
+/** Whether a line of a stack is a place in the tool or in Node, not in a plugin or a config. */
+export const isOwn = (line) => OWN.some((own) => line.includes(own));
 /** The stack of an error in a plugin's or a config's code down to the last line that is not the tool's or Node's; null without one. */
 export function stackOf(e) {
   const lines = String(e?.stack ?? "").split("\n");
-  const last = lines.findLastIndex((line) => /^\s+at /.test(line) && ![...OWN, "node:"].some((own) => line.includes(own)));
+  const last = lines.findLastIndex((line) => /^\s+at /.test(line) && !isOwn(line));
   return last < 0 ? null : lines.slice(0, last + 1).join("\n");
 }
 
@@ -49,8 +51,8 @@ export const fraction = (v, path) => check(v > 0 && v <= 1, path, `must be withi
 export const int = (v, path, min, hint) =>
   check(Number.isInteger(v) && (min == null || v >= min), path,
     `must be an integer${min == null ? "" : ` >= ${min}`}${hint ? ` (${hint})` : ""}, got ${v}`);
-export const oneOf = (v, path, values) =>
-  check(values.includes(v), path, `must be one of ${values.map((x) => JSON.stringify(x)).join(", ")}, got ${JSON.stringify(v)}`);
+export const oneOf = (v, path, values, hint = "") =>
+  check(values.includes(v), path, `must be one of ${values.map((x) => JSON.stringify(x)).join(", ")}, got ${JSON.stringify(v)}${hint}`);
 export const hexColour = (v, path) =>
   check(typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v), path, `must be a #rrggbb hex colour, got ${describe(v)}`);
 export const plainText = (v, path) =>

@@ -13,7 +13,7 @@ npm run examples      # docs/examples/*.svg
 npm run gallery       # docs/gallery/
 ```
 
-Following `src/` takes Node 22.15; before that, save the config to see a change.
+Following `src/`, and a package linked into `node_modules`, takes Node 22.15; before that, save the config to see a change.
 
 ## Four rules
 

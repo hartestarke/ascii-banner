@@ -13,7 +13,7 @@ const root = mkdtempSync(join(tmpdir(), "ascii-banner-new-"));
 after(() => rmSync(root, { recursive: true, force: true }));
 const cli = (cwd, ...args) => spawnSync(process.execPath, [packagePath("bin/ascii-banner.mjs"), ...args], { cwd, encoding: "utf8" });
 
-for (const [kind, name, ...flags] of [["field", "helix"], ["reveal", "class", "--dir", "parts/of mine"], ["exit", "a-b-2c"], ["field", "constructor"]])
+for (const [kind, name, ...flags] of [["field", "helix"], ["reveal", "class", "--dir", "parts/of mine"], ["exit", "a-b-2c", "--dir", ".plugins/100% #1"], ["field", "constructor"]])
   test(`a new ${kind} "${name}" builds as it is`, () => {
     const cwd = mkdtempSync(join(root, "new-"));
     const made = cli(cwd, "new", kind, name, ...flags);

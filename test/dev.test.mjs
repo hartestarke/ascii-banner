@@ -1,10 +1,9 @@
 // The live preview: what its server answers and to whom, and that a change of
 // anything the banner is made of brings a new one.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { get } from "node:http";
-import * as nodeModule from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -72,7 +71,7 @@ test("the page, the banner and when things happen in it", async () => {
   assert.equal(first.banner.accent, "#16993f");
   assert.deepEqual(first.banner.film, {
     lines: [{ text: "one", from: 0, shown: 0.5, leaves: 1.5, to: 2 }, { text: "two / lines", from: 2, shown: 2.5, leaves: 3.5, to: 4 }],
-    field: { name: "stars", seconds: 2 },
+    field: { name: "stars", seconds: 2, fps: 1 },
   });
   const page = await ask(server.url), svg = await ask(server.url, { path: "/banner.svg?1" });
   assert.match(page.body, /^<!doctype html>/);
@@ -113,13 +112,15 @@ test("a save brings a new banner, a broken one its error over the last banner, w
   assert.equal(same.banner.id, second.banner.id);
   const typo = await save(`export default {\n  taglines: ["two" }`, failed);
   assert.match(typo.error.message, /Unexpected token '}'\n {2}banner\.config\.mjs:2\n/);
+  const lost = await save(`import x from "./nope.mjs"; export default { taglines: ["two"] }`, failed);
+  assert.match(lost.error.message, /Cannot find module '[^']*nope\.mjs' imported from \S*banner\.config\.mjs$/, "without a place in the tool");
   assert.equal(typo.banner.id, second.banner.id);
   assert.match((await ask(server.url, { path: "/banner.svg" })).body, /aria-label="two"/);
   assert.match((await save(`export default { tagline: ["two"] }`, failed)).error.message, /^tagline: expected an object/);
   assert.equal((await save(`export default { taglines: ["two"], ${QUICK} }`, built)).error, null);
 });
 
-test("so does a change of a plugin, a font or the snapshot of the cards", { skip: !nodeModule.registerHooks && "Node 22.15 and later say what a config imports" }, async () => {
+test("so does a change of a plugin, a font or the snapshot of the cards", async () => {
   const plugin = (glyph) => `export default { name: "mine", fields: { flat: { defaults: {}, ramp: "${glyph}", bands: 1, make: () => () => 1 } } };`;
   const { dir, write, next, first } = await serve("used", {
     "banner.config.mjs": `import mine from "./lib/mine.mjs"; export default { plugins: [mine], data: "cards.json", cards: [{ user: "ada" }], taglines: ["one"], tagline: { font: "./my.flf" }, ${QUICK.replace("stars", "flat")} }`,
@@ -152,9 +153,41 @@ test("what an author of a plugin did wrong comes with the line of theirs", async
   assert.match(first.error.stack, /^Error: oops\n\s+at .*banner\.config\.mjs:1:\d+\)?$/);
 });
 
-test("what a config prints does not get into the banner, and it cannot keep a build from ending", async () => {
-  const { first } = await serve("noise", { "banner.config.mjs": `process.stdout.write("noise\\n"); console.info("more"); setInterval(() => {}, 1000);\nexport default { taglines: ["one"], ${QUICK} }` });
+test("what a config prints does not get into the banner, and nothing it starts keeps a build from ending", async () => {
+  const leaves = 'import { spawn } from "node:child_process"; spawn(process.execPath, ["-e", "setTimeout(() => {}, 30000)"], { stdio: "inherit", detached: true }).unref();';
+  const { first } = await serve("noise", { "banner.config.mjs": `${leaves} process.stdout.write("noise"); process.on("exit", () => console.log("bye")); setInterval(() => {}, 1000);\nexport default { taglines: ["one"], ${QUICK} }` });
   assert.equal(first.error, null);
+});
+
+test("a file that cannot be looked at is waited for", { skip: process.platform === "win32" && "links take rights there" }, async () => {
+  const { dir, write, next, first } = await serve("circle", { "banner.config.mjs": `import x from "./p.mjs"; export default { taglines: [x], ${QUICK} }`, "p.mjs": `export default "one";` });
+  assert.equal(first.error, null);
+  let state = next(failed);
+  rmSync(join(dir, "p.mjs"));
+  symlinkSync("p.mjs", join(dir, "p.mjs"));
+  await state;
+  state = next(built);
+  rmSync(join(dir, "p.mjs"));
+  write("p.mjs", `export default "two";`);
+  await state;
+});
+
+test("a build that never ends goes with the preview", { skip: process.platform === "win32" && "no signals there" }, async () => {
+  const dir = mkdtempSync(join(root, "loop-")), pid = join(dir, "pid"), config = join(dir, "banner.config.mjs");
+  writeFileSync(config, `import { writeFileSync } from "node:fs"; writeFileSync(${JSON.stringify(pid)}, String(process.pid)); for (;;);`);
+  const cli = spawn(process.execPath, [packagePath("bin/ascii-banner.mjs"), "dev", "--config", config, "--port", "0"], { stdio: "ignore" });
+  const until = async (ok) => { for (const end = Date.now() + WAIT_MS; !ok();) { assert.ok(Date.now() < end); await new Promise((done) => { setTimeout(done, 50); }); } };
+  const read = () => { try { return +readFileSync(pid, "utf8"); } catch { return 0; } };
+  await until(read);
+  cli.kill("SIGTERM");
+  await until(() => { try { process.kill(read(), 0); return false; } catch { return true; } });
+});
+
+test("addresses of this machine are its own, all others are not", async () => {
+  const { dir } = await serve("hosts", { "banner.config.mjs": `export default { taglines: ["one"], ${QUICK} }` });
+  const told = async (host) => { const said = []; open.push(await dev({ configPath: join(dir, "banner.config.mjs"), port: 0, host, say: (line) => said.push(line) })); return said.some((line) => /anyone who can reach/.test(line)); };
+  assert.equal(await told("LOCALHOST"), false);
+  assert.equal(await told("0.0.0.0"), true);
 });
 
 test("a port that is taken is said, or passed over when nobody asked for it", async () => {

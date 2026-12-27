@@ -19,7 +19,7 @@ body { display: grid; grid-template-rows: minmax(0, 1fr) auto; background: #000;
 .dark { background: var(--dark) }
 .dimmed { background: var(--dimmed) }
 .film { display: grid; transition: opacity .15s }
-.film iframe { grid-area: 1 / 1; border: 0; display: block; color-scheme: normal }
+.film iframe { grid-area: 1 / 1; border: 0; display: block; color-scheme: normal; pointer-events: none /* a picture, as in a README: a click leaves the keys to the page */ }
 .film iframe:not(.on) { visibility: hidden }
 .stale .film { opacity: .35 }
 
@@ -27,16 +27,18 @@ body { display: grid; grid-template-rows: minmax(0, 1fr) auto; background: #000;
 button, label, input { font: inherit; color: inherit }
 button { border: 0; background: none; padding: 0; text-align: left; cursor: pointer }
 .keys { display: grid; align-content: start }
-.keys button { padding: 0 1ch; margin-left: -1ch; justify-self: start }
-#time { color: var(--dim) }
+.keys button { justify-self: start }
+.keys button::before { content: "[" / ""; color: var(--dim) }
+.keys button::after { content: "]" / ""; color: var(--dim) }
+#time { color: var(--dim); white-space: pre }
 button:hover, label:hover { color: #fff }
 [aria-pressed=true], input:checked + span { background: var(--on); color: #fff }
 :focus-visible { outline: 1px solid var(--accent); outline-offset: 2px }
 input:focus-visible + span { outline: 1px solid var(--ink); outline-offset: 2px }
 
 /* The film: how much of a line is there, second by second. */
-.names { position: relative; height: 20px; color: var(--dim) }
-.names button { position: absolute; white-space: pre; overflow: hidden; height: 20px; padding-right: 1ch }
+.names { position: relative; height: 20px; color: var(--dim); white-space: pre }
+.names button { position: absolute; overflow: hidden; height: 20px; border-right: 1ch solid transparent }
 .names .on { color: var(--ink) }
 .lane { position: relative; display: block; cursor: ew-resize; touch-action: none }
 .lane .cells, #cell { font-size: 15px } /* a whole 9 px a cell, or the shades of the ramp shimmer */
@@ -53,7 +55,7 @@ fieldset label { cursor: pointer }
 fieldset input { position: absolute; opacity: 0 }
 fieldset span { padding: 0 1ch; display: block }
 #status { margin-left: auto; color: var(--dim); white-space: pre-wrap }
-#notes { grid-column: 1 / -1; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 110ch }
+#notes { grid-column: 1 / -1; order: -1; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 110ch }
 /* Over the page, or the banner would jump with every slip while one types. */
 #notes.over { grid-column: auto; position: absolute; bottom: 100%; left: 0; right: 0; max-width: none; max-height: 50vh; overflow: auto; background: #000; padding: 16px var(--gap) 0 }
 #notes b { font-weight: normal; background: var(--odd); color: #000; padding: 0 1ch; margin-right: 1ch }
@@ -122,37 +124,47 @@ $("look").addEventListener("change", ({ target }) => {
 });
 
 // --- Time: one clock for every copy of the banner on the page. ---
-const SLOW = 0.25, STEP = 0.1;
+const SLOW = 0.25;
 const time = { at: 0, since: performance.now(), rate: 1, playing: true };
 const now = () => time.at + (time.playing ? ((performance.now() - time.since) / 1000) * time.rate : 0);
 /** The time and how it runs, to a copy of the banner. All its animations began when it loaded. */
-const setTime = ({ animations }) => {
+const setTime = ({ frame, animations }) => {
+  const ms = now() * 1000, clock = frame.contentWindow.performance.now();
   for (const a of animations) {
     a.playbackRate = time.rate;
-    a.currentTime = now() * 1000;
-    if (time.playing) a.play(); else a.pause();
+    if (time.playing) a.startTime = clock - ms / time.rate; // not play(): it waits for the next frame, each copy for its own, and starts what has ended all over again
+    else {
+      a.pause();
+      a.currentTime = ms;
+    }
   }
 };
 function go(change) {
-  Object.assign(time, { at: Math.max(0, now()), since: performance.now() }, change);
+  Object.assign(time, { at: now(), since: performance.now() }, change);
+  time.at = Math.max(0, time.at);
   for (const film of films) if (film.shown) setTime(film.shown);
   $("play").textContent = time.playing ? "pause" : "play";
   $("slow").setAttribute("aria-pressed", String(time.rate !== 1));
   draw();
 }
+/** To the middle of the next frame of the field or of the one before it: at its edge either might show. */
+function step(by) {
+  const fps = state.banner?.film.field?.fps ?? 10;
+  go({ playing: false, at: (Math.floor(now() * fps + ROUNDING) + by + 0.5) / fps });
+}
 $("play").onclick = () => go({ playing: !time.playing });
 $("again").onclick = () => go({ at: 0 });
 $("slow").onclick = () => go({ rate: time.rate === 1 ? SLOW : 1 });
 addEventListener("keydown", (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest("button, input")) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest(e.key === " " ? "button, input[type=radio]" : "input[type=radio]")) return;
   if (e.key === " ") go({ playing: !time.playing });
-  else if (e.key === "ArrowLeft" || e.key === "ArrowRight") go({ playing: false, at: now() + (e.key === "ArrowLeft" ? -STEP : STEP) });
+  else if (e.key === "ArrowLeft" || e.key === "ArrowRight") step(e.key === "ArrowLeft" ? -1 : 1);
   else return;
   e.preventDefault();
 });
 
 // --- The banner, once on each page. A new one takes over when it is ready, at the same moment. ---
-let films = []; // { el, page, shown }, shown = { frame, animations }
+let films = []; // { el, page, shown, next }: next = the one that loads, both { key, frame, animations }, and `broken` = why it will not
 let state = { banner: null, error: null, building: true };
 
 function show() {
@@ -169,22 +181,27 @@ function load(film) {
   const { id, stats } = state.banner, key = `${id} ${look.motion}`;
   const [w, h] = stats.size.split("x").map(Number), width = CHOICES.size[look.size](w);
   const size = (frame) => { frame.style.width = `${width}px`; frame.style.height = `${(h * width) / w}px`; };
-  if (film.shown?.key === key) return size(film.shown.frame);
   if (film.next?.key === key) return size(film.next.frame);
   film.next?.frame.remove();
+  film.next = null;
+  if (film.shown?.key === key) return size(film.shown.frame);
+  const still = CHOICES.motion[look.motion];
   const frame = make("iframe", { src: `/banner.svg?${id}`, title: "The banner", tabIndex: -1 });
   const next = (film.next = { key, frame, animations: [] });
   size(frame);
   frame.onload = () => {
     if (film.next !== next) return;
-    const svg = frame.contentDocument?.documentElement;
-    if (svg?.localName !== "svg") return;
+    const svg = frame.contentDocument?.documentElement, wrong = svg?.querySelector("parsererror") ?? svg;
+    if (svg?.localName !== "svg" || wrong !== svg) {
+      next.broken = wrong?.textContent.trim() || "it did not load";
+      return tell();
+    }
     svg.setAttribute("width", "100%");
     svg.setAttribute("height", "100%");
     // Chromium rounds the advances of text to whole px in a page of its own, though not in an <img>.
     svg.append(Object.assign(frame.contentDocument.createElementNS(svg.namespaceURI, "style"), { textContent: "text{text-rendering:geometricPrecision!important}" }));
     for (const rule of [...frame.contentDocument.styleSheets].flatMap((s) => [...s.cssRules]))
-      if (rule.media?.mediaText.includes("prefers-reduced-motion")) rule.media.mediaText = CHOICES.motion[look.motion] ? "all" : "not all";
+      if (rule.media?.mediaText.includes("prefers-reduced-motion")) rule.media.mediaText = still ? "all" : "not all";
     next.animations = frame.contentDocument.getAnimations();
     setTime(next);
     film.shown?.frame.remove();
@@ -198,7 +215,9 @@ function load(film) {
 
 // --- The film strip: the ramp says how much of a line is there. ---
 const RAMP = "░▒▓", FULL = "█", LAST = "▉"; // LAST = full, with a gap before the next line
-const mod = (v, n) => ((v % n) + n) % n;
+const ROUNDING = 1e-6; // or a moment at the very start of a turn may count as the end of the last
+/** When the turn of a loop of n seconds that t is in began. */
+const turn = (t, n) => Math.floor(t / n + ROUNDING) * n;
 /** The glyph of a line at second t of its slot: denser as it comes, thinner as it goes. */
 function density({ from, shown, leaves, to }, t) {
   if (t < shown) return RAMP[Math.min(RAMP.length - 1, Math.floor((RAMP.length * (t - from)) / (shown - from)))];
@@ -217,8 +236,7 @@ for (const [name, lane] of Object.entries(lanes)) {
   Object.assign(lane, { el: $(name), cells: $(name).firstElementChild, input: $(name).lastElementChild, at: -1 });
   lane.input.addEventListener("input", () => {
     // Same turn of the loop, another place in it.
-    const t = now();
-    go({ playing: false, at: t - mod(t, lane.length) + Math.min(+lane.input.value, lane.length - 0.001) });
+    go({ playing: false, at: turn(now(), lane.length) + Math.min(+lane.input.value, lane.length - 0.001) });
   });
 }
 const wide = make("span", { id: "cell", textContent: FULL.repeat(100), style: "position:absolute;visibility:hidden" });
@@ -229,7 +247,6 @@ function strip() {
   const still = films.every((f) => !f.shown?.animations.length);
   lanes.lines.length = film.lines.length && film.lines.at(-1).to;
   lanes.field.length = film.field?.seconds ?? 0;
-  $("loop").textContent = film.field ? `${film.field.name}, ${film.field.seconds} s` : "";
   $("lanes").hidden = $("keys").hidden = still || !(film.lines.length || film.field);
   $("names").hidden = !film.lines.length;
   $("loop").hidden = !film.field;
@@ -243,20 +260,25 @@ function strip() {
     lane.at = -1;
   }
   const { columns, length } = lanes.lines, start = (l) => Math.round((l.from / length) * columns);
+  const held = [...$("names").children].indexOf(document.activeElement);
   $("names").replaceChildren(...film.lines.map((l) => make("button", {
-    type: "button", textContent: l.text, title: l.text, onclick: () => go({ at: now() - mod(now(), length) + l.from }),
+    type: "button", textContent: l.text, title: l.text, onclick: () => go({ at: turn(now(), length) + l.from }),
     style: `left:${start(l) * cell}px;width:${(Math.round((l.to / length) * columns) - start(l)) * cell}px`,
   })));
+  $("names").children[held]?.focus();
   draw();
 }
 
 function draw() {
-  const t = now(), shown = `${t.toFixed(1)} s`;
-  if ($("time").textContent !== shown) $("time").textContent = shown;
+  const t = now();
   for (const lane of Object.values(lanes)) {
     if (!lane.length) continue;
-    const s = mod(t, lane.length), at = Math.min(lane.columns - 1, Math.floor((s / lane.length) * lane.columns));
+    const s = Math.max(0, t - turn(t, lane.length)), at = Math.min(lane.columns - 1, Math.floor((s / lane.length) * lane.columns));
     if (document.activeElement !== lane.input || time.playing) lane.input.value = s;
+    // The strip of the lines has its time beside the keys, that of the field after its name; alone, it has both.
+    const clock = `${s.toFixed(1).padStart(lane.length.toFixed(1).length)} of ${+lane.length.toFixed(2)} s`;
+    if (lane === lanes.field) $("loop").textContent = `${state.banner.film.field.name}  ${clock}`;
+    if (lane === lanes.lines || !lanes.lines.length) $("time").textContent = clock;
     if (at === lane.at) continue;
     lane.at = at;
     lane.cells.replaceChildren(
@@ -277,30 +299,57 @@ function readable(hex) {
   for (let k = 0; k < 20 && lum(mixed) < 0.19; k++) mixed = mixed.map((c) => c + (255 - c) * 0.1);
   return `rgb(${mixed.map(Math.round).join(" ")})`;
 }
+let noted = "", since = null; // the notes on the page; when the build under way began
+const LONG = 3; // s of a build after which the page counts them
+function status() {
+  const { config, banner, building } = state, error = failure();
+  const s = building && since !== null ? Math.floor((performance.now() - since) / 1000) : 0;
+  const at = building ? `building${s >= LONG ? ` for ${s} s` : ""}` : `${error ? "failed" : "built"} ${(error ?? banner)?.at}`;
+  const text = !live ? "the preview has stopped; start it again and this page follows"
+    : [config, ...(banner ? [banner.stats.size.replace("x", " x "), kb(banner.stats.rawBytes)] : []), at].join("  ");
+  if ($("status").textContent !== text) $("status").textContent = text;
+}
+setInterval(status, 1000);
+/** What went wrong: in the build, or in the browser with what was built. */
+function failure() {
+  const broken = films.find((f) => f.next?.broken)?.next.broken;
+  return state.error ?? (broken ? { message: "the browser cannot read this banner, and in a README nothing of it will show", stack: broken, at: state.banner.at } : null);
+}
 const kb = (bytes) => `${Math.round(bytes / 1024)} KB`;
 function tell() {
-  const { config, banner, error, building } = state;
+  const { config, banner } = state, error = failure();
   document.title = `${error ? "error: " : ""}${config ?? "ascii-banner"}`;
   if (banner) document.documentElement.style.setProperty("--accent", readable(banner.accent));
   $("stage").classList.toggle("stale", Boolean(error));
   const notes = error ? [["error", error.message, error.stack]] : (banner?.warnings ?? []).map((w) => ["warning", w]);
-  $("notes").hidden = !notes.length;
   $("notes").classList.toggle("over", Boolean(error));
-  $("notes").replaceChildren(...notes.map(([kind, text, stack]) => make("div", {}, make("b", { textContent: kind }), text, ...(stack ? [make("div", { className: "stack", textContent: stack })] : []))));
-  $("status").textContent = !live ? "the preview has stopped; start it again and this page follows"
-    : building && !banner ? `building ${config}` : [
-      config, ...(banner ? [banner.stats.size.replace("x", " x "), kb(banner.stats.rawBytes)] : []),
-      building ? "building" : `${error ? "failed" : "built"} ${(error ?? banner).at}`].join("  ");
+  if (noted !== (noted = JSON.stringify(notes))) { // a screen reader reads them out each time they are put there
+    $("notes").hidden = !notes.length;
+    $("notes").replaceChildren(...notes.map(([kind, text, stack]) => make("div", {}, make("b", { textContent: kind }), text, ...(stack ? [make("div", { className: "stack", textContent: stack })] : []))));
+  }
+  status();
   strip();
 }
-const events = new EventSource("/events");
-events.onmessage = ({ data }) => {
-  state = JSON.parse(data);
-  live = true;
-  show();
-};
-events.onerror = () => { live = false; tell(); };
+let events = null;
+/** Listens while the page is in sight: a browser keeps six connections to a server at most, and tabs left open would use them up. */
+function listen() {
+  if (document.hidden) {
+    events?.close();
+    events = null;
+  } else if (!events) {
+    events = new EventSource("/events");
+    events.onmessage = ({ data }) => {
+      state = JSON.parse(data);
+      since = state.building ? since ?? performance.now() : null;
+      live = true;
+      show();
+    };
+    events.onerror = () => { live = false; tell(); };
+  }
+}
+addEventListener("visibilitychange", listen);
 show();
+listen();
 loop();
 </script>
 </html>

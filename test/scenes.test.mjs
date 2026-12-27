@@ -94,3 +94,10 @@ test("scene options out of range name their key", () => {
     ["eye", { pupil: 1 }, /field\.options\.pupil/], ["tornado", { turns: 0 }, /field\.options\.turns/],
   ]) assert.throws(() => scene(preset, options), message);
 });
+
+test("without a stillAt of its own a short loop is still at a moment it has", () => {
+  const at = (field) => resolveConfig({ field }).field.stillAt;
+  assert.deepEqual([at({}), at({ loopSeconds: 8 }), at({ loopSeconds: 6 }), at({ loopSeconds: 6, stillAt: 5 })], [7, 7, 0.7 * 6, 5]);
+  assert.throws(() => at({ loopSeconds: 6, stillAt: 6 }), /field\.stillAt: must be within \[0, loopSeconds\) = \[0, 6\), got 6/);
+  assert.throws(() => at({ loopSecs: 6 }), /unknown config key "field\.loopSecs"; field takes .*loopSeconds/);
+});
