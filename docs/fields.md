@@ -449,8 +449,8 @@ fuel, heat pulls the gas up, it curls, splits into tongues and cools, and the
 sparks ride the same flow. Towards the end of the loop the fire is given the
 fuel and the eddies it had before the start, so it burns back into its first
 frame and nothing is faded over. Drawn for [shape cells](#shape-cells), and
-livelier at `fps: 12`; the build takes two or three seconds, a wide fire and a
-long loop more.
+livelier at `fps: 12`; the build takes two or three seconds, a long loop more. A
+fire wider than six and a half banner heights goes on as its own mirror image.
 - `x`: `null`, its middle ([Placement](#placement)). `width`: 0.42 of the
   banner at its foot; 1 = a wall of fire, more (up to 2) = its ends are out of sight.
 - `size`: 1, how high the flames reach.

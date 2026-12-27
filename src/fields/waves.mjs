@@ -22,7 +22,7 @@ export default {
   ramp: GLYPH_SETS.classic,
   bands: 3,
   validate(o, v) {
-    v.check(o.waves.length > 0 || v.field.sample, "waves", "needs at least one wave (or a field.sample function)");
+    v.check(o.waves.length > 0 || v.field.sample, "waves", `needs at least one wave${"sample" in v.field ? " (or a field.sample function)" : ""}`);
     o.waves.forEach((w, i) => {
       const p = `waves[${i}]`;
       v.check(isObj(w), p, `expected { fx, fy, k }, got ${w === null ? "null" : Array.isArray(w) ? "array" : typeof w}`);

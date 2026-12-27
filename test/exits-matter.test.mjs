@@ -165,6 +165,11 @@ test("burn: flames stand over the letters, higher when told, and sparks over the
   assert.ok(none > 0 && some > none && high > none, `${none} ${some} ${high}`);
 });
 
+test("burn: takes more grains than a call takes arguments", async () => {
+  const { svg } = await build("burn", { size: { width: 1280, height: 640 }, taglines: ["Open source\nmaintainer\nand engineer"], tagline: { font: "slab", rows: 24, maxHeight: 0.95 }, seconds: 0.4, fps: 5 });
+  assert.match(svg, /class="xb/);
+});
+
 test("wind: dust goes the way it blows, by default to where there is room", async () => {
   const way = async (config) => {
     const [{ settled, frames }] = film((await build("wind", config)).svg, "wind");

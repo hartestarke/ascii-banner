@@ -35,6 +35,17 @@ test("fire burns up from its foot, as wide and as high as it is told", () => {
   assert.ok(light(scene("fire", { size: 0.4 }), (x, y) => near(x) && y < 0.5) < 0.5 * light(fire, (x, y) => near(x) && y < 0.5));
 });
 
+test("a fire far wider than high goes on in its own mirror image, without a gap, and ends where it should", () => {
+  const cfg = resolveConfig({ size: { width: 1760, height: 120 }, taglines: [], field: { fps: 2, loopSeconds: 2, stillAt: 1, preset: "fire", options: { width: 0.7, x: 0.5, sparks: 0 } } });
+  const g = fieldGrid(cfg), at = cellBrightness(cfg, g), row = g.ROWS - 1;
+  const column = (x) => at(Math.floor((x * 1760) / g.PX), row, 1);
+  const part = (from, to) => { let sum = 0; for (let k = 0; k < 40; k++) sum += column(from + ((to - from) * (k + 0.5)) / 40); return sum / 40; };
+  for (const x of [0.2, 0.3, 0.4, 0.5, 0.6, 0.7]) assert.ok(part(x, x + 0.1) > 0.2, `${x}: ${part(x, x + 0.1)}`);
+  assert.ok(part(0, 0.13) < 0.02 && part(0.87, 1) < 0.02);
+  const cells = Array.from({ length: g.COLS }, (_, c) => at(c, row, 1));
+  assert.ok(new Set(cells).size > 20, "and it is no flat glow");
+});
+
 test("a still fire shows the frame the film has there", () => {
   const film = scene("fire"), still = scene("fire", {}, { fps: 0 });
   for (let row = 0; row < film.g.ROWS; row++)

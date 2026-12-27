@@ -131,7 +131,7 @@ test("settings of the other kind of font, and values out of range, are config er
   rejects({ font: "sans", ink: "oil" }, /tagline\.ink: must be one of/);
   rejects({ font: "sans", shadow: "long" }, /tagline\.shadow: must be one of/);
   rejects({ gradient: ["#ffffff"] }, /tagline\.gradient/);
-  rejects({ color: "#ffffff", gradient: ["#ffffff", "#000000"] }, /not both/);
+  rejects({ color: "#111111", gradient: ["#ffffff", "#000000"] }, /not both/);
   const t = resolveConfig({ tagline: { font: "./My.TTF" } }).tagline;
   assert.deepEqual([t.rows, t.ink, t.shadow], [OUTLINE_DEFAULTS.rows, OUTLINE_DEFAULTS.ink, null]);
 });

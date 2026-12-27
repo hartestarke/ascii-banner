@@ -22,7 +22,34 @@ const GUST = 1300, EDDY = 0.055; // stray eddies in it, and their size
 const DRAG = 5; // how fast an eddy dies
 const COOL = 1.3, STIR = 1.3; // heat lost, and what the strongest eddies add to that
 const HEARTH = 0.08, LOGS = 0.65; // how wide a tongue's root is, and how much the fuel is parted into them: 0 = one bed
-const MAX_WIDTH = 2; // of the banner's: the solver's grid is as wide as the fire
+const MAX_WIDTH = 2; // of the banner's
+const MAX_COLS = 640; // of the solver, whose time goes by them: a wider fire repeats itself
+const ENDS = 1.8; // slopes from its end over which a fire differs from its middle
+
+/**
+ * A fire `half` cells wide to either side, out of one the solver can hold: that
+ * one, and its middle mirrored over and over beside it → { half, copies, from(x),
+ * to(x, m) }: half = the simulated one's, from = the cell of it that shows x
+ * cells off the middle, to = where copy m (-copies..copies) of it shows x, or null.
+ */
+function mirrored(half) {
+  const ends = ENDS * SLOPE * ROWS_SIM, most = MAX_COLS / 2 - ASIDE * ROWS_SIM;
+  const n = half <= most ? 0 : Math.ceil((half - most) / (2 * (most - ends)));
+  if (!n) return { half, copies: 0, from: (x) => x, to: (x) => x };
+  const part = (half + 2 * n * ends) / (2 * n + 1), fold = part - ends; // the middle goes from -fold to fold
+  const turn = (m) => (m % 2 ? -1 : 1);
+  return {
+    half: part, copies: n,
+    from(x) {
+      const m = Math.max(-n, Math.min(n, Math.round(x / (2 * fold))));
+      return turn(m) * (x - 2 * m * fold);
+    },
+    to(x, m) {
+      const at = turn(m) * x;
+      return Math.abs(at) <= fold || (m === n && at > 0) || (m === -n && at < 0) ? 2 * m * fold + at : null;
+    },
+  };
+}
 
 /**
  * Burns until the last of the wanted steps (ascending), which repeat after
@@ -118,7 +145,8 @@ export default {
   make(g, o, cfg) {
     const { COLS, ROWS, PX, PY, y0, W, H, NF } = g;
     const cell = H / ROWS_SIM;
-    const cols = Math.ceil((o.width * W) / cell + 2 * ASIDE * ROWS_SIM);
+    const { half, copies, from, to } = mirrored((o.width * W) / cell / 2);
+    const cols = Math.ceil(2 * half + 2 * ASIDE * ROWS_SIM);
     const loop = Math.max(1, Math.round(cfg.field.loopSeconds * PACE * RATE));
     let film = null;
     const at = (t) => Math.round(t * loop);
@@ -135,15 +163,19 @@ export default {
       };
       for (let row = 0; row < ROWS; row++)
         for (let col = 0; col < COLS; col++) {
-          const x = ((col + 0.5) * PX - o.x * W) / cell + cols / 2 - 0.5, y = (y0 + (row + 0.5) * PY) / cell - 0.5;
+          const x = from(((col + 0.5) * PX - o.x * W) / cell) + cols / 2 - 0.5, y = (y0 + (row + 0.5) * PY) / cell - 0.5;
           if (x < 0 || x >= cols - 1) continue;
           const v = heat(x, y), front = glow(v, Math.hypot(heat(x + 1, y) - heat(x - 1, y), heat(x, y + 1) - heat(x, y - 1)));
           buf[row * COLS + col] = o.core ? mix(front, v, o.core) : front;
         }
-      const X = (x) => (x - cols / 2 + 0.5) * cell + o.x * W, Y = (y) => (y + 0.5) * cell;
+      const X = (x, m) => { const at = to(x - cols / 2 + 0.5, m); return at === null ? null : at * cell + o.x * W; }, Y = (y) => (y + 0.5) * cell;
       for (const { k, x, y, px, py, age } of sparks) {
         const light = Math.min(1, 1.7 * (1 - age)) * mix(0.6, 1, rnd(o.seed, 77, k, 5));
-        for (let m = 0; m < 3; m++) dot(buf, g, mix(X(x), X(px), m), mix(Y(y), Y(py), m), 0.005 * H, light * (1 - 0.3 * m)); // a short streak
+        for (let m = -copies; m <= copies; m++) {
+          const now = X(x, m), then = X(px, m);
+          if (now === null || then === null) continue;
+          for (let k = 0; k < 3; k++) dot(buf, g, mix(now, then, k), mix(Y(y), Y(py), k), 0.005 * H, light * (1 - 0.3 * k)); // a short streak
+        }
       }
       return buf;
     });

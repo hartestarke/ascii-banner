@@ -92,6 +92,7 @@ tagline: { font: "poster", field: { preset: "fire", colors: ["#7F1D1D", "#B91C1C
 It is a second field, as large as the taglines and apart from the one behind
 them, so `field` may be quiet or `"none"`. The letters are its mask, whatever draws
 them at the moment: every reveal, every exit, every font and shadow works with it as it is.
+What an exit takes off the letters, flames, dust or sand, has the middle one of its colours.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -106,9 +107,10 @@ them at the moment: every reveal, every exit, every font and shadow works with i
 It takes the place of `tagline.gradient` and `shadowColor`, and with `colors` of
 `tagline.color` too; both at once is an error. The shadow shows the same field at `shadowAlpha`.
 
-On one word 0.8 of a 240 px banner tall it adds 25 KB (`rain`) to 200 KB (`fire`
-in five colours, the heaviest). Only the dots under a letter are stored. `fire`
-runs its simulation once more, which takes the build two or three seconds.
+On one word 0.8 of a 240 px banner tall, in five colours, it adds 40 to 100 KB (`stars`,
+the lightest) and up to 150 to 290 KB (`interference`, the heaviest); `rain`, `waves` and
+`fire` add 85 to 220 KB. Only the dots under a letter are stored, so a narrow word is at the
+lower end. `fire` runs its simulation once more, which takes the build one to three seconds.
 
 ## Figlet fonts
 

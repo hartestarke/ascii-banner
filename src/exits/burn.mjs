@@ -25,6 +25,9 @@ const COOL = 2.3, STIR = 1.6; // heat lost, and what the strongest eddies add to
 const LICK = 0.035, FLARES = 7; // how wide the root of a tongue is, and how often it flares up in a second
 const SPARK = { life: [0.25, 0.7], up: 0.35, hot: 0.55, ash: 0.35 }; // s in the air; own speed; share of its life it glows for; light after that
 
+/** [least, most] of what `of` gives for the items, of which a big line has more than a call takes arguments. */
+const range = (items, of) => items.reduce(([a, b], item) => [Math.min(a, of(item)), Math.max(b, of(item))], [Infinity, -Infinity]);
+
 const FROM = { top: { down: true }, left: {}, right: { turn: true } };
 
 /** When each grain burns: a list of grains with `burns`, a share of the exit, the least of them on their cell. */
@@ -32,8 +35,8 @@ function light(ctx, o, p, cells) {
   const { TPX } = ctx.layout, { down, turn } = FROM[o.from], seed = p * 64 + 5;
   const tops = new Map(); // of the letters: each burns from its own
   for (const c of cells) tops.set(c.letter, Math.min(tops.get(c.letter) ?? Infinity, c.y));
-  const xs = cells.map((c) => c.x), a = Math.min(...xs), b = Math.max(...xs), width = b - a || 1;
-  const tall = Math.max(...cells.map((c) => c.y - tops.get(c.letter))) || 1;
+  const [a, b] = range(cells, (c) => c.x), width = b - a || 1;
+  const tall = range(cells, (c) => c.y - tops.get(c.letter))[1] || 1;
   return cells.flatMap((cell) => {
     const grains = grainsOf(ctx, cell).map((g) => {
       const along = clamp((turn ? b - g.x : g.x - a) / width);
@@ -54,8 +57,8 @@ function film(ctx, p, times, cls) {
   const grains = light(ctx, o, p, cells);
   for (const g of grains) g.i = grid.at(g.x, g.y);
 
-  const cell = H / ROWS_SIM, x0 = Math.min(...grains.map((g) => g.x)) - ASIDE * H;
-  const cols = Math.ceil((Math.max(...grains.map((g) => g.x)) + ASIDE * H - x0) / cell);
+  const cell = H / ROWS_SIM, [west, east] = range(grains, (g) => g.x), x0 = west - ASIDE * H;
+  const cols = Math.ceil((east + ASIDE * H - x0) / cell);
   const rows = Math.ceil(canvas.height / cell);
   const X = (x) => (x - x0) / cell - 0.5, Y = (y) => y / cell - 0.5;
   const dt = 1 / RATE, seed = p * 64 + 7;

@@ -80,6 +80,22 @@ export function renderInside(cfg, layout, figs, canvas) {
   });
 
   const n = colors ? colors.length : ALPHAS.length;
+  // What an exit takes off the letters (flames, dust, sand) has no field under
+  // it: one colour out of the middle, wherever no letter stands.
+  const OUT = Math.floor(n / 2);
+  const reach = (2 * hang + 1) / PY; // of a letter's blocks into the rows above and below its own, in dots
+  const letter = (i, c) => i >= 0 && i < TROWS && c >= 0 && c < COLS && seen[i * ny * COLS + c] === 1;
+  const wide = { from: -Math.ceil(x0 / PX) - 1, to: Math.ceil((canvas.width - x0) / PX) + 1 }; // the canvas in dots, and a little more
+  const box = (a, b, top, bottom) => bottom <= top ? "" : `M${a} ${num2(top - 0.5)}h${b - a}V${num2(bottom - 0.5)}H${a}z`; // rows have their middle at y + 0.5
+  let out = box(wide.from, wide.to, -Math.ceil(y0 / PY) - 1, -ny) + box(wide.from, wide.to, ROWS + ny, Math.ceil((canvas.height - y0) / PY) + 1);
+  for (let i = -1; i <= TROWS; i++) {
+    const sides = (c) => (letter(i, c) ? null : `${+letter(i - 1, c)}${+letter(i + 1, c)}`);
+    for (let c = wide.from, to; c < wide.to; c = to) {
+      const at = sides(c);
+      for (to = c + 1; to < wide.to && sides(to) === at; to++);
+      if (at) out += box(c, to, i * ny + reach * at[0], (i + 1) * ny - reach * at[1]);
+    }
+  }
   const BAYER = D ? bayerThresholds(D) : null;
   const STILL = Math.floor(NF / 2);
   const frames = Array.from({ length: NF }, (_, f) => {
@@ -97,14 +113,15 @@ export function renderInside(cfg, layout, figs, canvas) {
 
   // Colours paint over one another, darkest first. Alphas of one colour add up
   // that way, so each layer gets what is missing to its own.
-  const over = (b) => 1 - (1 - ALPHAS[b]) / (1 - (b ? ALPHAS[b - 1] : 0));
-  const paint = (prop, b) => colors ? `${prop}:${colors[b]}` : `${prop}:${cfg.tagline.color};${prop}-opacity:${over(b).toFixed(2)}`;
-  const css = `\n.lf0{${paint("fill", 0)}}.lfg{fill:none}${Array.from({ length: n - 1 }, (_, i) => `.lf${i + 1}{${paint("stroke", i + 1)}}`).join("")}` +
-    (fps ? `.lf{visibility:hidden;animation:lfk ${num2(loopSeconds)}s step-end infinite}` +
+  const paint = (prop, b, under = b - 1) => colors ? `${prop}:${colors[b]}`
+    : `${prop}:${cfg.tagline.color};${prop}-opacity:${(1 - (1 - ALPHAS[b]) / (1 - (ALPHAS[under] ?? 0))).toFixed(2)}`;
+  const css = `\n.lf0{${paint("fill", 0)}}.lfg{fill:none}.lfo{${paint("fill", OUT, 0)}}` +
+    Array.from({ length: n - 1 }, (_, i) => `.lf${i + 1}{${paint("stroke", i + 1)}}`).join("") +
+    (fps ? `.lf{visibility:hidden;animation:lfk ${loopSeconds}s step-end infinite}` +
       `@keyframes lfk{0%{visibility:visible}${(100 / NF).toFixed(3)}%{visibility:hidden}100%{visibility:hidden}}` : "");
   return {
     markup: `<rect class="lf0" width="${canvas.width}" height="${canvas.height}"/>` +
-      `<g class="lfg" transform="translate(${num2(x0)} ${num2(y0 + PY / 2)}) scale(${+PX.toFixed(4)} ${+PY.toFixed(4)})">\n${frames.join("\n")}\n</g>`,
+      `<g class="lfg" transform="translate(${num2(x0)} ${num2(y0 + PY / 2)}) scale(${+PX.toFixed(4)} ${+PY.toFixed(4)})">\n<path class="lfo" d="${out}"/>\n${frames.join("\n")}\n</g>`,
     css,
     stop: fps ? [".lf"] : [],
     settle: fps ? ".lfs{visibility:visible}" : "",

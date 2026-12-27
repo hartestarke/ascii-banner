@@ -477,10 +477,10 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   if (t.color !== null) hexColour(t.color, "tagline.color");
   if (t.shadowColor !== null) hexColour(t.shadowColor, "tagline.shadowColor");
   if (t.gradient !== null) {
-    if (t.color !== null) throw new ConfigError("give either tagline.color or tagline.gradient, not both");
+    if (t.color !== null && t.color !== t.gradient[0]) throw new ConfigError("give either tagline.color or tagline.gradient, not both");
     colourList(t.gradient, "tagline.gradient", 2, 8);
   }
-  resolveInside(t, inside.options);
+  resolveInside(t, inside.options, c.accent);
   t.color ??= t.gradient?.[0] ?? c.accent;
   if (t.gradient === null && t.field.preset === NO_FIELD) t.shadowColor ??= t.color;
   resolveFont(t);
@@ -658,7 +658,7 @@ function resolveCard(user, i, field) {
 }
 
 /** tagline.field and the keys that say the same as it: checked, its options merged over the preset's as they are inside letters. */
-function resolveInside(t, options) {
+function resolveInside(t, options, accent) {
   const f = t.field, at = (key) => `tagline.field.${key}`;
   const names = [...Object.keys(FIELD_PRESETS), NO_FIELD];
   check(names.includes(f.preset), at("preset"), `must be one of ${names.join(", ")}; got ${describe(f.preset)}`);
@@ -677,7 +677,7 @@ function resolveInside(t, options) {
   if (f.preset === NO_FIELD) return check(f.colors === null, at("colors"), `needs ${at("preset")}, the field to draw with them`);
   for (const key of ["gradient", "shadowColor"])
     check(t[key] === null, `tagline.${key}`, "has no effect with tagline.field, which paints the letters and their shadow; remove one of them");
-  check(f.colors === null || t.color === null, "tagline.color", "has no effect with tagline.field.colors; remove one of them");
+  check(f.colors === null || t.color === null || t.color === accent, "tagline.color", "has no effect with tagline.field.colors; remove one of them");
 }
 
 /** Preset defaults that differ inside letters: a stroke is a few dots wide, so the pattern has to be denser. */

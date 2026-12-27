@@ -50,8 +50,8 @@ Fields in `field.cells: "shape"` (see [fields.md](../fields.md#shape-cells)) at 
 | `scramble` | <img src="reveal-scramble.svg" width="440" alt="scramble reveal sample"> | 78,638 |
 | `decrypt` | <img src="reveal-decrypt.svg" width="440" alt="decrypt reveal sample"> | 88,853 |
 | `typewriter` | <img src="reveal-typewriter.svg" width="440" alt="typewriter reveal sample"> | 40,744 |
-| `wipe` | <img src="reveal-wipe.svg" width="440" alt="wipe reveal sample"> | 59,372 |
-| `dissolve` | <img src="reveal-dissolve.svg" width="440" alt="dissolve reveal sample"> | 68,558 |
+| `wipe` | <img src="reveal-wipe.svg" width="440" alt="wipe reveal sample"> | 59,441 |
+| `dissolve` | <img src="reveal-dissolve.svg" width="440" alt="dissolve reveal sample"> | 68,627 |
 | `fall` | <img src="reveal-fall.svg" width="440" alt="fall reveal sample"> | 68,452 |
 | `glitch` | <img src="reveal-glitch.svg" width="440" alt="glitch reveal sample"> | 66,213 |
 | `infall` | <img src="reveal-infall.svg" width="440" alt="infall reveal sample"> | 200,215 |
@@ -118,10 +118,10 @@ What can be done to the letters of a font: a gradient, a cast shadow, a field in
 | `gradient`<br>`tagline.gradient: ["#F59E0B", "#E62D42"]` | <img src="letters-gradient.svg" width="440" alt="gradient letters sample"> | 55,522 |
 | `shadow-line`<br>`tagline.shadow: "line"` | <img src="letters-shadow-line.svg" width="440" alt="shadow-line letters sample"> | 57,763 |
 | `shadow-shade`<br>`tagline.shadow: "shade"` | <img src="letters-shadow-shade.svg" width="440" alt="shadow-shade letters sample"> | 63,430 |
-| `field-fire`<br>`tagline.field: { preset: "fire", colors: ["#7F1D1D", "#B91C1C", "#EA580C", "#F59E0B", "#FCD34D"] }` | <img src="letters-field-fire.svg" width="440" alt="field-fire letters sample"> | 141,798 |
-| `field-mesh`<br>`tagline.field: { preset: "mesh", colors: ["#0F766E", "#14A38B", "#2D8CE6", "#8A5CF6", "#DB2777"] }` | <img src="letters-field-mesh.svg" width="440" alt="field-mesh letters sample"> | 152,862 |
-| `field-rain`<br>`tagline.field: { preset: "rain", colors: ["#14532D", "#15803D", "#22C55E", "#BBF7D0"] }` | <img src="letters-field-rain.svg" width="440" alt="field-rain letters sample"> | 115,628 |
-| `field-caustics`<br>`tagline.field: { preset: "caustics", colors: ["#0E7490", "#0891B2", "#22D3EE", "#A5F3FC"] }` | <img src="letters-field-caustics.svg" width="440" alt="field-caustics letters sample"> | 93,947 |
+| `field-fire`<br>`tagline.field: { preset: "fire", colors: ["#7F1D1D", "#B91C1C", "#EA580C", "#F59E0B", "#FCD34D"] }` | <img src="letters-field-fire.svg" width="440" alt="field-fire letters sample"> | 143,409 |
+| `field-mesh`<br>`tagline.field: { preset: "mesh", colors: ["#0F766E", "#14A38B", "#2D8CE6", "#8A5CF6", "#DB2777"] }` | <img src="letters-field-mesh.svg" width="440" alt="field-mesh letters sample"> | 154,421 |
+| `field-rain`<br>`tagline.field: { preset: "rain", colors: ["#14532D", "#15803D", "#22C55E", "#BBF7D0"] }` | <img src="letters-field-rain.svg" width="440" alt="field-rain letters sample"> | 117,446 |
+| `field-caustics`<br>`tagline.field: { preset: "caustics", colors: ["#0E7490", "#0891B2", "#22D3EE", "#A5F3FC"] }` | <img src="letters-field-caustics.svg" width="440" alt="field-caustics letters sample"> | 95,912 |
 | `ink-ascii`<br>`tagline.ink: "ascii"` | <img src="letters-ink-ascii.svg" width="440" alt="ink-ascii letters sample"> | 64,063 |
 
 ## Glyph sets

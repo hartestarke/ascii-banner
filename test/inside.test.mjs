@@ -53,7 +53,7 @@ test("the letters are a white mask, and the knockout's rule leaves it alone", as
 
 test("colours replace the shades of one, darkest first", async () => {
   const svg = await build({ preset: "waves", colors: ["#000001", "#000002", "#000003"] });
-  assert.match(svg, /\.lf0\{fill:#000001\}\.lfg\{fill:none\}\.lf1\{stroke:#000002\}\.lf2\{stroke:#000003\}/);
+  assert.match(svg, /\.lf0\{fill:#000001\}\.lfg\{fill:none\}\.lfo\{fill:#000002\}\.lf1\{stroke:#000002\}\.lf2\{stroke:#000003\}/);
   assert.doesNotMatch(svg, /class="lf3"/);
 });
 
@@ -112,10 +112,55 @@ test("what cannot work is said", () => {
   rejects({ field: { colors: ["#111111", "#222222"] } }, /^tagline\.field\.colors: needs tagline\.field\.preset/);
   rejects({ field: { ...field, colors: ["#111111"] } }, /^tagline\.field\.colors: must hold 2 to 8/);
   rejects({ field: { ...field, fps: 7, loopSeconds: 0.5 } }, /^tagline\.field\.fps: fps × loopSeconds/);
+  rejects({ field: { preset: "waves", options: { waves: [] } } }, /^tagline\.field\.options\.waves: needs at least one wave$/);
   rejects({ field: { ...field, dither: 3 } }, /^tagline\.field\.dither: /);
   rejects({ field: { ...field, dot: 0 } }, /^tagline\.field\.dot: /);
   rejects({ field, gradient: ["#111111", "#222222"] }, /^tagline\.gradient: has no effect with tagline\.field/);
   rejects({ field, shadowColor: "#111111" }, /^tagline\.shadowColor: has no effect with tagline\.field/);
   rejects({ field: { ...field, colors: ["#111111", "#222222"] }, color: "#111111" }, /^tagline\.color: has no effect with tagline\.field\.colors/);
   assert.equal(resolveConfig({ tagline: { field, color: "#111111" } }).tagline.color, "#111111");
+});
+
+test("a config with a field or a gradient in its letters resolves to itself", () => {
+  for (const tagline of [{ field: { preset: "fire", colors: ["#111111", "#222222"] } }, { field: { preset: "rain" } }, { gradient: ["#111111", "#222222"] }]) {
+    const once = resolveConfig({ tagline });
+    assert.deepEqual(resolveConfig(once), once);
+  }
+});
+
+test("a line behind a mask of its own moves until it has settled: Chromium repaints no mask for what moves in a mask inside it", async () => {
+  const masked = [];
+  for (const preset of Object.keys(REVEAL_PRESETS)) {
+    const svg = await build({ preset: "waves" }, { taglines: ["Hi"], reveal: { preset, seconds: 0.5, hold: 0.5 } });
+    for (const [, cls] of svg.matchAll(/<g class="(\w+) \w+" mask="url\(#\w+0\)">/g)) {
+      masked.push(preset);
+      assert.match(svg, new RegExp(`@keyframes ${cls}\\{0%\\{transform:none;animation-timing-function:linear\\}49\\.999%\\{transform:translateX\\(\\.01px\\)\\}50\\.000%`), preset);
+    }
+  }
+  assert.deepEqual([...new Set(masked)].sort(), ["dissolve", "wipe"]);
+});
+
+test("its loop is as long as told, to the last digit: rounded, it would end on a blank", async () => {
+  const svg = await build({ preset: "waves", fps: 8, loopSeconds: 1.875 });
+  assert.match(svg, /animation:lfk 1\.875s /);
+  assert.equal(frames(svg).length, 15);
+});
+
+test("beside the letters there is one colour out of the middle, clear of the letters themselves", async () => {
+  const svg = await build({ preset: "waves", colors: ["#000001", "#000002", "#000003", "#000004", "#000005"] }, { taglines: ["Hi"], reveal: { preset: "none", seconds: 0.5, hold: 0.5 } });
+  assert.match(svg, /\.lfo\{fill:#000003\}/);
+  const [, x0, y0, sx, sy] = /<g class="lfg" transform="translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+) ([\d.]+)\)">/.exec(svg).map(Number);
+  const boxes = [.../<path class="lfo" d="([^"]*)"/.exec(svg)[1].matchAll(/M(-?\d+) (-?[\d.]+)h(\d+)V(-?[\d.]+)H-?\d+z/g)]
+    .map(([, x, top, w, bottom]) => ({ l: x0 + x * sx, r: x0 + (+x + +w) * sx, t: y0 + top * sy, b: y0 + bottom * sy }));
+  const beside = (x, y) => boxes.some((b) => x > b.l && x < b.r && y > b.t && y < b.b);
+  const font = +/\.tg\{font-size:([\d.]+)px\}/.exec(svg)[1], left = +/<mask id="ink"[^>]*><g transform="translate\(([\d.]+)\)">/.exec(svg)[1];
+  let cells = 0;
+  for (const [, y, row] of svg.matchAll(/<text class="tg tx" y="([\d.]+)">([^<]*)<\/text>/g))
+    [...row].forEach((c, i) => {
+      if (c === " ") return;
+      cells++;
+      for (const dy of [-0.65, 0, 0.65]) assert.ok(!beside(left + (i + 0.5) * font * 0.6, +y + dy * font), "under a letter's ink");
+    });
+  assert.ok(cells > 20);
+  for (const [x, y] of [[1, 1], [439, 1], [1, 119], [439, 119], [220, 3], [left - 4, 60]]) assert.ok(beside(x, y), `${x} ${y}`);
 });
