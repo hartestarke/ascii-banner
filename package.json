@@ -1,6 +1,6 @@
 {
   "name": "ascii-banner",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Animated ASCII banners for GitHub READMEs in one SVG: seventeen fields from waves to a black hole, eight text reveals, seven exits, fire inside the letters, live info cards, CSS-only animation, zero dependencies.",
   "type": "module",
   "bin": {

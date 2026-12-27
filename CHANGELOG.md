@@ -4,6 +4,8 @@ Notable changes per version, newest first. Versions are git tags `vX.Y.Z` and fo
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-27
+
 - **A field inside the letters**: `tagline.field: { preset: "fire" }`. Fire, rain, water or any other field preset moves inside them, in 2–8 `colors` or in shades of the letters' own, dithered into one another. It works with every reveal, exit, font and shadow; see `docs/fonts.md`.
 - **Six exits** besides `infall`, for `reveal.exit.preset` after any reveal: `encrypt` (the line turns back into noise), `erase` (a cursor deletes it, as if somebody held backspace), `dissolve` (cell by cell in a wave), `crumble` (the letters crack, fall and pile up), `burn` (they burn down from their tops, with the flames of the `fire` field) and `wind` (they blow away as dust).
 - Fixed: Safari drew next to nothing of a dense field under `field.gradient`, and no letter shadows under `tagline.gradient`. The jellyfish example is 13 % larger for it; a banner without gradients is as it was.
@@ -76,7 +78,8 @@ Upgrading from 0.3: a config made by `init` pins `size.height: 240` and `budget.
 
 - First release: a config-driven generator of animated ASCII-field SVG banners for GitHub READMEs. A travelling wave field precomputed into a CSS frame-flip loop, `ansi-shadow` taglines with a `decode` reveal, one config file, zero dependencies, Node ≥ 20.
 
-[Unreleased]: https://github.com/hartestarke/ascii-banner/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/hartestarke/ascii-banner/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/hartestarke/ascii-banner/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/hartestarke/ascii-banner/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/hartestarke/ascii-banner/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/hartestarke/ascii-banner/compare/v0.2.0...v0.3.0
