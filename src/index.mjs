@@ -3,8 +3,6 @@
 // taglines in the header block and every card of the config, each coming out
 // of the field. Reads the font files and the cards' snapshot; writes nothing.
 // The snapshot comes from fetchCards (network), re-exported here.
-import { readFileSync } from "node:fs";
-import { gzipSync } from "node:zlib";
 import { layoutBlocks } from "./blocks.mjs";
 import { readCards } from "./card/index.mjs";
 import { ImageError } from "./card/image.mjs";
@@ -25,6 +23,7 @@ import { layoutTaglines, stackLines } from "./layout.mjs";
 import { bundledLetters, lettersFor } from "./letters.mjs";
 import { faceKey, linesOf } from "./lines.mjs";
 import { linePaint } from "./paint.mjs";
+import { byteLength, gzipLength, readBytes, toBase64 } from "./platform.mjs";
 import { registryOf } from "./registry.mjs";
 import { exitTime, num2, renderReveal, renderSvg } from "./svg.mjs";
 
@@ -272,7 +271,7 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
 
   let fontBytes;
   try {
-    fontBytes = readFileSync(paths.font);
+    fontBytes = readBytes(paths.font);
   } catch (e) {
     throw new ConfigError(`font.file: cannot read ${paths.font} (${e.code ?? e.message})`);
   }
@@ -285,16 +284,16 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
       `${layout.tooTall ? "raise tagline.maxHeight or size.height" : `raise size.width, tagline.fill or ${shorten}`}${lines.flat().some((l) => l.rows) ? ", or lower tagline.rows" : ""}`);
   }
   const inside = figs.length && cfg.tagline.field.preset !== NO_FIELD ? renderInside(headerCfg, layout, figs, laid.map((l) => l.lines), cfg.size, paint, room.of) : null;
-  const svg = renderSvg(cfg, g, field, layout, reveal, fontBytes.toString("base64"), {
+  const svg = renderSvg(cfg, g, field, layout, reveal, toBase64(fontBytes), {
     ...cards, inside, paint, letters: have ? lettersFor(new Set([...drawn, ...layers.overlay.join("")])) : [],
   });
 
-  const raw = Buffer.byteLength(svg);
+  const raw = byteLength(svg);
   const auto = cfg.budget.maxBytes === null;
   const target = Math.max(TARGET.bytes, Math.round((TARGET.bytes * H) / TARGET.height));
   const max = auto ? LIMIT * target : cfg.budget.maxBytes;
   const SMALLER = "Raw size ∝ frames × rows × columns: lower field.fps or field.loopSeconds, shrink size, or raise field.fontSize (fewer cells)." +
-    (inside ? ` The field inside the letters takes ${Buffer.byteLength(inside.markup)} of it: lower tagline.field.fps or loopSeconds, or raise its dot.` : "") +
+    (inside ? ` The field inside the letters takes ${byteLength(inside.markup)} of it: lower tagline.field.fps or loopSeconds, or raise its dot.` : "") +
     (reveal.depthBytes ? ` The depth of the letters takes ${reveal.depthBytes}: lower tagline.depth.size or sway.` : "");
   if (auto && raw > target && raw <= max)
     warnings.push(`banner is ${raw} bytes; under ${target} it loads faster. ${SMALLER}`);
@@ -308,7 +307,7 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
       `A number of bytes in budget.maxBytes fixes the limit, 0 disables the check.` +
       (wide.length
         ? ` ${cellsMode ? `field.cells "${cfg.field.cells}" draws` : "field.ramp has"} glyphs outside ASCII (${show(wide)}), which cost up to ` +
-          `${Math.max(...wide.map((c) => Buffer.byteLength(c)))} bytes each against 1: field.bands: 1 or field.fps: 0 brings the size down.`
+          `${Math.max(...wide.map((c) => byteLength(c)))} bytes each against 1: field.bands: 1 or field.fps: 0 brings the size down.`
         : "") +
       (warnings.length ? `\nWarnings before this error:\n${warnings.map((w) => `  ${w}`).join("\n")}` : ""),
     );
@@ -316,7 +315,7 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
 
   const stats = {
     rawBytes: raw,
-    gzipBytes: gzipSync(Buffer.from(svg)).length,
+    gzipBytes: await gzipLength(svg),
     size: `${W}x${H}`,
     cards: cfg.cards.length,
     frames: g.NF,

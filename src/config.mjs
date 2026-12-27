@@ -2,7 +2,6 @@
 // rejects unknown keys and checks types and ranges: a typo fails loudly instead
 // of rendering something subtly wrong. Preset options (field.options,
 // reveal.options) merge over their preset's defaults, not over DEFAULTS.
-import { isAbsolute, resolve } from "node:path";
 import {
   ConfigError, check, colourList, describe, didYouMean, expectObject, finite, fraction, hexColour, int, isObj, keywordOrPx, kind, nonNeg, oneOf, plainText, positive, unit,
 } from "./checks.mjs";
@@ -11,6 +10,7 @@ import { FIELD_PRESETS, NO_FIELD } from "./fields/index.mjs";
 import { INKS, LAYOUTS, OUTLINE_DEFAULTS, PATH_FONT_DEFAULTS, PLAIN, ROWS, fontFile, isOutlineFont, packagePath } from "./fonts.mjs";
 import { SET_NAME, SHAPE_SET, parseRamp } from "./glyphsets.mjs";
 import { LINE_DEFAULTS, linesOf, shapeKey } from "./lines.mjs";
+import { cwd, isAbsolute, resolve } from "./platform.mjs";
 import { registryOf, resolvePlugins } from "./registry.mjs";
 import { NO_SHADOW, SHADOWS } from "./shadow.mjs";
 import { hasShape, isBlock } from "./shape.mjs";
@@ -459,7 +459,7 @@ function wholeRate(fps, loopSeconds) {
  * and paths made absolute in place, so a resolved config resolves to itself.
  * size.height stays AUTO only with cards: their heights decide it (src/blocks.mjs).
  */
-export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
+export function resolveConfig(user = {}, { baseDir = cwd() } = {}) {
   if (isObj(user) && Object.hasOwn(user, "card"))
     throw new ConfigError('"card" became "cards: [{ ... }]", a list of cards inside the banner: move its keys into an entry ' +
       'of cards (mode follows from user / repo; card.data is the top-level data)');

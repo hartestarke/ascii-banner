@@ -3,6 +3,7 @@
 // draws it, become one snapshot that the offline `build` reads, so the banner
 // always builds the same.
 import { ConfigError } from "../checks.mjs";
+import { toBase64 } from "../platform.mjs";
 
 const GRAPHQL = "https://api.github.com/graphql";
 const TIMEOUT_MS = 20_000;
@@ -70,9 +71,9 @@ async function avatar(url) {
   const res = await request(url, { headers: { "user-agent": "ascii-banner" } }, "the avatar download");
   const type = res.headers.get("content-type")?.split(";")[0];
   if (type !== "image/png" && type !== "image/jpeg") throw new ConfigError(`fetch: the avatar is ${type}, not PNG or JPEG`);
-  const bytes = Buffer.from(await res.arrayBuffer());
+  const bytes = new Uint8Array(await res.arrayBuffer());
   if (bytes.length > AVATAR_MAX_BYTES) throw new ConfigError(`fetch: the avatar is ${bytes.length} bytes, over ${AVATAR_MAX_BYTES}`);
-  return { type, base64: bytes.toString("base64") };
+  return { type, base64: toBase64(bytes) };
 }
 
 /** Bytes per language summed over `nodes`, largest first. */

@@ -9,17 +9,18 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { assetPaths, buildBanner, ConfigError, DEFAULTS, NO_FIELD, PluginError, PRESET_GAMMA, resolveConfig } from "../src/index.mjs";
+import { assetPaths, buildBanner, ConfigError, DEFAULTS, NO_FIELD, PluginError, resolveConfig } from "../src/index.mjs";
 import { fetchCards } from "../src/card/index.mjs";
 import { stackOf } from "../src/checks.mjs";
 import { layTaglines, loadFace } from "../src/face.mjs";
 import { describeLayout, loadFlf } from "../src/figlet.mjs";
 import { NO_EXIT } from "../src/exits/index.mjs";
-import { SHADES, lookOf } from "../src/fields/looks.mjs";
+import { SHADES } from "../src/fields/looks.mjs";
 import { PLAIN, isOutlineFont } from "../src/fonts.mjs";
 import { bundledLetters } from "../src/letters.mjs";
 import { linesOf } from "../src/lines.mjs";
 import { loadConfig } from "../src/load.mjs";
+import { listPresets } from "../src/presets.mjs";
 import { registryOf } from "../src/registry.mjs";
 
 /** The highest port there is; `dev --port 0` takes any free one. */
@@ -246,12 +247,8 @@ async function fonts(argv) {
 async function presets(argv) {
   const { pos, flags } = parseArgs(argv, ["--config"], ["--json"]);
   if (pos.length) throw new ConfigError(`presets takes no positional arguments\n\n${USAGE}`);
-  const { names } = await namesOf(flags.config), { glyphSets, palettes } = names;
-  const listed = (kind, look) => Object.fromEntries(Object.entries(names[kind]).map(([name, p]) =>
-    [name, { ...look(p), options: p.defaults, ...(names.plugin[kind][name] && { plugin: names.plugin[kind][name] }) }]));
-  const fields = listed("fields", (p) => ({ ramp: p.ramp, bands: p.bands, gamma: p.gamma ?? PRESET_GAMMA, look: lookOf(p) }));
-  const reveals = listed("reveals", () => ({})), exits = listed("exits", () => ({}));
-  if (flags.json) return void console.log(JSON.stringify({ fields, reveals, exits, glyphSets, palettes }, null, 2));
+  const { names } = await namesOf(flags.config), list = listPresets(names), { fields, reveals, exits } = list;
+  if (flags.json) return void console.log(JSON.stringify(list, null, 2));
 
   const width = Math.max(...Object.keys(fields).map((n) => n.length));
   const options = (o) => Object.entries(o).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(", ") || "(no options)";

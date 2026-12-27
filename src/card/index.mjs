@@ -1,8 +1,8 @@
 // The cards' data: fetchCards(cfg, token) takes the GitHub snapshot of every
 // card (network); readCards(cfg) reads each card's entry back for the offline,
 // deterministic build. Rendering is ./render.mjs.
-import { readFileSync } from "node:fs";
 import { ConfigError } from "../checks.mjs";
+import { readText } from "../platform.mjs";
 import { cardKey, SNAPSHOT_VERSION } from "./fetch.mjs";
 
 export { cardKey, fetchCards, SNAPSHOT_VERSION } from "./fetch.mjs";
@@ -16,7 +16,7 @@ export function readCards(cfg, dataPath) {
   const path = dataPath ?? cfg.data;
   let snap;
   try {
-    snap = JSON.parse(readFileSync(path, "utf8"));
+    snap = JSON.parse(readText(path));
   } catch (e) {
     throw new ConfigError(`data: cannot read ${path} (${e.code ?? e.message}); run \`ascii-banner fetch\` first`);
   }

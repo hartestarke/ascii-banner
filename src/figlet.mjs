@@ -3,9 +3,9 @@
 // block fonts like ANSI Shadow are drawn for), fitting, and smushing by the six
 // controlled rules or universal smushing. Vertical layout, right-to-left fonts
 // and the code-tagged glyphs past '~' are not supported.
-import { readFileSync } from "node:fs";
 import { ConfigError } from "./checks.mjs";
 import { LAYOUTS } from "./fonts.mjs";
+import { readText } from "./platform.mjs";
 
 // Horizontal bits of the header's full_layout (figlet.c names); 1..32 are smushing rules 1..6.
 const SM_EQUAL = 1;
@@ -88,7 +88,7 @@ export function describeLayout(mode) {
 export function loadFlf(path, name = path, { layout = "full", marks = {} } = {}) {
   let text;
   try {
-    text = readFileSync(path, "utf8");
+    text = readText(path);
   } catch (e) {
     throw new ConfigError(`cannot read ${path} (${e.code ?? e.message})`);
   }
