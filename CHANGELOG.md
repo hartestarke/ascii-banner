@@ -4,6 +4,8 @@ Notable changes per version, newest first. Versions are git tags `vX.Y.Z` and fo
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-27
+
 - **Letters in 3D**: `tagline.depth: { size: 3 }`, for any font drawn in blocks, your own `.ttf` included (`depth: 3` for short). Once a line has settled its sides and undersides grow out behind the faces, sway as if one walked past, and fold up before an exit. `turn`, `tilt` and `perspective` set the view, `sway` and `seconds` the motion.
 - **Lines that differ**: a tagline can be a list of `{ text, font, rows, ink, layout, shadow, shadowGlyphs, depth, color, gradient }`, so a name in big letters can have a small line in other colours under it. Every reveal and exit takes them as they are.
 - **`plain`**, a font that is no font: one row of text as you type it. Thirty-two bundled fonts.
@@ -85,7 +87,8 @@ Upgrading from 0.3: a config made by `init` pins `size.height: 240` and `budget.
 
 - First release: a config-driven generator of animated ASCII-field SVG banners for GitHub READMEs. A travelling wave field precomputed into a CSS frame-flip loop, `ansi-shadow` taglines with a `decode` reveal, one config file, zero dependencies, Node ≥ 20.
 
-[Unreleased]: https://github.com/hartestarke/ascii-banner/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/hartestarke/ascii-banner/compare/v0.4.3...HEAD
+[0.4.3]: https://github.com/hartestarke/ascii-banner/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/hartestarke/ascii-banner/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/hartestarke/ascii-banner/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/hartestarke/ascii-banner/compare/v0.3.0...v0.4.0
