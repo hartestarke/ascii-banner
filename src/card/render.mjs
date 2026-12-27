@@ -18,6 +18,7 @@ import { ConfigError } from "../checks.mjs";
 import { resolveConfig } from "../config.mjs";
 import { bakeField, fieldGrid } from "../field.mjs";
 import { jitter } from "../jitter.mjs";
+import { fromBase64 } from "../platform.mjs";
 import { noiseRow } from "../reveals/common.mjs";
 import { autocontrast, decodeImage, ImageError, resample } from "./image.mjs";
 
@@ -212,7 +213,7 @@ function portrait(k, snap, adv, box) {
     };
   }
   if (!snap.avatar) throw new ImageError('the snapshot has no avatar; fetch again with portrait "avatar"');
-  const img = decodeImage(Buffer.from(snap.avatar.base64, "base64"));
+  const img = decodeImage(fromBase64(snap.avatar.base64));
   const px = PORTRAIT.fontSize * adv, py = PORTRAIT.pitch / 2;
   const cols = Math.floor(box / px + FIT_EPS);
   // rows stretched by the sample aspect, and even, so the image keeps its proportions

@@ -6,6 +6,7 @@ import { NO_FIELD } from "./fields/index.mjs";
 import { jitter } from "./jitter.mjs";
 import { textOf } from "./lines.mjs";
 import { colourAt } from "./paint.mjs";
+import { byteLength } from "./platform.mjs";
 import { renderDepth } from "./depth.mjs";
 import { KNOCKED, animate, keyframes, offCanvas } from "./reveals/common.mjs";
 import { registryOf } from "./registry.mjs";
@@ -149,7 +150,7 @@ export function renderReveal(cfg, layout, figs, pool, lines, { focus = null, can
     css: reveal.css + depth.css,
     overlay: `${depth.overlay}\n${reveal.overlay}`,
     knockout: reveal.knockout && depth.knockout + reveal.knockout,
-    depthBytes: Buffer.byteLength(depth.css + depth.overlay + depth.knockout),
+    depthBytes: byteLength(depth.css + depth.overlay + depth.knockout),
     reducedMotionCss: { stop: [...rm.stop, ...depth.stop], settle: rm.settle + depth.settle },
   };
 }

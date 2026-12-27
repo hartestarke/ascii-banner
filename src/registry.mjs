@@ -7,8 +7,6 @@
 // imports of its own, and it runs guarded: what it throws and what it returns
 // outside the contract is a PluginError naming the plugin and the preset.
 // Bundled presets run as they are: nothing is checked per cell for them.
-import { isAbsolute, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { ConfigError, PluginError, check, colourList, describe, didYouMean, hexColour, isObj, kind as typeName, plainText } from "./checks.mjs";
 import * as cells from "./exits/cells.mjs";
 import { EXIT_PRESETS } from "./exits/index.mjs";
@@ -21,6 +19,7 @@ import { jitter } from "./jitter.mjs";
 import { malformed } from "./markup.mjs";
 import { flipCss, flipbook } from "./matter.mjs";
 import { PALETTES } from "./palettes.mjs";
+import { fileURLToPath, isAbsolute, resolve } from "./platform.mjs";
 import * as common from "./reveals/common.mjs";
 import { REVEAL_PRESETS } from "./reveals/index.mjs";
 import { NO_SHADOW, SHADOWS } from "./shadow.mjs";

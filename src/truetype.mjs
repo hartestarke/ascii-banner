@@ -2,8 +2,8 @@
 // formats 4 and 12, simple and composite glyphs and the advance widths. A
 // variable font gives its default instance; hinting, kerning and ligatures
 // are left out, since a letter lands on whole text cells anyway.
-import { readFileSync } from "node:fs";
 import { ConfigError } from "./checks.mjs";
+import { readBytes } from "./platform.mjs";
 
 // The first four bytes of a font file.
 const TRUETYPE = new Set(["\0\x01\0\0", "true"]);
@@ -14,6 +14,8 @@ const OTHERS = {
   wOF2: "is a WOFF2 web font; give the .ttf it was made from",
 };
 const TABLES = ["head", "loca", "glyf", "cmap", "hhea", "hmtx"];
+/** The four characters that name what follows them in a font file. */
+const tagAt = (bytes, i) => String.fromCharCode(...bytes.subarray(i, i + 4));
 
 // Chords a quadratic curve is cut into: at a dozen rows to a letter more do not show.
 const CHORDS = 6;
@@ -34,11 +36,11 @@ const WORDS = 1, XY_VALUES = 2, ONE_SCALE = 8, MORE = 32, TWO_SCALES = 64, MATRI
 export function loadTrueType(path, name = path) {
   let buf;
   try {
-    buf = readFileSync(path);
+    buf = readBytes(path);
   } catch (e) {
     throw new ConfigError(`cannot read ${path} (${e.code ?? e.message})`);
   }
-  const magic = buf.toString("latin1", 0, 4);
+  const magic = tagAt(buf, 0);
   if (!TRUETYPE.has(magic)) throw new ConfigError(`${name} ${OTHERS[magic] ?? "is not a TrueType (.ttf) font"}`);
   const guard = (read) => (...args) => {
     try {
@@ -56,7 +58,7 @@ function parse(buf, name, guard) {
   const at = {};
   for (let i = 0, n = d.getUint16(4); i < n; i++) {
     const o = 12 + i * 16;
-    at[buf.toString("latin1", o, o + 4)] = d.getUint32(o + 8);
+    at[tagAt(buf, o)] = d.getUint32(o + 8);
   }
   const lack = TABLES.filter((t) => !(t in at));
   if (lack.length) throw new ConfigError(`${name} has no ${lack.join(", ")} table`);

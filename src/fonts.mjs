@@ -3,9 +3,8 @@
 // block fall back to: layout and shadowGlyphs for a figlet font, rows, ink and
 // shadow for an outline one, none for "plain". `file` and `notice` (provenance and licence) are
 // relative to the package root.
-import { isAbsolute } from "node:path";
-import { fileURLToPath } from "node:url";
 import { ANSI_SHADOW_MARKS } from "./marks.mjs";
+import { fileURLToPath, isAbsolute } from "./platform.mjs";
 
 /** `tagline.layout` values; figlet.mjs implements them. */
 export const LAYOUTS = ["full", "fit", "smush", "header"];

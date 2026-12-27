@@ -1,23 +1,25 @@
 // Image decoding for the card portrait, zero dependencies: what GitHub serves
 // as avatars, PNG (8-bit, not interlaced) and baseline JPEG (greyscale or
 // YCbCr). The accent portrait reads the luma, the natural one the colour.
-import { inflateSync } from "node:zlib";
+import { inflate } from "../platform.mjs";
 
 /** An unsupported or broken image; the message says which. */
 export class ImageError extends Error {}
 
-const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+const view = (b) => new DataView(b.buffer, b.byteOffset, b.byteLength);
+const u16 = (b, i) => view(b).getUint16(i), u32 = (b, i) => view(b).getUint32(i);
 
 /**
- * bytes → { width, height, gray, rgb }, both row-major in [0, 1], rgb three
+ * Uint8Array → { width, height, gray, rgb }, both row-major in [0, 1], rgb three
  * values a pixel (transparent PNG pixels over black); rgb is null for a JPEG
  * in a colour space other than greyscale or YCbCr.
  */
-export function decodeImage(bytes) {
-  const b = Buffer.from(bytes);
-  if (b.subarray(0, 8).equals(PNG_MAGIC)) return decodePng(b);
+export function decodeImage(b) {
+  if (PNG_MAGIC.every((v, i) => b[i] === v)) return decodePng(b);
   if (b[0] === 0xff && b[1] === 0xd8) return decodeJpeg(b);
-  throw new ImageError(`not a PNG or JPEG (starts ${b.subarray(0, 4).toString("hex")})`);
+  throw new ImageError(`not a PNG or JPEG (starts ${Array.from(b.subarray(0, 4), (v) => v.toString(16).padStart(2, "0")).join("")})`);
 }
 
 // ---- PNG -------------------------------------------------------------------
@@ -28,8 +30,8 @@ function decodePng(b) {
   let w = 0, h = 0, depth = 0, type = -1, interlace = 0, palette = null, trns = null;
   const idat = [];
   for (let i = 8; i + 8 <= b.length; ) {
-    const len = b.readUInt32BE(i), tag = b.toString("latin1", i + 4, i + 8), d = b.subarray(i + 8, i + 8 + len);
-    if (tag === "IHDR") [w, h, depth, type, interlace] = [d.readUInt32BE(0), d.readUInt32BE(4), d[8], d[9], d[12]];
+    const len = u32(b, i), tag = String.fromCharCode(...b.subarray(i + 4, i + 8)), d = b.subarray(i + 8, i + 8 + len);
+    if (tag === "IHDR") [w, h, depth, type, interlace] = [u32(d, 0), u32(d, 4), d[8], d[9], d[12]];
     else if (tag === "PLTE") palette = d;
     else if (tag === "tRNS") trns = d;
     else if (tag === "IDAT") idat.push(d);
@@ -42,7 +44,7 @@ function decodePng(b) {
   if (interlace) throw new ImageError("interlaced PNG is not supported");
   if (type === 3 && !palette) throw new ImageError("palette PNG without a PLTE chunk");
 
-  const raw = inflateSync(Buffer.concat(idat));
+  const raw = inflate(idat);
   const stride = w * ch;
   if (raw.length < h * (stride + 1)) throw new ImageError("PNG image data is truncated");
   const px = new Uint8Array(h * stride);
@@ -131,12 +133,12 @@ function decodeJpeg(b) {
     }
     if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) continue;
     if (m === 0xd9) break;
-    const len = b.readUInt16BE(i), seg = b.subarray(i + 2, i + len);
+    const len = u16(b, i), seg = b.subarray(i + 2, i + len);
     if (m === 0xdb) {
       for (let p = 0; p < seg.length; ) {
         const wide = seg[p] >> 4, id = seg[p] & 15, t = new Int32Array(64);
         p++;
-        for (let k = 0; k < 64; k++) t[ZIGZAG[k]] = wide ? seg.readUInt16BE(p + 2 * k) : seg[p + k];
+        for (let k = 0; k < 64; k++) t[ZIGZAG[k]] = wide ? u16(seg, p + 2 * k) : seg[p + k];
         p += wide ? 128 : 64;
         qt[id] = t;
       }
@@ -154,11 +156,11 @@ function decodeJpeg(b) {
         const o = 6 + 3 * k;
         comps.push({ id: seg[o], h: seg[o + 1] >> 4, v: seg[o + 1] & 15, tq: seg[o + 2] });
       }
-      frame = { height: seg.readUInt16BE(1), width: seg.readUInt16BE(3), comps };
+      frame = { height: u16(seg, 1), width: u16(seg, 3), comps };
     } else if (SOF_OTHER.has(m)) {
       throw new ImageError(m === 0xc2 ? "progressive JPEG is not supported (baseline only)" : `JPEG process 0x${m.toString(16)} is not supported (baseline only)`);
     } else if (m === 0xdd) {
-      restart = seg.readUInt16BE(0);
+      restart = u16(seg, 0);
     } else if (m === 0xda) {
       if (!frame) throw new ImageError("corrupt JPEG: scan before frame header");
       const ns = seg[0];
