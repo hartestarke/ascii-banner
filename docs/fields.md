@@ -111,7 +111,7 @@ different alphas. That one hue is what keeps the banner theme-neutral on
 GitHub: `<picture>` follows the OS colour scheme, not the GitHub theme, so a
 transparent banner has to read on light, dark and dimmed pages alike. Extra
 hues work as long as each one reads on both white and near-black. Taglines
-take `tagline.color` and `tagline.shadowColor` (see
+take `tagline.color` or `tagline.gradient`, and `tagline.shadowColor` (see
 [Reveals](reveals.md#config)). The [gallery](gallery/README.md#colours) has a
 sample of each.
 

@@ -17,13 +17,18 @@ export function loadFace(path, name, { layout, rows, ink }) {
 
 /**
  * Every line of every tagline, laid on one baseline, then the shadow cast:
- * taglines[p] = the lines of tagline p.
+ * taglines[p] = the lines of tagline p. A line of an outline font ends where its
+ * ink does, so one with neither descender nor shadow gets a blank row under it
+ * before the next.
  */
 export function layTaglines(face, taglines, { shadow, missing }) {
   const laid = taglines.map((t, p) => t.split("\n").map((line) => face.lay(line, missing, `taglines[${p}]`)));
   const most = Math.max(0, ...laid.flat().map((l) => l.rise));
-  return laid.map((lines) => lines.map(({ rows, rise, spans }) => {
-    const line = { rows: [...Array(most - rise).fill(" ".repeat(rows[0].length)), ...rows], spans };
-    return shadow === NO_SHADOW ? line : castShadow(line, shadow);
+  return laid.map((lines) => lines.map(({ rows, rise, spans }, l) => {
+    const blank = " ".repeat(rows[0].length);
+    const line = { rows: [...Array(most - rise).fill(blank), ...rows], spans };
+    if (shadow !== NO_SHADOW) return castShadow(line, shadow);
+    if (rise && rise === rows.length && l < lines.length - 1) line.rows.push(blank);
+    return line;
   }));
 }

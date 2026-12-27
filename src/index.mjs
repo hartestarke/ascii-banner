@@ -174,7 +174,7 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
     if (lack.length)
       throw new ConfigError(
         `the bundled font has no glyph for ${show(lack)} (from ${from.join(", ")}). ` +
-        `Remove them, or subset your own font with those glyphs and pass it as font.file (see README "Custom font").`,
+        `Remove them, or subset your own font with those glyphs and pass it as font.file (see README "Another embedded font").`,
       );
   } else {
     warnings.push(`custom font.file: glyph coverage not checked — it must contain ${show(drawn)}` +

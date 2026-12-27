@@ -11,14 +11,14 @@ export default {
 
   // The base hue: field, taglines and shadows are this colour at different
   // alphas, so the banner reads on light, dark and dimmed themes alike.
-  // tagline.color / shadowColor and field.colors / gradient override it per part.
+  // tagline.color / gradient / shadowColor and field.colors / gradient override it per part.
   accent: "#E62D42",
 
   // Lines revealed one after another, in this order; [] = field only. "\n"
   // breaks one into lines ("two\nlines"; raise tagline.maxHeight for them). The
-  // default font, ANSI Shadow, is caps only (lowercase renders as caps); the
-  // other bundled fonts have lowercase. A character the font lacks renders as
-  // its "?" glyph, one it has no shape for (+ = and quotes in ANSI Shadow) as
+  // default font, ANSI Shadow, is caps only (lowercase renders as caps); most
+  // others have lowercase. A character the font lacks renders as
+  // its "?" glyph, one it has no shape for as
   // nothing, both with a build warning.
   taglines: ["hello world", "ascii banner", "make it yours"],
 
@@ -35,17 +35,28 @@ export default {
     lineHeight: 1.2, // em, row pitch; block glyphs span -0.3..1.02em, so ≤ 1.32 stays seamless
     shadowAlpha: 0.5, // alpha of the shadow strokes vs the solid blocks
     color: null, // #rrggbb of the letters and the reveal's noise and cursor; null = accent
-    shadowColor: null, // #rrggbb of the shadow strokes, drawn at shadowAlpha; null = color
+    gradient: null, // 2–8 #rrggbb stops, top → bottom over the letters, in place of color
+    shadowColor: null, // #rrggbb of the shadow strokes, drawn at shadowAlpha; null = as the letters
     knockout: 6, // px the field is cleared around the letters; 0 = off
-    // A bundled figlet font (`ascii-banner fonts` lists them: standard, slant,
-    // big, small, shadow, ...) or a path to any .flf, relative to this file.
+    // A bundled font (`ascii-banner fonts` lists them: sans, poster, gothic,
+    // brush, neon, standard, slant, ...) or a path to any .ttf or .flf,
+    // relative to this file.
     font: "ansi-shadow",
-    // Glyph spacing: "full" (butted together), "fit" (moved together until they
+    // A shadow for a font that has none drawn in: "line" (box-drawing strokes),
+    // "shade" (░) or "none"; null = the font's default ("line" for marquee).
+    shadow: null,
+    // Outline fonts only (.ttf: sans, poster, slab, marquee, stencil, techno,
+    // speed, neon, gothic, brush, swash, horror): text rows of a capital, 3 to
+    // 24, and what the letters are drawn with, "blocks", "solid" or "ascii".
+    // null = the font's default.
+    rows: null,
+    ink: null,
+    // Figlet fonts only (.flf): glyph spacing, "full" (butted together), "fit" (moved together until they
     // touch), "smush" (merged where they touch) or "header" (as the .flf says).
     // null = the font's default: "full" for ansi-shadow and the block faces,
     // whose spacing is drawn in; "header" for the FIGlet fonts and paths.
     layout: null,
-    // Figlet glyphs drawn at shadowAlpha; all others are solid. null = the
+    // Figlet fonts only: glyphs drawn at shadowAlpha; all others are solid. null = the
     // font's default: "═║╔╗╚╝" for ansi-shadow, "░" for blocks-shadow, "▇▉"
     // for blocks-3d, "" (single tone) for every
     // other font and for paths.

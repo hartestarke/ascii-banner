@@ -9,5 +9,9 @@
 - It is widely redistributed with figlet.js, pyfiglet and similar packages.
 - No explicit licence was found. It is included here as-is, unmodified.
 
-To use a different figlet font, point `tagline.font` in `banner.config.mjs` at
-any `.flf` file; this one is then not used at all.
+The font has no shape for `+ = | { } \ ~`, quotes and `` ` ``. Those are drawn by
+this project (`src/marks.mjs`, MIT) and put in when the font is read; the file is
+left as it is.
+
+To use a different font, point `tagline.font` in `banner.config.mjs` at
+any `.flf` or `.ttf` file, or at a bundled one: `marquee` is the closest; this one is then not used at all.

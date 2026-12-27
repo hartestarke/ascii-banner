@@ -2,13 +2,13 @@
 
 # ascii-banner
 
-An animated ASCII banner for your GitHub README, baked into one self-contained SVG. A brightness field is pushed through a glyph ramp and precomputed into a CSS frame-flip loop, because README images allow no JavaScript. Taglines set in a figlet font appear on top, one after another. Seventeen field presets (or your own function, or none), eight reveals (or none), nineteen bundled fonts and nine glyph sets, all picked in one config file. Inside it, any number of [info cards](#info-cards) of you or your repositories, neofetch-style, with live numbers from GitHub, come out of the field. Zero dependencies, Node ≥ 20.
+An animated ASCII banner for your GitHub README, baked into one self-contained SVG. A brightness field is pushed through a glyph ramp and precomputed into a CSS frame-flip loop, because README images allow no JavaScript. Taglines appear on top, set in a figlet font or any TrueType font drawn into text cells, one after another. Seventeen field presets (or your own function, or none), eight reveals (or none), thirty-one bundled fonts and nine glyph sets, all picked in one config file. Inside it, any number of [info cards](#info-cards) of you or your repositories, neofetch-style, with live numbers from GitHub, come out of the field. Zero dependencies, Node ≥ 20.
 
 ## Examples
 
-Eight looks from [`docs/examples/`](docs/examples), one for each reveal and each in colours of its own; open a line for its config, `npm run examples` rebuilds them. The scenes make room for the text themselves: `tagline.x: 0` or `1` puts it at either edge and the scene on the other side, `taglines: []` leaves the scene alone in the middle ([docs/fields.md](docs/fields.md#placement)).
+Eight looks from [`docs/examples/`](docs/examples), one for each reveal, each in colours and a font of its own; open a line for its config, `npm run examples` rebuilds them. The scenes make room for the text themselves: `tagline.x: 0` or `1` puts it at either edge and the scene on the other side, `taglines: []` leaves the scene alone in the middle ([docs/fields.md](docs/fields.md#placement)).
 
-<img src="docs/examples/blackhole-infall.svg" width="880" alt="a black hole with its accretion disc in amber ASCII; two-line taglines stream out of the disc, settle, and are drawn back into the hole">
+<img src="docs/examples/blackhole-infall.svg" width="880" alt="a black hole with its accretion disc in amber ASCII; condensed two-line taglines, amber above and rust below, stream out of the disc, settle, and are drawn back into the hole">
 
 <details>
 <summary><code>blackhole</code> field, <code>infall</code> reveal</summary>
@@ -16,8 +16,8 @@ Eight looks from [`docs/examples/`](docs/examples), one for each reveal and each
 ```js
 export default {
   accent: "#D97706",
-  taglines: ["beyond\nthe edge", "counting\nstars", "let it\nexist"],
-  tagline: { x: 0, margin: 5, maxHeight: 0.6, knockout: 8 },
+  taglines: ["Beyond\nthe edge", "Counting\nstars", "Let it\nexist"],
+  tagline: { font: "poster", gradient: ["#F59E0B", "#C2410C"], x: 0, margin: 5, maxHeight: 0.8, knockout: 8 },
   field: {
     preset: "blackhole", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8, stillAt: 3,
     colors: ["#9A3412", "#C2570C", "#E08A00"],
@@ -28,7 +28,7 @@ export default {
 
 </details>
 
-<img src="docs/examples/eye-typewriter.svg" width="880" alt="a reptile's eye in green ASCII that turns to the text beside it and blinks while a cursor types “i see you”">
+<img src="docs/examples/eye-typewriter.svg" width="880" alt="a reptile's eye in green ASCII that turns to the text beside it and blinks while a cursor types “I see you” in dripping letters">
 
 <details>
 <summary><code>eye</code> field, <code>typewriter</code> reveal</summary>
@@ -36,8 +36,8 @@ export default {
 ```js
 export default {
   accent: "#65A30D",
-  taglines: ["i see\nyou", "do not\nblink"],
-  tagline: { x: 0, font: "blocks-shadow", margin: 5, maxHeight: 0.6, knockout: 8 },
+  taglines: ["I see\nyou", "Do not\nblink"],
+  tagline: { font: "horror", x: 0, margin: 5, maxHeight: 0.8, knockout: 8 },
   field: {
     preset: "eye", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8, stillAt: 3,
     colors: ["#3F6212", "#65A30D", "#A3A30D"],
@@ -48,7 +48,7 @@ export default {
 
 </details>
 
-<img src="docs/examples/tornado-glitch.svg" width="880" alt="a slate-blue tornado in ASCII at the left; at the right “storm warning” jumps in slices like a bad signal, then holds still">
+<img src="docs/examples/tornado-glitch.svg" width="880" alt="a slate-blue tornado in ASCII at the left; at the right “Storm warning” in stencil letters jumps in slices like a bad signal, then holds still">
 
 <details>
 <summary><code>tornado</code> field, <code>glitch</code> reveal</summary>
@@ -56,8 +56,8 @@ export default {
 ```js
 export default {
   accent: "#5B8DB8",
-  taglines: ["storm\nwarning", "take\ncover"],
-  tagline: { x: 1, margin: 5, maxHeight: 0.6, knockout: 8 },
+  taglines: ["Storm\nwarning", "Take\ncover"],
+  tagline: { font: "stencil", x: 1, margin: 4, maxHeight: 0.8, knockout: 8 },
   field: {
     preset: "tornado", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8, stillAt: 3,
     colors: ["#64748B", "#5B7FA6", "#5B8DB8"],
@@ -68,7 +68,7 @@ export default {
 
 </details>
 
-<img src="docs/examples/fire-dissolve.svg" width="880" alt="orange flames with crimson edges and sparks in ASCII out of a fluid simulation; red two-line taglines appear cell by cell">
+<img src="docs/examples/fire-dissolve.svg" width="880" alt="orange flames with crimson edges and sparks in ASCII out of a fluid simulation; slab letters shaded from yellow to dark red appear cell by cell">
 
 <details>
 <summary><code>fire</code> field, <code>dissolve</code> reveal</summary>
@@ -76,8 +76,8 @@ export default {
 ```js
 export default {
   accent: "#E62D42",
-  taglines: ["burn\nafter", "make it\nwork"],
-  tagline: { x: 0, margin: 5, maxHeight: 0.6, knockout: 8 },
+  taglines: ["Burn\nafter", "Make it\nwork"],
+  tagline: { font: "slab", gradient: ["#F59E0B", "#E62D42", "#B91C1C"], x: 0, margin: 5, maxHeight: 0.8, knockout: 8 },
   field: {
     preset: "fire", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 12, loopSeconds: 8, stillAt: 3,
     colors: ["#B91C1C", "#E62D42", "#F97316"],
@@ -88,7 +88,7 @@ export default {
 
 </details>
 
-<img src="docs/examples/jellyfish-decrypt.svg" width="880" alt="a jellyfish in ASCII, blue at the tentacles and pink at the bell, swims off by pulses; violet taglines lock in out of noise">
+<img src="docs/examples/jellyfish-decrypt.svg" width="880" alt="a jellyfish in ASCII, blue at the tentacles and pink at the bell, swims off by pulses; fat italic letters from violet to pink lock in out of noise">
 
 <details>
 <summary><code>jellyfish</code> field, <code>decrypt</code> reveal</summary>
@@ -96,8 +96,8 @@ export default {
 ```js
 export default {
   accent: "#8A5CF6",
-  taglines: ["go with\nthe flow", "deep\nbreath"],
-  tagline: { x: 0, font: "blocks", margin: 5, maxHeight: 0.6, knockout: 8 },
+  taglines: ["Go with\nthe flow", "Deep\nbreath"],
+  tagline: { font: "swash", gradient: ["#8A5CF6", "#DB2777"], x: 0, margin: 4, maxHeight: 0.8, knockout: 8 },
   field: {
     preset: "jellyfish", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 10, loopSeconds: 8, stillAt: 3,
     gradient: ["#2D8CE6", "#2D8CE6", "#8A5CF6", "#DB2777"],
@@ -127,7 +127,7 @@ export default {
 
 </details>
 
-<img src="docs/examples/caustics-wipe.svg" width="880" alt="cyan caustics in shape cells, like light on the floor of a pool; thin block taglines wiped in from the centre">
+<img src="docs/examples/caustics-wipe.svg" width="880" alt="cyan caustics in shape cells, like light on the floor of a pool; handwritten taglines wiped in from the centre">
 
 <details>
 <summary><code>caustics</code> field, <code>wipe</code> reveal</summary>
@@ -135,8 +135,8 @@ export default {
 ```js
 export default {
   accent: "#0891B2",
-  taglines: ["shallow water", "wipe center"],
-  tagline: { font: "blocks-thin", maxHeight: 0.4, knockout: 8 },
+  taglines: ["Shallow water", "Deep breath"],
+  tagline: { font: "brush", maxHeight: 0.6, knockout: 8 },
   field: {
     preset: "caustics", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8, stillAt: 3,
     colors: ["#0E7490", "#0891B2", "#06B6D4"],
@@ -147,7 +147,7 @@ export default {
 
 </details>
 
-<img src="docs/examples/rain-scramble.svg" width="880" alt="violet and magenta rain; “neon rain” settles left to right out of classic ASCII noise">
+<img src="docs/examples/rain-scramble.svg" width="880" alt="violet and magenta rain; “Neon rain” in letters bent out of four neon tubes settles left to right out of classic ASCII noise">
 
 <details>
 <summary><code>rain</code> field, <code>scramble</code> reveal</summary>
@@ -155,8 +155,8 @@ export default {
 ```js
 export default {
   accent: "#DB2777",
-  taglines: ["neon rain", "after dark"],
-  tagline: { maxHeight: 0.42, shadowColor: "#8A5CF6" },
+  taglines: ["Neon rain", "After dark"],
+  tagline: { font: "neon", gradient: ["#DB2777", "#8A5CF6"], maxHeight: 0.6 },
   field: { preset: "rain", loopSeconds: 12, options: { columns: 0.6 }, colors: ["#8A5CF6", "#A855F7", "#DB2777"] },
   reveal: { preset: "scramble", seconds: 2, hold: 4, pool: "classic" },
 };
@@ -236,7 +236,7 @@ export default {
 
 ## Pick a look
 
-The previews are animated SVGs: 440 × 120, a 6 s field loop at 6 fps, default options, the `ansi-shadow` font. The colours are only there to tell them apart: every preset draws in your `accent`, or in the hues you give it. `npm run gallery` rebuilds them; the [gallery page](docs/gallery/README.md) lists their sizes and shows all nineteen fonts.
+The previews are animated SVGs: 440 × 120, a 6 s field loop at 6 fps, default options, the `ansi-shadow` font unless it says another. The colours are only there to tell them apart: every preset draws in your `accent`, or in the hues you give it. `npm run gallery` rebuilds them; the [gallery page](docs/gallery/README.md) lists their sizes and shows all thirty-one fonts.
 
 **Fields** (`field.preset`; tune with `field.options`, see [docs/fields.md](docs/fields.md)):
 
@@ -315,6 +315,44 @@ The previews are animated SVGs: 440 × 120, a 6 s field loop at 6 fps, default o
 </tr>
 </table>
 
+**Fonts** (`tagline.font`, see [docs/fonts.md](docs/fonts.md)): twelve outline fonts with it, and any TrueType file of yours, drawn into text cells at the size you ask for (`tagline.font: "./Lobster.ttf"`, `tagline.rows`); nineteen figlet and block fonts besides are on the [gallery page](docs/gallery/README.md#fonts), and any `.flf` works too:
+
+<table>
+<tr>
+<td align="center"><img src="docs/gallery/font-sans.svg" width="290" alt="sans font"><br><code>sans</code></td>
+<td align="center"><img src="docs/gallery/font-poster.svg" width="290" alt="poster font"><br><code>poster</code></td>
+<td align="center"><img src="docs/gallery/font-slab.svg" width="290" alt="slab font"><br><code>slab</code></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/gallery/font-marquee.svg" width="290" alt="marquee font"><br><code>marquee</code></td>
+<td align="center"><img src="docs/gallery/font-stencil.svg" width="290" alt="stencil font"><br><code>stencil</code></td>
+<td align="center"><img src="docs/gallery/font-techno.svg" width="290" alt="techno font"><br><code>techno</code></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/gallery/font-speed.svg" width="290" alt="speed font"><br><code>speed</code></td>
+<td align="center"><img src="docs/gallery/font-neon.svg" width="290" alt="neon font"><br><code>neon</code></td>
+<td align="center"><img src="docs/gallery/font-gothic.svg" width="290" alt="gothic font"><br><code>gothic</code></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/gallery/font-brush.svg" width="290" alt="brush font"><br><code>brush</code></td>
+<td align="center"><img src="docs/gallery/font-swash.svg" width="290" alt="swash font"><br><code>swash</code></td>
+<td align="center"><img src="docs/gallery/font-horror.svg" width="290" alt="horror font"><br><code>horror</code></td>
+</tr>
+</table>
+
+**Letters** (`tagline.gradient`, `tagline.shadow`, `tagline.ink`, see [docs/fonts.md](docs/fonts.md#taglineshadow)):
+
+<table>
+<tr>
+<td align="center"><img src="docs/gallery/letters-gradient.svg" width="440" alt="letters under a gradient"><br><code>gradient</code></td>
+<td align="center"><img src="docs/gallery/letters-shadow-line.svg" width="440" alt="letters with a line shadow"><br><code>shadow: "line"</code></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/gallery/letters-shadow-shade.svg" width="440" alt="letters with a shade shadow"><br><code>shadow: "shade"</code></td>
+<td align="center"><img src="docs/gallery/letters-ink-ascii.svg" width="440" alt="letters drawn in ASCII characters"><br><code>ink: "ascii"</code></td>
+</tr>
+</table>
+
 **Glyph sets** (`field.ramp`, `reveal.pool`; the sets beyond ASCII with `field.bands: 1`, see [docs/fields.md](docs/fields.md#the-field-block)):
 
 <table>
@@ -368,7 +406,7 @@ export default {
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `size.width`, `size.height` | `880`, `"auto"` | viewBox in px; the `<img>` scales it. `"auto"` = as tall as the taglines and the cards need (240 without cards); px = a fixed canvas they must fit into. Raw file size grows with width × height |
-| `accent` | `"#E62D42"` | the base hue: field, taglines and shadows default to this colour at different alphas, so the banner reads on every theme. `tagline.color` / `shadowColor` and `field.colors` / `gradient` override it per part |
+| `accent` | `"#E62D42"` | the base hue: field, taglines and shadows default to this colour at different alphas, so the banner reads on every theme. `tagline.color` / `gradient` / `shadowColor` and `field.colors` / `gradient` override it per part |
 | `taglines` | `["hello world", "ascii banner", "make it yours"]` | lines revealed one after another; `[]` = pure field. `"\n"` breaks one into lines. A character the font lacks renders as its `?`, one it has no shape for (`+`, `=` and quotes in `ansi-shadow`) as nothing, and the build warns of both |
 
 ### `tagline`
@@ -383,11 +421,15 @@ export default {
 | `tagline.lineHeight` | `1.2` | row pitch in em; block glyphs span -0.3..1.02 em, so ≤ 1.32 stays seamless |
 | `tagline.shadowAlpha` | `0.5` | alpha of the shadow glyphs vs the solid ones |
 | `tagline.color` | `null` | `#rrggbb` of the letters and of what a reveal draws in letter colour (scramble and decrypt noise, glitch flashes, typewriter cursor); `null` = `accent` |
-| `tagline.shadowColor` | `null` | `#rrggbb` of the shadow glyphs, still at `shadowAlpha`; `null` = `tagline.color` |
+| `tagline.gradient` | `null` | 2–8 `#rrggbb` stops spread top → bottom over the letters, and what a reveal draws in their colour; not with `color` |
+| `tagline.shadowColor` | `null` | `#rrggbb` of the shadow glyphs, still at `shadowAlpha`; `null` = as the letters |
 | `tagline.knockout` | `6` | px of field cleared around the letters; `0` = off |
-| `tagline.font` | `"ansi-shadow"` | a bundled font (`ascii-banner fonts` lists them) or a path to any `.flf`, relative to the config file; an unknown name fails with the list. `ansi-shadow` and the block faces are caps only |
-| `tagline.layout` | `null` | glyph spacing: `"full"` (butted), `"fit"` (moved until they touch), `"smush"` (merged where they touch), `"header"` (as the `.flf` says); `null` = the font's default: `"full"` for `ansi-shadow` and the block faces, `"header"` for the FIGlet fonts and paths |
-| `tagline.shadowGlyphs` | `null` | figlet glyphs drawn at `shadowAlpha`; `null` = the font's set (`"═║╔╗╚╝"` for `ansi-shadow`, `"░"` for `blocks-shadow`, `"▇▉"` for `blocks-3d`, `""` = single tone otherwise) |
+| `tagline.font` | `"ansi-shadow"` | a bundled font (`ascii-banner fonts` lists them) or a path to any `.flf` or `.ttf`, relative to the config file; an unknown name fails with the list. `ansi-shadow`, the block faces, `marquee`, `speed`, `neon` and `horror` are caps only |
+| `tagline.shadow` | `null` | a shadow cast down and to the right by a font that has none drawn in: `"line"` (`═║╔╗╚╝`, as ANSI Shadow has it), `"shade"` (`░`) or `"none"`; `null` = the font's default, `"line"` for `marquee`, else `"none"` |
+| `tagline.rows` | `null` | outline fonts: text rows of a capital, 3 to 24; more = finer letters in smaller type; `null` = the font's default, 6 to 9 |
+| `tagline.ink` | `null` | outline fonts: what the letters are drawn with: `"blocks"` (quarter blocks), `"solid"` (whole `█` cells) or `"ascii"`; `null` = `"blocks"` |
+| `tagline.layout` | `null` | figlet fonts: glyph spacing: `"full"` (butted), `"fit"` (moved until they touch), `"smush"` (merged where they touch), `"header"` (as the `.flf` says); `null` = the font's default: `"full"` for `ansi-shadow` and the block faces, `"header"` for the FIGlet fonts and paths |
+| `tagline.shadowGlyphs` | `null` | figlet fonts: glyphs drawn at `shadowAlpha`; `null` = the font's set (`"═║╔╗╚╝"` for `ansi-shadow`, `"░"` for `blocks-shadow`, `"▇▉"` for `blocks-3d`, `""` = single tone otherwise) |
 | `tagline.width` | `"full"` | the taglines' block at the top left, whose width and height `fill`, `maxHeight` and `x` are fractions of: `"full"`, `"half"` (cards fill the rest of its row) or px |
 | `tagline.height` | `null` | px; `null` = 240, or the whole canvas when there are no cards and `size.height` is px |
 
@@ -452,20 +494,20 @@ export default {
 ascii-banner init [dir] [--force]                    # write the commented banner.config.mjs into dir (default .)
 ascii-banner build [--config <path>] [--out <path>] [--data <path>]  # render it, cards from the snapshot (default ./banner.config.mjs → ./banner.svg)
 ascii-banner fetch [--config <path>] [--out <path>]  # snapshot GitHub for every card (default → data); needs GITHUB_TOKEN
-ascii-banner fonts [--sample <text>]                 # list the bundled tagline fonts; --sample renders <text> in each
+ascii-banner fonts [--sample <text>] [--font <name or path>] [--rows <n>]  # list the bundled fonts; --sample sets <text> in each, or in --font alone: a bundled one, a .ttf or a .flf
 ascii-banner presets [--json]                        # list the field and reveal presets with their option defaults
 ```
 
-Run it as `npx --yes github:hartestarke/ascii-banner <command>`, or `node bin/ascii-banner.mjs <command>` in a clone. `--config`, `--out` and `--data` are relative to the current directory, paths inside the config (`tagline.font`, `font.file`, `data`) to the config file. Exit codes: 0 ok, 1 config/user error, 2 bug.
+Run it as `npx --yes github:hartestarke/ascii-banner <command>`, or `node bin/ascii-banner.mjs <command>` in a clone. `--config`, `--out`, `--data` and `--font` are relative to the current directory, paths inside the config (`tagline.font`, `font.file`, `data`) to the config file. Exit codes: 0 ok, 1 config/user error, 2 bug.
 
 ## Docs
 
 - [docs/fields.md](docs/fields.md): every field preset, its options and bytes; glyph sets, colours, no field and a still field; writing a `sample` function or a preset.
 - [docs/reveals.md](docs/reveals.md): the reveal contract, every preset's options and bytes, `tagline.color`, `reveal.pool`; writing a preset.
-- [docs/fonts.md](docs/fonts.md): the bundled fonts, `tagline.font`, `tagline.layout`, `tagline.shadowGlyphs`.
+- [docs/fonts.md](docs/fonts.md): the bundled fonts, a font of your own, `tagline.rows`, `ink`, `shadow`, `layout` and `shadowGlyphs`.
 - [docs/block-fonts.md](docs/block-fonts.md): the five original block faces, their bitmap format and generator.
 - [docs/card.md](docs/card.md): info cards in the banner: layout, reveals, intro and backdrops, rows, activity, portrait and looks, the daily workflow, what the snapshot keeps, size.
-- [docs/gallery/README.md](docs/gallery/README.md): every field, reveal, font and glyph set rendered small, and three colour samples.
+- [docs/gallery/README.md](docs/gallery/README.md): every field, reveal, font and glyph set rendered small, and samples of what letters and colours can do.
 - [CHANGELOG.md](CHANGELOG.md): what changed in each version and what breaks a config on upgrade.
 
 ## Hacking
@@ -488,9 +530,9 @@ export default {
 
 A reusable field or reveal is a preset: a module in `src/fields/` or `src/reveals/` plus one registry line; [docs/fields.md](docs/fields.md) and [docs/reveals.md](docs/reveals.md) give the contract.
 
-**Another figlet font.** `tagline.font: "./fonts/doom.flf"` (relative to the config file). Glyphs not in the font render as its `?`; set `tagline.shadowGlyphs` to whatever that font uses for its shadow, or leave it `null` for a single tone.
+**Another tagline font.** `tagline.font: "./fonts/Lobster.ttf"` (relative to the config file); see it first with `ascii-banner fonts --font ./fonts/Lobster.ttf --sample "Hello"`. Letters beyond ASCII work if the font has them. A figlet font goes the same way, `"./fonts/doom.flf"`: glyphs not in the font render as its `?`; set `tagline.shadowGlyphs` to whatever that font uses for its shadow, or leave it `null` for a single tone.
 
-**Custom font.** The bundled subset covers printable ASCII, a few dots, Box Drawing, Block Elements and the Geometric Shapes JetBrains Mono has (303 glyphs, listed in `fonts/NOTICE.md`). For anything else, subset your own monospace font and point `font.file` at it (set `font.advance` if it isn't 0.6 em, and `font.blockHeight` for `cells: "half"` if its `█` isn't 1.32 em tall):
+**Another embedded font.** The bundled subset covers printable ASCII, a few dots, Box Drawing, Block Elements and the Geometric Shapes JetBrains Mono has (303 glyphs, listed in `fonts/NOTICE.md`). For anything else, subset your own monospace font and point `font.file` at it (set `font.advance` if it isn't 0.6 em, and `font.blockHeight` for `cells: "half"` if its `█` isn't 1.32 em tall):
 
 ```sh
 pyftsubset YourMono.ttf --text-file=glyphs.txt --flavor=woff2 \
@@ -505,7 +547,7 @@ pyftsubset YourMono.ttf --text-file=glyphs.txt --flavor=woff2 \
 - **Embedded font.** A JetBrains Mono subset is inlined as base64: identical rendering everywhere and an exact column pitch, so no overscan columns. Its layout tables are stripped (and `font-variant-ligatures:none` is set), so `//` `||` `??` never ligate.
 - **Field.** The preset (or `field.sample`) gives a brightness in [0, 1] for every cell of every frame. Presets use whole cycles and whole drifts per loop, so the seam is exact; the build checks it. Each value lands on a ramp level, and the levels fold into one to three alpha bands. Every frame row is written in whichever of two encodings is shorter: one `<text>` per band, or one `<text>` with a `<tspan>` per glyph run. Dense, banded fields favour the first, sparse ones the second. A CSS animation flips the frames. Each band fills with its `field.colors` entry, or with one horizontal `<linearGradient>` across the width at the band's alpha when `field.gradient` is set.
 - **No field, a still field.** `field.preset: "none"` writes no frames and no knockout mask; `field.fps: 0` writes the one frame at `stillAt` and no flipbook animation, so with a single tagline and `reveal.preset: "none"` the SVG has no `@keyframes` at all.
-- **Taglines.** Figlet rows, two-tone: the font's shadow glyphs at `shadowAlpha` in `tagline.shadowColor`, the rest solid in `tagline.color` (both the accent by default). Each line owns a slot in the tagline loop, is hidden outside it, reveals over `seconds` and then holds settled; the settled line is identical whichever reveal drew it.
+- **Taglines.** Rows of glyphs, two-tone: the shadow's at `shadowAlpha` in `tagline.shadowColor`, the rest solid in `tagline.color` (both the accent by default) or under a `<linearGradient>`. A figlet font has its rows ready; an outline font's letters are cut into cells at build time, and each cell takes the glyph whose ink lies most like the letter there, the way shape cells draw a field. The font file itself does not go into the SVG. Each line owns a slot in the tagline loop, is hidden outside it, reveals over `seconds` and then holds settled; the settled line is identical whichever reveal drew it.
 - **Reveals.** Each preset hides and shows with CSS-animated clips, masks and transforms. `scramble` gives every figlet row its own clip window, stepping in whole columns along a shared uneven pace plus a bounded per-row wander, with a band of cycling ramp glyphs running ahead. `decrypt` shows the whole line as cycling noise from the first tick and locks cells in a left-to-right sweep that is ragged cell by cell: every cell belongs to one of a few interleaved lanes whose fronts trail each other. `typewriter` types the line letter by letter behind a cursor. `wipe` scales one mask rect from the edge it starts at. `dissolve` fills the mask with a dither `<pattern>` whose cells switch on at their threshold tick, so it costs matrix² animations however long the line is. `fall` drops glyph groups into place, and `glitch` jumps rows sideways and flashes noise.
 - **Firefox.** Firefox ignores CSS transforms on a `clipPath`'s children, so the clipped group moves and an inner group counter-moves the glyphs.
 - **Knockout.** A mask clears the field around the letters (stroke dilation), which keeps the tagline legible on any page colour and over the field's hot zones. It opens only where text is visible: with the scramble front, under the wipe window, with each falling group. Opened up front, the letter-shaped hole would give the line away before it appears.
@@ -518,6 +560,7 @@ pyftsubset YourMono.ttf --text-file=glyphs.txt --flavor=woff2 \
 - `fonts/figlet/*.flf`: thirteen fonts verbatim from the official FIGlet distribution, BSD-3-Clause (`fonts/figlet/LICENSE`); `fonts/figlet/NOTICE.md` records the source commit and every author named in the headers.
 - `fonts/block/*.flf`: `blocks`, `blocks-shadow`, `blocks-thin`, `pixel` and `blocks-3d`, drawn for this project and generated from `fonts/block/src/hairline.txt` by `tools/mkfont.mjs`; MIT like the rest of the repo (`fonts/block/NOTICE.md`).
 - `fonts/ansi-shadow.flf`: figlet "ANSI Shadow", author unknown, no explicit licence found; see `fonts/ANSI-SHADOW-NOTICE.md`. Swap it via `tagline.font`.
+- `fonts/outline/*.ttf`: twelve fonts cut out of open ones of Google Fonts and renamed, SIL Open Font License 1.1 (`fonts/outline/OFL.txt`); `fonts/outline/NOTICE.md` names the originals and their authors.
 - `src/fields/sharks.mjs`: shark outlines after [ascii-sharks](https://github.com/stackedlol/ascii-sharks) by drewdi, MIT (`THIRD-PARTY.md`).
 
 ## License

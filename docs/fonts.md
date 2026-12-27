@@ -1,8 +1,85 @@
 # Tagline fonts
 
-Taglines are set in a figlet (`.flf`) font. Nineteen are bundled; `ascii-banner
-fonts` lists them, `ascii-banner fonts --sample "Hello"` renders a sample in
-each, and the [gallery](gallery/README.md#fonts) shows each one in a banner.
+Taglines are set in an outline (`.ttf`) or a figlet (`.flf`) font. Thirty-one
+are bundled; `ascii-banner fonts` lists them, `ascii-banner fonts --sample
+"Hello"` renders a sample in each, and the [gallery](gallery/README.md#fonts)
+shows each one in a banner.
+
+## Outline fonts
+
+| Name | Style | Cut out of | Rows | Lowercase | Cyrillic |
+|---|---|---|---:|---|---|
+| `sans` | Plain, heavy, the easiest to read | Russo One | 7 | yes | yes |
+| `poster` | Tall and condensed; fits the longest lines | Anton | 8 | yes | no |
+| `slab` | Fat, with square serifs | Alfa Slab One | 7 | yes | no |
+| `marquee` | Block capitals with a line shadow, close to ANSI Shadow | Bungee | 6 | no, draws capitals | no |
+| `stencil` | Army stencil | Black Ops One | 7 | yes | no |
+| `techno` | Wide, rounded, one stroke | Audiowide | 7 | yes | no |
+| `speed` | Slanted, with speed lines | Faster One | 7 | no, draws small capitals | no |
+| `neon` | Bent out of parallel tubes | Monoton | 9 | no, draws small capitals | no |
+| `gothic` | Blackletter | New Rocker | 8 | yes | no |
+| `brush` | Joined handwriting | Pacifico | 8 | yes | yes |
+| `swash` | Fat italic with curls | Shrikhand | 7 | yes | no |
+| `horror` | Capitals that drip | Nosifer | 6 | no, draws capitals | no |
+
+All twelve are under the SIL Open Font License 1.1;
+[`fonts/outline/NOTICE.md`](../fonts/outline/NOTICE.md) names the originals and
+their authors.
+
+**A font of your own**: `tagline.font: "./fonts/Lobster.ttf"`. Any TrueType file
+works, and so does any letter it has, not ASCII alone. Look at it first:
+
+```sh
+ascii-banner fonts --font ./fonts/Lobster.ttf --sample "Hello" --rows 8
+```
+
+Not read are OpenType fonts with PostScript outlines (most `.otf`), collections
+and web fonts (`.woff`, `.woff2`): convert those to `.ttf`. A variable font
+shows its default weight. Kerning and ligatures are left out. The font file does
+not go into the SVG, only the text it was turned into, but its licence is yours
+to check.
+
+**How it is drawn.** `tagline.rows` rows go to a capital and the baseline falls
+between two rows. Each text cell takes the glyph whose ink lies most like the part
+of the letter in it, as [shape cells](fields.md#shape-cells) do for a field. A
+letter starts on a whole column, so it looks the same wherever it stands. The
+lines of all taglines share one baseline.
+
+### `tagline.rows`
+
+Text rows of a capital, 3 to 24; `null` = the font's default from the table, 7
+for a font of your own. More rows draw finer letters, in smaller type: the line
+still has to fit `tagline.fill` and `tagline.maxHeight`. Below 6 px of type the
+build warns. Thin strokes (`neon`, handwriting) want 8 or more. A character too
+fine to show at the chosen size is named in a warning.
+
+### `tagline.ink`
+
+- `"blocks"` (the default): full, half and quarter blocks, two by two dots to a cell.
+- `"solid"`: whole `█` cells only, for a coarse, square look.
+- `"ascii"`: printable ASCII, `@` and `M` inside and `/ \ _ '` along the edges.
+  It reads best large, over a quiet field.
+
+## `tagline.shadow`
+
+A shadow cast one column right and one row down, by an outline font or a figlet
+one that has none drawn in:
+
+- `"line"`: box-drawing strokes along the right and lower edges, as in ANSI Shadow.
+- `"shade"`: a soft `░`.
+- `"none"`; `null` = the font's default, `"line"` for `marquee` and `"none"` for the others.
+
+It is drawn at `tagline.shadowAlpha` in `tagline.shadowColor`. `ansi-shadow`,
+`blocks-shadow` and `blocks-3d` have their own and take no other.
+
+## `tagline.gradient`
+
+2–8 `#rrggbb` stops, spread evenly from the top row of the taglines to the
+bottom one, over all the lines of a tagline together. Noise, cursor and shadow
+(with `shadowColor: null`) follow it. Pick stops that read on both white and
+near-black, as for [the field](fields.md#colours). Not with `tagline.color`.
+
+## Figlet fonts
 
 | Name | Style | Author (from the font header) | Licence | Layout default | Lowercase |
 |---|---|---|---|---|---|
@@ -35,24 +112,24 @@ original work for this project, generated from one bitmap by
 
 ## `tagline.font`
 
-A bundled font name from the table, or a path to any `.flf` file, relative to
+A bundled font name from the tables, or a path to any `.ttf` or `.flf` file, relative to
 the config file (absolute paths work too). A bundled name wins over a file of
 the same name in the config's directory: write `"./standard.flf"` to use such
 a file.
 
-Only the printable ASCII glyphs (`' '` to `'~'`) are read. A character outside
+Of a `.flf` only the printable ASCII glyphs (`' '` to `'~'`) are read. A character outside
 them renders as the font's `?` glyph and the build prints a warning. Every
 character a font draws must also exist in the embedded web font (the bundled
 JetBrains Mono subset covers ASCII, Box Drawing, Block Elements and the
 Geometric Shapes the glyph sets use; `fonts/NOTICE.md` lists the ranges), or the
 build stops with an error. All thirteen FIGlet fonts draw plain ASCII only, and
 the block faces only Block Elements.
-`ansi-shadow` has no shape for `+ = | { } \ ~`, quotes and `` ` ``: it draws
-nothing there, and the build says so. Every other bundled font draws them all.
+ANSI Shadow itself has no shape for `+ = | { } \ ~`, quotes and `` ` ``; those are
+drawn for this project in its manner.
 
 ## `tagline.layout`
 
-How glyphs are spaced, as figlet does it (FIGfont version 2 horizontal layout,
+For figlet fonts. How glyphs are spaced, as figlet does it (FIGfont version 2 horizontal layout,
 left to right):
 
 - `"full"`: glyphs butted together at their full drawn width.
@@ -77,7 +154,7 @@ Set `layout: "fit"` to get figlet's own spacing for it.
 
 ## `tagline.shadowGlyphs`
 
-Glyphs drawn at `tagline.shadowAlpha`; every other glyph is drawn solid. `null`
+For figlet fonts. Glyphs drawn at `tagline.shadowAlpha`; every other glyph is drawn solid. `null`
 (the default) takes the bundled font's set: `"═║╔╗╚╝"` for `ansi-shadow`
 (its box-drawing shadow), `"░"` for `blocks-shadow`, `"▇▉"` for `blocks-3d`
 (its depth), `""` (single tone) for

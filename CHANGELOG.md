@@ -4,6 +4,12 @@ Notable changes per version, newest first. Versions are git tags `vX.Y.Z` and fo
 
 ## [Unreleased]
 
+- **Any TrueType font as a tagline font**: `tagline.font: "./Lobster.ttf"`. Its letters are drawn into text cells at build time, each cell in the glyph whose ink lies most like the letter there; `tagline.rows` sets how many rows a capital takes, `tagline.ink` what it is drawn with (`"blocks"`, `"solid"`, `"ascii"`). Letters beyond ASCII work if the font has them, Cyrillic included. The font file does not go into the SVG.
+- **Twelve bundled outline fonts** (SIL OFL 1.1): `sans`, `poster`, `slab`, `marquee`, `stencil`, `techno`, `speed`, `neon`, `gothic`, `brush`, `swash`, `horror`. Thirty-one bundled fonts.
+- `tagline.shadow`: a shadow cast by any font that has none drawn in, `"line"` as ANSI Shadow has it or `"shade"`. `marquee` with it is that look under a clear licence.
+- `tagline.gradient`: 2–8 colours from the top of the letters to the bottom.
+- `ansi-shadow` draws `+ = | { } \ ~`, quotes and `` ` ``, which it used to leave out.
+- `ascii-banner fonts --font <name or path>` sets a sample in one font, yours included.
 - README and gallery: no longer all red with one ending. Eight examples, one for each reveal, each in its own colours; every field, reveal, font and glyph set of the gallery in its own hue, scenes beside their text. Example files renamed after their new reveals: `eye-typewriter`, `tornado-glitch`, `rain-scramble`; `vortex-glitch` is gone (the gallery keeps the field).
 
 ## [0.4.0] - 2026-12-26

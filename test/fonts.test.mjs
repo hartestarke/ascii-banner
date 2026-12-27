@@ -154,6 +154,12 @@ test("lines share one baseline, with no more room above than the tallest needs",
   assert.ok(laid("no")[0][0].trim());
 });
 
+test("lines of one tagline never touch", () => {
+  const rows = (shadow) => layTaglines(face("slab"), ["Burn\nafter"], { shadow, missing: new Set() })[0][0].rows;
+  assert.equal(rows(NO_SHADOW).at(-1).trim(), "");
+  assert.match(rows("line").at(-1), /═/);
+});
+
 test("marks ANSI Shadow lacks are as tall as its letters", () => {
   const f = face("ansi-shadow");
   assert.deepEqual(lay(f, "|").rows, ["██╗", "██║", "██║", "██║", "██║", "╚═╝"]);
