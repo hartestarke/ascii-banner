@@ -6,7 +6,7 @@ Your project's name over a moving pattern of characters, or beside a black hole:
 
 One config file says how it looks. Twenty-seven field presets move behind the text, or inside the letters; eight reveals bring it in and seven exits take it away; thirty-two fonts are bundled and any TrueType font works, flat, in a gradient or in 3D; nine glyph sets, twelve palettes. [Info cards](#info-cards) of you or your repositories come out of the field with live numbers from GitHub. Zero dependencies, Node ≥ 20.
 
-[Quick start](#quick-start-a-template-repo) · [Pick a look](#pick-a-look) · [Make your own](#make-your-own) · [Config reference](#config-reference) · [Docs](#docs)
+[Make one in the browser](https://hartestarke.github.io/ascii-banner/) · [Quick start](#quick-start-a-template-repo) · [Pick a look](#pick-a-look) · [Make your own](#make-your-own) · [Config reference](#config-reference) · [Docs](#docs)
 
 ## Examples
 
@@ -275,6 +275,10 @@ export default {
 ```
 
 </details>
+
+## Without installing anything
+
+[**The sandbox**](https://hartestarke.github.io/ascii-banner/) runs the whole tool in your browser. Type your text, click any value of the config to see what else it can be, drag the numbers, and download the SVG: put it into your repo next to the README with `<img src="banner.svg" width="880" alt="your project">`. **copy config** takes the same banner to the command line, for [live cards](#info-cards), [plugins](docs/plugins.md) and a rebuild on every push.
 
 ## Quick start A: template repo
 

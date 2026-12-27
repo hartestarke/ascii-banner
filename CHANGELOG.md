@@ -4,6 +4,10 @@ Notable changes per version, newest first. Versions are git tags `vX.Y.Z` and fo
 
 ## [Unreleased]
 
+- **The sandbox**, [hartestarke.github.io/ascii-banner](https://hartestarke.github.io/ascii-banner/): the whole tool in a browser, with nothing to install. The config is the panel: type into any value, turn the wheel over it or drag it, and see beside it what else it could be, drawn on your own text. Take away the SVG, the config or a link to it. Info cards and plugins are for the command line.
+- With `reveal: { preset: "none" }` letters with depth stand there in 3D from the start; before, their sides grew out anew at every line. Together with `depth: { size: 3, sway: 0 }` nothing about the text moves.
+- The same config gives the same bytes in every browser and version of Node. Until now the last bit of a sine could decide between two blocks that fit a cell equally well, so banners with `infall`, `burn`, `wind` or a scene in shape cells change by a few characters.
+- `ascii-banner presets --json` says what each option takes: whole numbers, ranges and lists of names.
 - Fixed: in Safari the live preview drew letters with a gradient in one flat colour. The banner itself was right all along.
 
 ## [0.5.0] - 2026-12-27
