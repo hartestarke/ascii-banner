@@ -36,16 +36,16 @@ export function loadTrueType(path, name = path) {
   try {
     buf = readFileSync(path);
   } catch (e) {
-    throw new ConfigError(`tagline.font: cannot read ${path} (${e.code ?? e.message})`);
+    throw new ConfigError(`cannot read ${path} (${e.code ?? e.message})`);
   }
   const magic = buf.toString("latin1", 0, 4);
-  if (!TRUETYPE.has(magic)) throw new ConfigError(`tagline.font: ${name} ${OTHERS[magic] ?? "is not a TrueType (.ttf) font"}`);
+  if (!TRUETYPE.has(magic)) throw new ConfigError(`${name} ${OTHERS[magic] ?? "is not a TrueType (.ttf) font"}`);
   const guard = (read) => (...args) => {
     try {
       return read(...args);
     } catch (e) {
       if (!(e instanceof RangeError)) throw e; // an offset past the end of the file
-      throw new ConfigError(`tagline.font: ${name} is damaged: a table points outside the file`);
+      throw new ConfigError(`${name} is damaged: a table points outside the file`);
     }
   };
   return guard(parse)(buf, name, guard);
@@ -59,8 +59,8 @@ function parse(buf, name, guard) {
     at[buf.toString("latin1", o, o + 4)] = d.getUint32(o + 8);
   }
   const lack = TABLES.filter((t) => !(t in at));
-  if (lack.length) throw new ConfigError(`tagline.font: ${name} has no ${lack.join(", ")} table`);
-  const tooComplex = () => new ConfigError(`tagline.font: ${name} is damaged: a glyph of more than ${MAX_PARTS} parts or ${MAX_POINTS} points`);
+  if (lack.length) throw new ConfigError(`${name} has no ${lack.join(", ")} table`);
+  const tooComplex = () => new ConfigError(`${name} is damaged: a glyph of more than ${MAX_PARTS} parts or ${MAX_POINTS} points`);
   const longLoca = d.getInt16(at.head + 50) === 1;
   const metrics = d.getUint16(at.hhea + 34); // glyphs past these repeat the last advance
   const glyphAt = (g) => at.glyf + (longLoca ? d.getUint32(at.loca + g * 4) : d.getUint16(at.loca + g * 2) * 2);
@@ -112,7 +112,7 @@ function cmap(d, at, name) {
     const platform = d.getUint16(at + 4 + i * 8), o = at + d.getUint32(at + 8 + i * 8), format = d.getUint16(o);
     if ((platform === 0 || platform === 3) && (format === 4 || format === 12) && !(best?.format >= format)) best = { format, o };
   }
-  if (!best) throw new ConfigError(`tagline.font: ${name} has no Unicode character map this reads (cmap format 4 or 12)`);
+  if (!best) throw new ConfigError(`${name} has no Unicode character map this reads (cmap format 4 or 12)`);
   const { o } = best;
   if (best.format === 12)
     return (code) => {

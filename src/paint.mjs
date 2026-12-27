@@ -16,15 +16,18 @@ export function colourAt(stops, t) {
   return `#${a.map((v, c) => Math.round(v + (b[c] - v) * (at - k)).toString(16).padStart(2, "0")).join("")}`;
 }
 
+const NO_ROOM = { beside: 0, up: 0, down: 0 };
+
 /**
  * → null if every line is in the colours of the tagline block `t`, else { defs,
  * gradients, of }: of[p] = tagline p's { fill, loose, at, line }: fill = a colour
  * or url(#id), loose = that of what has left the letters; at(i) = the flat colour in
  * the middle of row i, line(l) = the fill of line l alone. Under tagline.field,
  * whose mask the letters are, of[p] is { boxes } = [{ line, y, height, fill }] of
- * the lines with colours of their own. laid[p].lines as stackLines() gives them.
+ * the lines with colours of their own. laid[p].lines as stackLines() gives them,
+ * roomOf(p, l) = the rows line l's depth takes above and below it (depthRoom().of).
  */
-export function linePaint(t, taglines, laid, { TFONT, TPY, TROWS, rowY }, blockHeight) {
+export function linePaint(t, taglines, laid, { TFONT, TPY, TROWS, rowY }, blockHeight, roomOf = () => NO_ROOM) {
   const sets = taglines.map((entry) => linesOf(entry, t));
   const owns = (l) => l.color !== null || l.gradient !== null;
   if (!sets.flat().some(owns)) return null;
@@ -45,15 +48,18 @@ export function linePaint(t, taglines, laid, { TFONT, TPY, TROWS, rowY }, blockH
   const of = sets.map((lines, p) => {
     const rows = laid[p].lines.map(({ from, height }) => [from, Math.min(TROWS, from + height)]);
     const biggest = rows.reduce((m, [a, b], l) => (b - a > rows[m][1] - rows[m][0] ? l : m), 0);
-    // Where line l's colours begin: half way over the blank row before it, or just over its blocks if there is none.
-    const begin = (l) => (rows[l][0] > rows[l - 1][1] ? edge((rows[l][0] + rows[l - 1][1]) / 2) : edge(rows[l][0]) - hang);
+    // Where line l's colours begin: half way over what is blank before it, or just over its blocks if nothing is.
+    const begin = (l) => {
+      const [above, below] = [rows[l - 1][1] + roomOf(p, l - 1).down, rows[l][0] - roomOf(p, l).up];
+      return below > above ? edge((above + below) / 2) : edge(rows[l][0]) - hang;
+    };
     const areas = lines.map((line, l) => {
       const [a, b] = rows[l].map((i) => i / TROWS);
       const inner = t.gradient?.map((c, k) => ({ at: k / (t.gradient.length - 1), c })).filter(({ at }) => at > a && at < b) ?? [];
       const stops = line.gradient ? line.gradient.map((c, k) => ({ y: edge(rows[l][0] + ((rows[l][1] - rows[l][0]) * k) / (line.gradient.length - 1)), c }))
         : line.color !== null || !t.gradient ? [{ y: edge(rows[l][0]), c: line.color ?? t.color }]
         : [{ y: edge(rows[l][0]), c: colourAt(t.gradient, a) }, ...inner.map(({ at, c }) => ({ y: edge(at * TROWS), c })), { y: edge(rows[l][1]), c: colourAt(t.gradient, b) }];
-      return { from: l ? begin(l) : edge(rows[0][0] - 0.5), to: l < lines.length - 1 ? begin(l + 1) : edge(rows[l][1] + 0.5), stops };
+      return { from: l ? begin(l) : edge(rows[0][0] - 0.5 - roomOf(p, 0).up), to: l < lines.length - 1 ? begin(l + 1) : edge(rows[l][1] + 0.5 + roomOf(p, l).down), stops };
     });
     const stops = areas.flatMap(({ from, to, stops: own }) => [{ y: from, c: own[0].c }, ...own, { y: to, c: own.at(-1).c }])
       .filter(({ c }, i, all) => c !== all[i - 1]?.c || c !== all[i + 1]?.c);

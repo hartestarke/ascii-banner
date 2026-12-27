@@ -123,8 +123,8 @@ What can be done to the letters of a font: a gradient, a cast shadow, a field in
 | `field-mesh`<br>`tagline.field: { preset: "mesh", colors: ["#0F766E", "#14A38B", "#2D8CE6", "#8A5CF6", "#DB2777"] }` | <img src="letters-field-mesh.svg" width="440" alt="field-mesh letters sample"> | 154,421 |
 | `field-rain`<br>`tagline.field: { preset: "rain", colors: ["#14532D", "#15803D", "#22C55E", "#BBF7D0"] }` | <img src="letters-field-rain.svg" width="440" alt="field-rain letters sample"> | 117,446 |
 | `field-caustics`<br>`tagline.field: { preset: "caustics", colors: ["#0E7490", "#0891B2", "#22D3EE", "#A5F3FC"] }` | <img src="letters-field-caustics.svg" width="440" alt="field-caustics letters sample"> | 95,912 |
-| `depth`<br>`tagline.depth: { size: 3 }` | <img src="letters-depth.svg" width="440" alt="depth letters sample"> | 95,323 |
-| `depth-turned`<br>`tagline.depth: { size: 4, turn: 1, perspective: 0, sway: 0 }` | <img src="letters-depth-turned.svg" width="440" alt="depth-turned letters sample"> | 72,316 |
+| `depth`<br>`tagline.depth: { size: 3 }` | <img src="letters-depth.svg" width="440" alt="depth letters sample"> | 97,038 |
+| `depth-turned`<br>`tagline.depth: { size: 4, turn: 1, perspective: 0, sway: 0 }` | <img src="letters-depth-turned.svg" width="440" alt="depth-turned letters sample"> | 72,227 |
 | `lines`<br>`[{ text: "Hello", font: "swash", rows: 5 }, { text: "...", font: "plain", color: "#7D8590" }]` | <img src="letters-lines.svg" width="440" alt="lines letters sample"> | 55,436 |
 | `ink-ascii`<br>`tagline.ink: "ascii"` | <img src="letters-ink-ascii.svg" width="440" alt="ink-ascii letters sample"> | 64,063 |
 

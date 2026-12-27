@@ -22,12 +22,12 @@ const MAX_REACH = 40;
 // narrow one closes up.
 const SPACE = 0.5;
 
-/** A face (face.mjs) from the TrueType file at `path`: `rows` text rows to a capital, drawn in the glyphs of `ink`. */
-export function outlineFace(path, name, { rows, ink }) {
+/** A face (face.mjs) from the TrueType file at `path`: `rows` text rows to a capital, drawn in the glyphs of `ink`; `key` = what an error of lay() starts with. */
+export function outlineFace(path, name, { rows, ink }, key) {
   const font = loadTrueType(path, name);
   const gid = (ch) => font.gid(ch.codePointAt(0));
   const capital = gid("H") ? extent(font.contours(gid("H")), 1)[1] : font.capHeight;
-  if (!(capital > 0)) throw new ConfigError(`tagline.font: ${name} has no letter H to measure its capitals by`);
+  if (!(capital > 0)) throw new ConfigError(`${name} has no letter H to measure its capitals by`);
   const unit = capital / rows; // font units per row
   const pick = shapePicker([...INKS[ink]], { variety: 0 });
 
@@ -35,7 +35,7 @@ export function outlineFace(path, name, { rows, ink }) {
   const cache = new Map();
   const letter = (g) => {
     if (!cache.has(g)) {
-      const drawn = raster(font.contours(g), unit, rows, name);
+      const drawn = raster(font.contours(g), unit, rows, `${key}: ${name}`);
       const advance = Math.max(font.advance(g) / unit, drawn.cells ? 0 : rows * SPACE);
       cache.set(g, { advance: Math.max(1, Math.round(advance * COLS_PER_ROW)), ...drawn });
     }
@@ -108,7 +108,7 @@ function extent(contours, axis) {
  * many, the rows above the baseline and how many, and the ink in every part of
  * every cell, [0, 1]; {} for a blank.
  */
-function raster(contours, unit, rows, name) {
+function raster(contours, unit, rows, label) {
   if (!contours.length) return {};
   const lines = contours.map((c) => c.map(([x, y]) => [(x / unit) * COLS_PER_ROW * ACROSS, (-y / unit) * DOWN]));
   const reach = (i, size) => {
@@ -117,7 +117,7 @@ function raster(contours, unit, rows, name) {
   };
   const [from, cols] = reach(0, ACROSS), [above, height] = reach(1, DOWN);
   if (height > MAX_REACH * rows || cols > MAX_REACH * rows * COLS_PER_ROW)
-    throw new ConfigError(`tagline.font: ${name} has a letter over ${MAX_REACH} times as large as its H; the font is damaged`);
+    throw new ConfigError(`${label} has a letter over ${MAX_REACH} times as large as its H; the font is damaged`);
   const width = cols * ACROSS;
   const cells = new Float64Array(height * cols * PARTS);
   for (let row = 0; row < height * DOWN; row++) {

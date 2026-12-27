@@ -127,7 +127,7 @@ past it, and folds up again before an exit takes the line. The faces never move,
 
 `{ size: 4, turn: 1, perspective: 0, sway: 0 }` is the plain extruded lettering of an old
 poster. The sides are in fainter tones of the letters' colours, their gradient included, or in `tagline.shadowColor`;
-under `tagline.field` the field goes on over them, dimmer.
+under `tagline.field` they are in the middle one of its colours.
 
 It works with every font drawn in blocks: the outline fonts, `ansi-shadow`, the block faces and any `.ttf` of yours in
 `ink: "blocks"` or `"solid"`. Lines of thin strokes (`standard`, `plain`, `ink: "ascii"`) stay flat, and a banner of nothing else is an error.

@@ -793,13 +793,23 @@ function resolveFont(t, path, abs, deep) {
     t.layout ??= own.layout ?? PATH_FONT_DEFAULTS.layout;
     t.shadowGlyphs ??= own.shadowGlyphs ?? PATH_FONT_DEFAULTS.shadowGlyphs;
   }
-  if (plain) check(t.shadow === null, at("shadow"), `has no effect on ${JSON.stringify(PLAIN)} text; delete it`);
+  if (plain) {
+    check(t.shadow === null, at("shadow"), `has no effect on ${JSON.stringify(PLAIN)} text; delete it`);
+    check(typeof t.depth !== "number" || t.depth === 0, at("depth"), `has no effect on ${JSON.stringify(PLAIN)} text; delete it`);
+  }
   if (deep) check(t.shadow === null || t.shadow === NO_SHADOW, at("shadow"), "and tagline.depth are two ways to the same end; give one of them");
   t.shadow ??= (deep && !plain ? NO_SHADOW : own.shadow) ?? null;
   if (t.shadow !== null) oneOf(t.shadow, at("shadow"), [NO_SHADOW, ...Object.keys(SHADOWS)]);
   // A registry name wins over a same-named file.
   if (!isBundledFont(t.font)) t.font = abs(t.font);
 }
+
+/** `text`, checked to take a column a character where it is drawn as it is: emoji and the like take two. */
+const cells = (text, path, font) => {
+  const wide = font === PLAIN && [...new Set(text)].filter((c) => c.length > 1);
+  check(!wide.length, path, `text in ${JSON.stringify(PLAIN)} cannot hold ${wide && wide.join(" ")}; remove ${wide.length > 1 ? "them" : "it"}`);
+  return text;
+};
 
 /** taglines[p]: a string as it is, anything else as a list of lines (lines.mjs) with their looks filled in from the tagline block `t`. */
 function resolveTagline(entry, path, t, abs, accent) {
@@ -809,7 +819,7 @@ function resolveTagline(entry, path, t, abs, accent) {
     plainText(lines, at);
     return lines.normalize("NFC"); // a letter and its accent as the one character fonts have
   };
-  if (typeof entry === "string") return text(entry, path);
+  if (typeof entry === "string") return cells(text(entry, path), path, t.font);
   check(isObj(entry) || (Array.isArray(entry) && entry.length > 0), path,
     `must be a string, a line { text, font, color, ... } or a list of lines, got ${Array.isArray(entry) ? "an empty list" : describe(entry)}`);
   const lines = [entry].flat().flatMap((v, i) => {
@@ -825,6 +835,7 @@ function resolveTagline(entry, path, t, abs, accent) {
     if ((isBundledFont(line.font) ? line.font : abs(line.font)) === t.font)
       for (const key of ["layout", "shadowGlyphs", "rows", "ink", ...(deep ? [] : ["shadow"])]) line[key] ??= t[key];
     resolveFont(line, at, abs, deep);
+    cells(line.text, isObj(v) ? `${at}.text` : at, line.font);
     return line.text.split("\n").map((one) => ({ ...line, text: one }));
   });
   // The strokes of plain text show no field, only stray dots of it: beside letters that do, it is in the accent.

@@ -147,6 +147,7 @@ export function renderReveal(cfg, layout, figs, pool, lines, { focus = null, can
     css: reveal.css + depth.css,
     overlay: `${depth.overlay}\n${reveal.overlay}`,
     knockout: reveal.knockout && depth.knockout + reveal.knockout,
+    depthBytes: Buffer.byteLength(depth.css + depth.overlay + depth.knockout),
     reducedMotionCss: { stop: [...rm.stop, ...depth.stop], settle: rm.settle + depth.settle },
   };
 }

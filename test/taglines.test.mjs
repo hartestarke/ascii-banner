@@ -79,7 +79,7 @@ test("a character the font draws as nothing is named in a warning", async (t) =>
   const warned = async (text, font, own = {}) => (await buildBanner({ taglines: [text], tagline: { font, ...own }, field: { preset: "none" }, reveal: { preset: "none" } })).warnings.join();
   assert.match(await warned("c++ it's", holed), /holed\.flf" draws nothing for "\+" "'"; pick a font/);
   assert.equal(await warned("c++ it's", "ansi-shadow"), "");
-  assert.match(await warned("a_b", "slab", { rows: 3 }), /"_" in tagline font "slab" is too fine to show at tagline\.rows 3/);
+  assert.match(await warned("a_b", "slab", { rows: 3 }), /"_" in tagline font "slab" is too fine to show at 3 rows; raise tagline\.rows/);
   assert.equal(await warned("c++ it's", "standard"), "");
 });
 

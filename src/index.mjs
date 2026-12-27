@@ -119,11 +119,11 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
   const { W, H, header } = blocks;
   const lines = base.taglines.map((entry) => linesOf(entry, base.tagline));
   const faces = new Map(); // faceKey() → { face, line, missing, text }: the first line set in it, the characters it lacks and all it sets
-  for (const line of lines.flat()) {
-    const key = faceKey(line);
-    if (!faces.has(key)) faces.set(key, { face: loadFace(paths.faces[line.font], line.font, line), line, missing: new Set(), text: "" });
+  lines.forEach((list, p) => list.forEach((line) => {
+    const key = faceKey(line), from = line.font === base.tagline.font ? "tagline.font" : `the font of a line in taglines[${p}]`;
+    if (!faces.has(key)) faces.set(key, { face: loadFace(paths.faces[line.font], line.font, line, from), line, missing: new Set(), text: "" });
     faces.get(key).text += line.text;
-  }
+  }));
   const set = layTaglines(lines, (line) => faces.get(faceKey(line)));
   const deep = depthsOf(set, base.tagline.depth.size), room = depthRoom(base.tagline.depth, deep);
   const laid = stackLines(set, base.tagline.x, room.between);
@@ -133,7 +133,7 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
     if (missing.size) warnings.push(`tagline font ${font} has no glyph for ${show(missing)}; drawn as its ${face.fallback} glyph`);
     const blank = [...new Set(text)].filter((ch) => face.blank.has(ch));
     if (blank.length) warnings.push(`tagline font ${font} draws nothing for ${show(blank)}; pick a font that has it (ascii-banner fonts --sample "...")`);
-    if (face.fine.size) warnings.push(`${show(face.fine)} in tagline font ${font} is too fine to show at tagline.rows ${line.rows}; raise it`);
+    if (face.fine.size) warnings.push(`${show(face.fine)} in tagline font ${font} is too fine to show at ${line.rows} rows; raise ${line.rows === base.tagline.rows ? "tagline.rows" : "the rows of its line"}`);
   }
   // Glyphs drawn at shadowAlpha in each row, those of the line it is in.
   const dim = figs.map((rows, p) => rows.map((_, i) => new Set(set[p][Math.max(0, laid[p].lines.findLastIndex((l) => l.from <= i))].dim)));
@@ -166,7 +166,7 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
   const { exit } = cfg.reveal, { exitSeconds, exitTicks } = exitTime(cfg.reveal);
   if (exit.preset !== NO_EXIT && figs.length && exit.seconds > 0 && !exitTicks)
     warnings.push(`no exit: ${exitSeconds} s (reveal.exit.seconds, at most reveal.hold) at ${exit.fps} fps is less than one frame`);
-  const paint = linePaint(base.tagline, base.taglines, laid, layout, base.font.blockHeight);
+  const paint = linePaint(base.tagline, base.taglines, laid, layout, base.font.blockHeight, room.of);
   const reveal = renderReveal(headerCfg, layout, figs, pool, laid.map((l) => l.lines), { focus: fieldFocus(cfg, g), canvas: cfg.size, dim, paint, deep, text });
 
   // Every character the SVG draws must exist in the embedded font, or the
@@ -266,7 +266,7 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
     warnings.push(`tagline font is ${layout.TFONT} px${reads ? `, small for text in "${PLAIN}"` : ""}; ` +
       `${layout.tooTall ? "raise tagline.maxHeight or size.height" : `raise size.width, tagline.fill or ${shorten}`}${lines.flat().some((l) => l.rows) ? ", or lower tagline.rows" : ""}`);
   }
-  const inside = figs.length && cfg.tagline.field.preset !== NO_FIELD ? renderInside(headerCfg, layout, figs, laid.map((l) => l.lines), cfg.size, paint) : null;
+  const inside = figs.length && cfg.tagline.field.preset !== NO_FIELD ? renderInside(headerCfg, layout, figs, laid.map((l) => l.lines), cfg.size, paint, room.of) : null;
   const svg = renderSvg(cfg, g, field, layout, reveal, fontBytes.toString("base64"), {
     ...cards, inside, paint, letters: have ? lettersFor(new Set([...drawn, ...layers.overlay.join("")])) : [],
   });
@@ -276,7 +276,8 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
   const target = Math.max(TARGET.bytes, Math.round((TARGET.bytes * H) / TARGET.height));
   const max = auto ? LIMIT * target : cfg.budget.maxBytes;
   const SMALLER = "Raw size ∝ frames × rows × columns: lower field.fps or field.loopSeconds, shrink size, or raise field.fontSize (fewer cells)." +
-    (inside ? ` The field inside the letters takes ${Buffer.byteLength(inside.markup)} of it: lower tagline.field.fps or loopSeconds, or raise its dot.` : "");
+    (inside ? ` The field inside the letters takes ${Buffer.byteLength(inside.markup)} of it: lower tagline.field.fps or loopSeconds, or raise its dot.` : "") +
+    (reveal.depthBytes ? ` The depth of the letters takes ${reveal.depthBytes}: lower tagline.depth.size or sway.` : "");
   if (auto && raw > target && raw <= max)
     warnings.push(`banner is ${raw} bytes; under ${target} it loads faster. ${SMALLER}`);
   if (max > 0 && raw > max) {

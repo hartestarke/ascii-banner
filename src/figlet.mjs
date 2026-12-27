@@ -29,9 +29,9 @@ function parseHeader(line, path) {
     .trim()
     .split(/\s+/)
     .map(Number);
-  if (!/^flf2a./.test(line) || !(height > 0)) throw new ConfigError(`tagline.font: ${path} is not a figlet (.flf) font`);
+  if (!/^flf2a./.test(line) || !(height > 0)) throw new ConfigError(`${path} is not a figlet (.flf) font`);
   if (![height, oldLayout, commentLines].every(Number.isInteger) || commentLines < 0)
-    throw new ConfigError(`tagline.font: ${path} has a malformed header (${JSON.stringify(line)})`);
+    throw new ConfigError(`${path} has a malformed header (${JSON.stringify(line)})`);
   const opt = (v) => (Number.isInteger(v) ? v : undefined);
   return {
     hardblank: line[5],
@@ -90,7 +90,7 @@ export function loadFlf(path, name = path, { layout = "full", marks = {} } = {})
   try {
     text = readFileSync(path, "utf8");
   } catch (e) {
-    throw new ConfigError(`tagline.font: cannot read ${path} (${e.code ?? e.message})`);
+    throw new ConfigError(`cannot read ${path} (${e.code ?? e.message})`);
   }
   const lines = text.split(/\r?\n/);
   const header = parseHeader(lines[0], path);
@@ -99,7 +99,7 @@ export function loadFlf(path, name = path, { layout = "full", marks = {} } = {})
   let i = 1 + header.commentLines;
   for (let code = 32; code <= 126 && i + height <= lines.length; code++, i += height)
     chars.set(String.fromCharCode(code), lines.slice(i, i + height).map(stripEndmark));
-  if (!chars.has("?")) throw new ConfigError(`tagline.font: ${path} has too few glyphs (needs at least ' ' through '?')`);
+  if (!chars.has("?")) throw new ConfigError(`${path} has too few glyphs (needs at least ' ' through '?')`);
   const drawn = (rows) => rows.join("").replaceAll(hardblank, " ").trim() !== "";
   for (const [ch, rows] of Object.entries(marks)) {
     const fits = Array.from({ length: height }, (_, r) => rows[r] ?? " ".repeat(rows[0].length));

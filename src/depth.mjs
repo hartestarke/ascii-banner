@@ -8,7 +8,7 @@ import { bayerThresholds } from "./bayer.mjs";
 import { ConfigError } from "./config.mjs";
 import { pathData, spans } from "./dots.mjs";
 import { animate, keyframes } from "./reveals/common.mjs";
-import { SX, SY, inkOf, isBlock } from "./shape.mjs";
+import { SX, SY, inkOf } from "./shape.mjs";
 
 const NO_REVEAL = "none";
 const ACROSS = SX, DOWN = SY; // dots to a cell: one to a part, as wide as high at the default pitch
@@ -20,9 +20,10 @@ const HIGH = 0.6; // of the tallest line's rows, from which a line beside it has
 const GROW = 0.45, FOLD = 0.25; // s it takes to come out and to go in again
 const POP = [0.3, 0.7, 1.15]; // of the depth on the way out, in equal steps
 const FPS = 20; // at which the view is looked at; a frame is stored for every dot it moves by
+const SWAYS = 24; // a line makes in one slot at most: every one of them is keyframes in the file
 const MS = 1000;
 
-/** What of tagline p is letter, line by line, in dots: { X, Y, lines: [Uint8Array | null] }, null for a line without depth. */
+/** What of tagline p is letter, line by line, in dots: { X, Y, lines: [{ on, from, to } | null] }, from…to = its rows, null for a line without depth. */
 function silhouettes({ figs, lines, deep, isShadow }, p) {
   const X = figs[p][0].length * ACROSS, Y = figs[p].length * DOWN;
   return {
@@ -36,27 +37,31 @@ function silhouettes({ figs, lines, deep, isShadow }, p) {
         for (let q = 0; q < SX * SY; q++)
           if (!ink || ink[q] >= SOLID) on[((from + r) * DOWN + Math.floor(q / SX)) * X + col * ACROSS + (q % SX)] = 1;
       }));
-      return on;
+      return { on, from: from * DOWN, to: to * DOWN };
     }),
   };
 }
 
+const NOTHING = []; // a row no side of the line gets to
+
 /**
  * The tone of every dot of one line in one view: rows of a grid that starts
- * `margin` dots left of and above the tagline, -1 = nothing. `size` = the depth in
+ * `margin` dots left of and above the tagline, -1 = nothing; empty from `margin` dots
+ * off the line's own rows [from, to) on. `size` = the depth in
  * dots, `turn` and `tilt` = how much of it goes right and down, `perspective` = how
  * much of it goes to the middle of the tagline, where the far edges would meet.
  */
-function shade(on, X, Y, margin, { size, turn, tilt, perspective }) {
+function shade({ on, from, to }, X, Y, margin, { size, turn, tilt, perspective }) {
   const B = bayerThresholds(BAYER), at = (x, y) => x >= 0 && x < X && y >= 0 && y < Y && on[y * X + x] === 1;
-  const steps = Math.max(1, Math.ceil(2 * size * Math.max(1, Math.abs(turn) + perspective)));
   const dy = size * tilt;
   return Array.from({ length: Y + 2 * margin }, (_, r) => {
     const y = r - margin;
+    if (y < from - margin || y >= to + margin) return NOTHING;
     const row = Array.from({ length: X + 2 * margin }, (_, c) => {
       const x = c - margin;
       if (at(x, y)) return null; // the face
       const dx = size * (turn + perspective * (1 - (2 * x) / X));
+      const steps = Math.max(1, Math.ceil(2 * Math.max(Math.abs(dx), Math.abs(dy))));
       // From this dot back along the depth to the letter it belongs to, and by which edge that is reached.
       for (let s = 1, px = x, py = y; s <= steps; s++) {
         const u = x - Math.round((dx * s) / steps), v = y - Math.round((dy * s) / steps);
@@ -71,7 +76,7 @@ function shade(on, X, Y, margin, { size, turn, tilt, perspective }) {
       return -1;
     });
     // Under the edge of a face the tone beside it goes on, or a hairline of page would show between the two.
-    return row.map((t, c) => (t === null ? [row[c - 1], row[c + 1]].find((n) => n >= 0) ?? -1 : t));
+    return row.map((t, c) => (t === null ? [row[c - 1], row[c + 1]].find((n) => n !== null && n >= 0) ?? -1 : t));
   });
 }
 
@@ -93,10 +98,12 @@ function views({ size, turn, sway, seconds }, from, to, { grows, folds }) {
   const grow = grows ? Math.min(GROW, time / 4) : 0, fold = folds ? Math.min(FOLD, time / 4) : 0;
   const start = from + grow, end = to - fold, step = (k, n, a, b) => a + ((b - a) * k) / n;
   if (grow) POP.forEach((share, k) => show(turn, share, step(k, POP.length, from, start), step(k + 1, POP.length, from, start)));
-  // Whole sways, so that the end of one slot is the start of the next.
-  const rounds = sway ? Math.max(1, Math.round((end - start) / seconds)) : 0, ticks = sway ? Math.max(1, Math.round((end - start) * FPS)) : 1;
+  // Whole sways, so that the end of one slot is the start of the next; a line that stands on and on comes to rest.
+  const rounds = sway ? Math.max(1, Math.round((end - start) / seconds)) : 0, calm = rounds > SWAYS ? start + SWAYS * seconds : end;
+  const swings = Math.min(rounds, SWAYS), ticks = sway ? Math.max(1, Math.round((calm - start) * FPS)) : 1;
   for (let k = 0; k < ticks; k++)
-    show(turn + sway * Math.sin((2 * Math.PI * rounds * k) / ticks), 1, step(k, ticks, start, end), step(k + 1, ticks, start, end));
+    show(turn + sway * Math.sin((2 * Math.PI * swings * k) / ticks), 1, step(k, ticks, start, calm), step(k + 1, ticks, start, calm));
+  if (calm < end) show(turn, 1, calm, end);
   if (fold) [0.7, 0.3].forEach((share, k) => show(turn, share, step(k, 2, end, to), step(k + 1, 2, end, to)));
   return [...frames.values()];
 }
@@ -112,22 +119,22 @@ const reach = ({ size, turn, tilt, perspective, sway }) =>
 export function depthsOf(taglines, size) {
   const tall = new Map(); // look → the rows of its tallest line
   for (const { look, rows } of taglines.flat()) tall.set(look, Math.max(tall.get(look) ?? 0, rows.length));
-  const solid = ({ rows }) => rows.some((row) => [...row].some(isBlock));
   const depths = taglines.map((lines) => {
     const most = Math.max(...lines.map((l) => tall.get(l.look)));
     return lines.map((l) => {
-      return solid(l) ? l.depth ?? (tall.get(l.look) >= HIGH * most ? size : 0) : 0;
+      return l.solid ? l.depth ?? (tall.get(l.look) >= HIGH * most ? size : 0) : 0;
     });
   });
-  if ((size > 0 || taglines.flat().some((l) => l.depth)) && taglines.length && !taglines.flat().some(solid))
+  if ((size > 0 || taglines.flat().some((l) => l.depth)) && taglines.length && !taglines.flat().some((l) => l.solid))
     throw new ConfigError("tagline.depth.size: letters with depth need a font drawn in blocks, and no line is in one; pick another tagline.font or delete it");
   return depths;
 }
 
 /**
  * The room the depth of lines takes around their letters: `depths` = depthsOf().
- * between(p, l) = rows between line l of tagline p and the next one; `around` =
- * { left, right } in columns and { up, down } in rows, the most any tagline needs.
+ * between(p, l) = rows between line l of tagline p and the next one; of(p, l) = what
+ * that line alone takes, { beside } in columns, on either side at most, and { up, down } in rows;
+ * `around` = { left, right } in columns and { up, down } in rows, the most any tagline needs.
  */
 export function depthRoom({ turn, tilt, perspective, sway }, depths) {
   const most = Math.max(0, ...depths.flat()), pop = Math.max(...POP);
@@ -137,6 +144,7 @@ export function depthRoom({ turn, tilt, perspective, sway }, depths) {
   const edge = (l) => Math.max(0, ...depths.map((lines) => rows(lines.at(l))));
   return {
     between: (p, l) => Math.round(rows(depths[p][tilt > 0 ? l : l + 1])),
+    of: (p, l) => ({ beside: depths[p][l] * pop * (Math.abs(turn) + sway), up: tilt < 0 ? rows(depths[p][l]) : 0, down: tilt > 0 ? rows(depths[p][l]) : 0 }),
     around: { left: out(-turn), right: out(turn), up: tilt < 0 ? edge(0) : 0, down: tilt > 0 ? edge(-1) : 0 },
   };
 }
@@ -178,9 +186,9 @@ export function renderDepth(ctx, leaves) {
     const { X, Y, lines } = silhouettes(ctx, p);
     const hole = Array.from({ length: Y + 2 * margin }, () => new Uint8Array(X + 2 * margin));
     const drawn = frames.map((f, k) => {
-      const body = lines.map((on, l) => {
-        if (!on) return "";
-        const rows = shade(on, X, Y, margin, { ...view, size: deep[p][l] * ACROSS * f.share, turn: f.turn });
+      const body = lines.map((line, l) => {
+        if (!line) return "";
+        const rows = shade(line, X, Y, margin, { ...view, size: deep[p][l] * ACROSS * f.share, turn: f.turn });
         rows.forEach((row, r) => row.forEach((t, c) => { if (t >= 0) hole[r][c] = 1; }));
         const paths = TONES.map((_, t) => {
           const d = pathData(rows.map((row) => spans(row.length, (c) => row[c] === t)));

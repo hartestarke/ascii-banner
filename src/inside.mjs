@@ -17,9 +17,10 @@ const ALPHAS = [0.35, 0.5, 0.66, 0.83, 1];
 /**
  * → { markup, css, stop, settle }: the paint over the whole `canvas`, to be
  * drawn under the letters' mask, and its part of the reduced-motion rules.
- * Lines with colours of their own, `paint` = linePaint()'s, take those instead.
+ * Lines with colours of their own, `paint` = linePaint()'s, take those instead, as far
+ * to the sides as their depth gets, roomOf(p, l).beside columns.
  */
-export function renderInside(cfg, layout, figs, lines, canvas, paint) {
+export function renderInside(cfg, layout, figs, lines, canvas, paint, roomOf) {
   const { preset, options, colors, fps, loopSeconds, gamma, dot, dither: D } = cfg.tagline.field;
   const { TFONT, TPX, TPY, rowY } = layout;
   const boxes = figs.map((_, p) => paint?.of[p].boxes ?? []);
@@ -95,8 +96,11 @@ export function renderInside(cfg, layout, figs, lines, canvas, paint) {
       `@keyframes lfk{0%{visibility:visible}${(100 / NF).toFixed(3)}%{visibility:hidden}100%{visibility:hidden}}` : "");
   // The boxes of a tagline show in its slot; they cover the field, so they come last.
   const { TDUR, SLOT_T } = layout, timed = figs.length > 1 && boxes.some((b) => b.length);
-  const own = boxes.map((list, p) => (list.length ? `<g${timed ? ` class="lb lbd${p}"` : ""}>${list.map(({ line, y, height, fill }) =>
-    `<rect x="${num2(lefts[p] + lines[p][line].spans[0][0] * TPX - TPX)}" y="${num2(y)}" width="${num2((lines[p][line].spans.at(-1)[1] - lines[p][line].spans[0][0] + 2) * TPX)}" height="${num2(height)}" fill="${fill}"/>`).join("")}</g>` : "")).join("");
+  const rect = (p, { line, y, height, fill }) => {
+    const { spans: cols } = lines[p][line], beside = 1 + roomOf(p, line).beside;
+    return `<rect x="${num2(lefts[p] + (cols[0][0] - beside) * TPX)}" y="${num2(y)}" width="${num2((cols.at(-1)[1] - cols[0][0] + 2 * beside) * TPX)}" height="${num2(height)}" fill="${fill}"/>`;
+  };
+  const own = boxes.map((list, p) => (list.length ? `<g${timed ? ` class="lb lbd${p}"` : ""}>${list.map((b) => rect(p, b)).join("")}</g>` : "")).join("");
   const slots = timed ? `.lb{visibility:hidden}${animate("lb", TDUR)}` +
     keyframes("lb", [["0", "visibility:visible"], [((SLOT_T / TDUR) * 100).toFixed(3), "visibility:hidden"], ["100", "visibility:hidden"]]) +
     figs.slice(1).map((_, i) => `.lbd${i + 1}{animation-delay:${num2((i + 1) * SLOT_T)}s}`).join("") : "";

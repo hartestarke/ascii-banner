@@ -48,6 +48,16 @@ test("the depth goes to the side and down as far as it is told", async () => {
   assert.equal(down(picture(await deep({ tilt: -1 })))[0], -2 * SX);
 });
 
+test("the sides go on under the edges of the faces, on either hand", async () => {
+  const wide = async (turn) => { // the widest side of an "I", in dots
+    const per = new Map();
+    for (const [, y] of picture(await deep({ turn }, { taglines: ["I"] })).dots) per.set(y, (per.get(y) ?? 0) + 1);
+    return Math.max(...per.values());
+  };
+  assert.equal(await wide(1), 2 * SX + 1);
+  assert.equal(await wide(-1), 2 * SX + 1);
+});
+
 test("in perspective the far edges run together: nothing sticks out at the ends", async () => {
   const seen = picture(await deep({ perspective: 1 }));
   assert.ok(seen.dots.length > 0);
@@ -101,6 +111,18 @@ test("the depth is out while the line stands, one frame at a time, and gone befo
   assert.deepEqual(windows(svg, "zc").map((w) => w.map(Math.round)), [[20, 80]]);
 });
 
+test("a line that stands for hours comes to rest, at the same size as one that stands for minutes", async () => {
+  const at = async (hold) => (await deep({ tilt: 1, sway: 0.5, seconds: 1 }, { reveal: { ...STILL, hold } }));
+  const [minutes, hours] = [await at(300), await at(36000)];
+  assert.ok(Math.abs(minutes.length - hours.length) < 200, `${minutes.length} and ${hours.length}`);
+  const last = frames(hours).flatMap((name) => windows(hours, name)).sort((a, b) => a[0] - b[0]).at(-1);
+  assert.ok(last[1] - last[0] > 99, `the last view stands for ${last}`);
+});
+
+test("a banner too large for its budget by its depth is told so", async () => {
+  await assert.rejects(deep({ size: 6, sway: 1 }, { budget: { maxBytes: 15000 } }), /depth of the letters takes \d+: lower tagline\.depth/);
+});
+
 test("a banner that stands still sways without a jump", async () => {
   const svg = await deep({ size: 3, tilt: 1, sway: 0.8, seconds: 1 }, { reveal: { ...STILL, hold: 3.5 } });
   const shown = frames(svg).map((name) => windows(svg, name));
@@ -129,6 +151,8 @@ test("thin text has no depth, and a banner of nothing else is an error", async (
   assert.match(svg, /in plain text/);
   for (const font of ["plain", "standard"])
     await assert.rejects(deep({ tilt: 1 }, { tagline: { font } }), (e) => e instanceof ConfigError && /tagline\.depth\.size.*blocks/.test(e.message));
+  await assert.rejects(deep({ tilt: 1 }, { taglines: ["█ online"], tagline: { font: "plain" } }), /in blocks/, "a block in plain text is no letter");
+  assert.throws(() => resolveConfig({ taglines: [{ text: "x", font: "plain", depth: 2 }] }), /^ConfigError: taglines\[0\]\.depth: has no effect on "plain"/);
   assert.doesNotMatch(await deep({ tilt: 1 }, { taglines: [], field: { preset: "stars", fps: 1, loopSeconds: 1, stillAt: 0 } }), /class="zg"/);
 });
 
@@ -197,6 +221,21 @@ test("over a field the depth has a clearing of its own, inside letters it is par
   const inside = await deep({ turn: 1 }, { tagline: { field: { preset: "waves", fps: 1, loopSeconds: 1 } } });
   assert.match(/<mask id="ink"[\s\S]*?<\/mask>/.exec(inside)[0], /class="zg"/);
   assert.match(inside, /\.zt3\{stroke:rgb\(255 255 255 \/ 0\.56\)\}/);
+});
+
+test("under a field inside the letters, a line's own colour covers its sides as well", async () => {
+  const view = { size: 4, turn: 1, tilt: 1, perspective: 0, sway: 0 };
+  const svg = await deep(view, { taglines: [[{ text: "HI", color: "#00aa00" }, { text: "HO" }]], tagline: { field: { preset: "waves", fps: 1, loopSeconds: 1 } } });
+  const [x, y, w, h] = /<rect x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="#00aa00"/.exec(svg).slice(1).map(Number);
+  const left = +/<g transform="translate\(([-\d.]+)\)"><g class="zg"/.exec(svg)[1];
+  const [, dx, dy, sx, sy] = /<g class="zg" transform="translate\(([-\d.]+) ([-\d.]+)\) scale\(([\d.]+) ([\d.]+)\)"/.exec(svg).map(Number);
+  const { dots, X, Y } = picture(svg), margin = Math.round(-dx / sx);
+  const mine = dots.filter(([, r]) => r < Y / 2 - 1); // the sides of the upper line, its room below it included
+  assert.ok(mine.length > 50 && X > 0);
+  for (const [c, r] of mine) {
+    const px = left + dx + (c + margin + 0.5) * sx, py = dy + (r + margin + 0.5) * sy;
+    assert.ok(px > x && px < x + w && py > y && py < y + h, `${px}, ${py} outside ${[x, y, w, h]}`);
+  }
 });
 
 test("it goes with every reveal and every exit", async () => {

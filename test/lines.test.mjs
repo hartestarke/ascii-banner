@@ -140,6 +140,16 @@ test("letters beyond the main subset bring their own with them, and only if they
   for (const c of "№₽€“”…ĞşőЄїўΩ✓≤Ễ") assert.ok(every.has(c), c);
 });
 
+test("plain text holds no character of two columns", () => {
+  assert.throws(() => resolveConfig({ taglines: [["Hi", { text: "go 🚀 now", font: "plain" }]] }), /^ConfigError: taglines\[0\]\[1\]\.text: text in "plain" cannot hold 🚀/);
+  assert.throws(() => resolveConfig({ taglines: ["🚀"], tagline: { font: "plain" } }), /^ConfigError: taglines\[0\]: text in "plain" cannot hold 🚀/);
+});
+
+test("a font that cannot be read is told by the line that asks for it", async () => {
+  await assert.rejects(build({ taglines: [["Hi", { text: "x", font: "./nope.flf" }]] }), /^ConfigError: the font of a line in taglines\[0\]: cannot read .*nope\.flf/);
+  await assert.rejects(build({ taglines: ["x"], tagline: { font: "./nope.ttf" } }), /^ConfigError: tagline\.font: cannot read .*nope\.ttf/);
+});
+
 test("an accent typed as a character of its own is part of its letter", async () => {
   assert.deepEqual(rows(await build({ taglines: ["Jose\u0301 \u0438\u0306"], tagline: { font: "plain" } })).map((r) => r.text), ["José й"]);
 });

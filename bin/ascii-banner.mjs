@@ -15,6 +15,7 @@ import { EXIT_PRESETS, NO_EXIT } from "../src/exits/index.mjs";
 import { BUNDLED_FONTS, PLAIN, isBundledFont, isOutlineFont, listFonts } from "../src/fonts.mjs";
 import { FIELD_PRESETS } from "../src/fields/index.mjs";
 import { GLYPH_SETS } from "../src/glyphsets.mjs";
+import { bundledLetters } from "../src/letters.mjs";
 import { linesOf } from "../src/lines.mjs";
 import { PALETTES } from "../src/palettes.mjs";
 import { REVEAL_PRESETS } from "../src/reveals/index.mjs";
@@ -196,7 +197,8 @@ function fonts(argv) {
         console.log(`${line(f)}  [renders blank: ${e.message}]\n`);
         continue;
       }
-      const lacks = missing.size ? `  [no glyph for ${[...missing].map((c) => JSON.stringify(c)).join(" ")}: drawn as its ${f.face.fallback} glyph]` : "";
+      if (f.name === PLAIN) for (const c of flags.sample) if (!bundledLetters().has(c)) missing.add(c);
+      const lacks = missing.size ? `  [no glyph for ${[...missing].map((c) => JSON.stringify(c)).join(" ")}: ${f.name === PLAIN ? "a build stops at it" : `drawn as its ${f.face.fallback} glyph`}]` : "";
       const blank = [...new Set(flags.sample)].filter((c) => f.face.blank.has(c));
       const drops = blank.length ? `  [draws nothing for ${blank.map((c) => JSON.stringify(c)).join(" ")}]` : "";
       const thin = f.face.fine.size ? `  [too fine at this size: ${[...f.face.fine].map((c) => JSON.stringify(c)).join(" ")}]` : "";
