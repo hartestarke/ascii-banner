@@ -4,6 +4,8 @@ Notable changes per version, newest first. Versions are git tags `vX.Y.Z` and fo
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-27
+
 - **Live preview**: `ascii-banner dev` shows the banner in the browser and follows every save of the config, of a plugin, a font or the cards' snapshot. On GitHub's light and dark page side by side, at README, phone and double size, with full and reduced motion. The strip under it shows how much of a line is there from second to second: drag it to any moment, or play it slowly. A broken save shows its error over the last banner that built.
 - **Plugins**: fields, reveals, exits, glyph sets, fonts and palettes of your own, `plugins: [mine]`, used by name like the bundled ones. One file without imports: the helpers the bundled presets are written with come along. An error in it names the plugin, the preset and the line, markup that a browser could not read among them. The guide is `docs/plugins.md`.
 - **`ascii-banner new field|reveal|exit <name>`** writes a plugin that builds as it is, to start from.
@@ -101,7 +103,8 @@ Upgrading from 0.3: a config made by `init` pins `size.height: 240` and `budget.
 
 - First release: a config-driven generator of animated ASCII-field SVG banners for GitHub READMEs. A travelling wave field precomputed into a CSS frame-flip loop, `ansi-shadow` taglines with a `decode` reveal, one config file, zero dependencies, Node ≥ 20.
 
-[Unreleased]: https://github.com/hartestarke/ascii-banner/compare/v0.4.3...HEAD
+[Unreleased]: https://github.com/hartestarke/ascii-banner/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/hartestarke/ascii-banner/compare/v0.4.3...v0.5.0
 [0.4.3]: https://github.com/hartestarke/ascii-banner/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/hartestarke/ascii-banner/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/hartestarke/ascii-banner/compare/v0.4.0...v0.4.1
