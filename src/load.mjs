@@ -1,6 +1,6 @@
 // Reading a config file, for the CLI and the live preview.
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { ConfigError, isOwn } from "./checks.mjs";
@@ -37,11 +37,20 @@ export function importsOf(path) {
   return found;
 }
 
+/** `path` without links on the way, as Node names the files it runs. */
+function real(path) {
+  try {
+    return realpathSync.native(path);
+  } catch {
+    return path;
+  }
+}
+
 const LOCATE_MS = 5000; // for all the files together
 
 /** "\n  file:line" of what went wrong while the config at `path` was imported, and the code there where Node shows it; "" if nothing says. */
 function placeOf(e, path) {
-  const from = (file) => relative(dirname(path), file) || file;
+  const base = real(dirname(path)), from = (file) => relative(base, real(file)) || file;
   const stack = String(e?.stack ?? "");
   const [, url, line, code] = /^(file:\S+):(\d+)\n([^]*?)\n\n?\w*Error/m.exec(stack) ?? [];
   if (url) return `\n  ${from(fileURLToPath(url))}:${line}\n${code.replace(/^/gm, "    ")}`;
@@ -49,6 +58,9 @@ function placeOf(e, path) {
   if (thrown) return `\n  ${from(fileURLToPath(thrown))}:${at}`;
   return e instanceof SyntaxError ? slipOf(path, from) : "";
 }
+
+/** [line, code] out of what `node --check` prints of a slip: file:line, the code there, the error. On Windows its lines end in CRLF. */
+export const slipIn = (text) => (/:(\d+)\n([^]*?)\n\n?\w*Error/.exec(text.replaceAll("\r\n", "\n")) ?? []).slice(1);
 
 /** The same for a file that is no JavaScript, of which the error says only what: `node --check` reads one without running it. */
 function slipOf(path, from) {
@@ -58,7 +70,7 @@ function slipOf(path, from) {
     if (timeout <= 0) break;
     if (!CODE.test(file)) continue;
     const { stderr } = spawnSync(process.execPath, ["--check", file], { encoding: "utf8", timeout });
-    const [, line, code] = /:(\d+)\n([^]*?)\n\n?\w*Error/.exec(stderr ?? "") ?? [];
+    const [line, code] = slipIn(stderr ?? "");
     if (line) return `\n  ${from(file)}:${line}\n${code.replace(/^/gm, "    ")}`;
   }
   return "";
