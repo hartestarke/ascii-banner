@@ -1,7 +1,8 @@
 // Letters with depth (tagline.depth). Their faces stay where any reveal puts
 // them and any exit takes them from; what is added is what one sees of their
 // sides and undersides, a layer under the faces. It grows out of the settled line,
-// sways as if one walked past it, and folds up again before an exit. It is paint,
+// sways as if one walked past it, and folds up again before an exit; with no reveal
+// it is there from the start. It is paint,
 // like the field inside the letters: square dots, half a column wide, in a few
 // tones dithered into one another.
 import { bayerThresholds } from "./bayer.mjs";
@@ -166,7 +167,7 @@ export function renderDepth(ctx, leaves) {
   if (!size) return null;
   const still = cfg.reveal.preset === NO_REVEAL;
   const alone = still && figs.length === 1 && leaves === null; // on show all the time: it neither comes nor goes
-  const frames = views({ ...view, size }, still ? 0 : cfg.reveal.seconds, leaves ?? SLOT_T, { grows: !alone, folds: leaves !== null });
+  const frames = views({ ...view, size }, still ? 0 : cfg.reveal.seconds, leaves ?? SLOT_T, { grows: !still, folds: leaves !== null });
   const moves = !alone || frames.length > 1;
   const settled = frames.filter((f) => f.share === 1);
   const rest = settled.reduce((best, f) => (Math.abs(f.turn - view.turn) < Math.abs(best.turn - view.turn) ? f : best), settled[0]);

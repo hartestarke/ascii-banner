@@ -136,6 +136,13 @@ test("without a sway a banner that stands still does not move at all", async () 
   assert.doesNotMatch(await deep({ turn: 1 }), /@keyframes|animation/);
 });
 
+test("with no reveal the depth neither grows nor folds, however many lines there are", async () => {
+  const svg = await deep({ turn: 1 }, { taglines: ["HI", "HO"] });
+  assert.deepEqual(frames(svg), ["z0"], "one view");
+  assert.deepEqual(windows(svg, "z0"), [[0, 50]], "for the whole of a line's slot");
+  assert.deepEqual(windows(svg, "zc"), [[0, 50]]);
+});
+
 test("reduced motion shows the letters with their depth out", async () => {
   const svg = await deep({ sway: 0.5, turn: 0.5, size: 3 }, { taglines: ["HI", "HO"], reveal: { preset: "wipe", seconds: 1, hold: 2 } });
   const reduced = /prefers-reduced-motion:reduce\)\{(.*)\}\n/.exec(svg)[1];

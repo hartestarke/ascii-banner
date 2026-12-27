@@ -116,6 +116,9 @@ tagline: { font: "sans", depth: { size: 3 } }, // depth: 3 is short for it
 A line comes in flat, whatever the reveal, then its depth grows out, sways as if one walked
 past it, and folds up again before an exit takes the line. The faces never move, so they stay as sharp as without it.
 
+For letters that just stand there in 3D, take all three away: `depth: { size: 3, sway: 0 }` with
+`reveal: { preset: "none" }`, whose exit is `"none"` unless you give one. With no reveal the depth is there from a line's first moment.
+
 | Key | Default | Meaning |
 |---|---|---|
 | `size` | `0` | columns the letters are deep, 1 to 8; `0` = flat. 2 to 4 suit most fonts; tight ones (`poster`) want less |
