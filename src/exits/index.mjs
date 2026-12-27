@@ -7,8 +7,11 @@
 // and for how many seconds more the field stays cleared around the letters.
 // The settled line itself is taken away by svg.mjs renderReveal. Classes carry
 // the prefix x.
+import dissolve from "./dissolve.mjs";
+import encrypt from "./encrypt.mjs";
+import erase from "./erase.mjs";
 import infall from "./infall.mjs";
 
 /** reveal.exit.preset value for a line that stays to the end and cuts to the next. */
 export const NO_EXIT = "none";
-export const EXIT_PRESETS = { infall, [NO_EXIT]: { defaults: {} } };
+export const EXIT_PRESETS = { infall, encrypt, erase, dissolve, [NO_EXIT]: { defaults: {} } };
