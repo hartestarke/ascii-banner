@@ -25,8 +25,7 @@ export default {
   },
 
   validate(o, v) {
-    v.int("lanes", 1);
-    v.check(o.lanes <= MAX_LANES, "lanes", `must be at most ${MAX_LANES}, got ${o.lanes}`);
+    v.within("lanes", { min: 1, max: MAX_LANES, integer: true });
     v.nonNeg("spread");
     v.nonNeg("wander");
     v.unit("burst");

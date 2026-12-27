@@ -228,3 +228,10 @@ test("helpers cannot be changed by a plugin", async () => {
   const adds = { ...reveal, render: ({ lib }) => { lib.EMPTY.reducedMotionCss.stop.push(".x"); } };
   await assert.rejects(build({ plugins: [{ name: "adds", reveals: { b: adds } }], reveal: { preset: "b" } }), /render\(\) threw: Cannot add property 0/);
 });
+
+test("a range is checked by whichever ends it has", () => {
+  const size = (v, range, hint) => () => resolveConfig({ field: { preset: "b", options: { size: v } }, plugins: [{ name: "p", fields: { b: { ...field, defaults: { size: 1 }, inside: undefined, ramp: ". o", validate: (o, c) => c.within("size", range, hint) } } }] });
+  for (const [v, range] of [[0, { min: 0, max: 1 }], [1, { min: 0, max: 1 }], [0.1, { above: 0 }], [-5, { below: 0 }], [3, { min: 3, integer: true }]]) assert.doesNotThrow(size(v, range));
+  for (const [v, range, message, hint] of [[2, { min: 0, max: 1 }, "must be from 0 to 1, got 2"], [0, { above: 0, below: 0.8 }, "must be above 0 and below 0.8, got 0"], [1.5, { min: 1, max: 6, integer: true }, "must be an integer from 1 to 6, got 1.5"], [1, { min: 1.5 }, "must be at least 1.5 (radii), got 1", "radii"]])
+    assert.throws(size(v, range, hint), (e) => e.message === `field.options.size: ${message}` || assert.fail(e.message));
+});

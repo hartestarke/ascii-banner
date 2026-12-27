@@ -338,6 +338,7 @@ export default {
 | `positive`, `nonNeg` | > 0, ≥ 0 |
 | `unit`, `fraction` | from 0 to 1; the same without 0 |
 | `int(key, min, hint)`, `posInt` | a whole number, at least `min`; at least 1 |
+| `within(key, { min, max, above, below, integer }, hint)` | from `min` to `max`, beyond `above`, short of `below`: whichever you give |
 | `oneOf(key, values)` | one of a list |
 | `spot()` | the `x` and `y` of a field with a place |
 | `check(ok, key, message)` | anything else |

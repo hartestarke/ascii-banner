@@ -39,21 +39,21 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px }
 .v { color: var(--accent); display: inline-block; cursor: pointer }
 .v input { text-overflow: clip; cursor: inherit; max-width: 100% }
 .v input::selection { background: var(--accent); color: #000 }
-.v:hover, .v.open, .v.held { background: var(--accent); color: #000 }
+.v.open, .v.held { background: var(--accent); color: #000 }
 .v:focus-within { background: var(--ink); color: #000; outline: 1px solid var(--ink) }
 .v input:focus { outline: 0; cursor: text; caret-color: #000 }
-.v.open:not(:focus-within, :hover, .held) { background: none; color: var(--accent); box-shadow: 0 1px var(--accent) }
+.v.open:not(:focus-within, .held) { background: none; color: var(--accent); box-shadow: 0 1px var(--accent) }
 .number { cursor: ew-resize; user-select: none; touch-action: pan-y }
 .text { color: var(--ink); white-space: pre }
 .text input { background: var(--on); padding: 0 1ch; box-sizing: content-box }
-.text:hover, .text:focus-within { background: none; color: var(--ink); outline: 0 }
+.text:focus-within { background: none; color: var(--ink); outline: 0 }
 .text input:focus { background: var(--ink); color: #000 }
-.v.bad, .v.bad:hover { background: var(--bad); color: #000 }
+.v.bad { background: var(--bad); color: #000 }
 .v input[type=color] { appearance: none; width: 1ch; height: 1ch; margin-right: 1ch; vertical-align: baseline; cursor: pointer; outline: 1px solid #000 }
 .v input[type=color]::-webkit-color-swatch-wrapper { padding: 0 }
 .v input[type=color]::-webkit-color-swatch, .v input[type=color]::-moz-color-swatch { border: 0; border-radius: 0 }
 #config button { color: var(--dim) }
-#config button:hover, #config button.open { color: #000; background: var(--accent) }
+#config button.open { color: #000; background: var(--accent) }
 .drop { padding: 0 .5ch; margin: 0 -.5ch }
 .ruler { position: absolute; top: 0; visibility: hidden; white-space: pre }
 
@@ -63,22 +63,26 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px }
 .tile span { justify-self: start }
 .tile div { background: var(--dark); aspect-ratio: var(--ratio); display: grid; place-items: center; overflow: hidden }
 .tile img { width: 100%; height: 100%; object-fit: contain; display: block }
-.tile:hover { color: var(--ink) }
-.tile:hover div { outline: 1px solid var(--dim) }
 .tile[aria-pressed=true] span { background: var(--accent); color: #000 }
 .tile[aria-pressed=true] div { outline: 1px solid var(--accent) }
 .tile.none { display: none }
 
 #dock { display: contents }
-#bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px var(--gap); background: var(--on); padding: 6px var(--gap) }
+#bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px var(--gap); white-space: nowrap; background: var(--on); padding: 6px var(--gap) }
 #bar button::before { content: "[" / ""; color: var(--dim) }
 #bar button::after { content: "]" / ""; color: var(--dim) }
-#bar button:hover { color: #fff }
 #bar button:disabled { color: var(--dim); cursor: default }
-#say { margin-inline: auto; color: var(--dim); overflow-wrap: anywhere; max-width: 60ch }
+#say { flex: 1; text-align: center; color: var(--dim); white-space: normal; overflow-wrap: anywhere }
 #say.news { color: var(--ink) }
-#say.bad { background: var(--bad); color: #000; padding: 0 1ch; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden }
+#say.bad { color: var(--bad); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden }
 
+/* Not under a finger, where the last thing touched would stay lit. */
+@media (hover: hover) {
+  .v:not(.text, .bad, :focus-within):hover, #config button:hover { background: var(--accent); color: #000 }
+  .tile:hover { color: var(--ink) }
+  .tile:not([aria-pressed=true]):hover div { outline: 1px solid var(--dim) }
+  #bar button:enabled:hover { color: #fff }
+}
 @media (max-width: 900px) {
   :root { --gap: 16px }
   html { font-size: 16px } /* below it an iPhone zooms in on every field */
@@ -88,8 +92,8 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px }
   #dock { display: block; position: sticky; bottom: 0; background: #000 }
   #shelf { border-top: 1px solid var(--on); grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 180px; padding: 12px var(--gap) 8px; overflow: auto hidden; scroll-snap-type: x proximity }
   .tile { scroll-snap-align: start; scroll-margin-left: var(--gap) }
-  #bar { gap: 0 1.5ch; font-size: 14px }
-  #say { order: -1; width: 100%; max-width: none; margin: 0 }
+  #bar { flex-wrap: wrap; gap: 0 1.5ch; font-size: 14px }
+  #say { order: -1; flex: 1 0 100%; text-align: left }
   #say.size, #redo { display: none }
 }
 </style>

@@ -21,6 +21,7 @@ export function takesOf({ defaults, validate }) {
     fraction: (key) => note(key, { above: 0, max: 1 }),
     posInt: (key) => note(key, { integer: true, min: 1 }),
     int: (key, min) => note(key, { integer: true, ...(min != null && { min }) }),
+    within: (key, range) => note(key, range),
     oneOf: (key, values) => note(key, { oneOf: values }),
   };
   try {

@@ -19,7 +19,7 @@ export default {
   gamma: 1,
   look: STROKES,
   validate(o, v) {
-    v.check(o.size >= 0.01 && o.size <= 1, "size", `must be from 0.01 to 1, got ${o.size}`);
+    v.within("size", { min: 0.01, max: 1 });
     v.int("rings", 0);
     for (const key of ["speed", "light"]) v.int(key, null, "a part of one jumps at the loop seam");
   },

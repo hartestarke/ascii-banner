@@ -39,7 +39,7 @@ export default {
     v.spot();
     v.positive("size");
     v.unit("slit");
-    v.check(o.pupil > 0 && o.pupil < 0.8, "pupil", `must be within (0, 0.8), got ${o.pupil}`);
+    v.within("pupil", { above: 0, below: 0.8 });
     v.unit("look");
     v.oneOf("blinks", [0, 1]);
     v.unit("skin");

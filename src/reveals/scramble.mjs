@@ -22,7 +22,7 @@ export default {
   validate(o, v) {
     v.posInt("noiseFrames");
     v.positive("lead");
-    v.check(o.leadVar >= 0 && o.leadVar < 1, "leadVar", `must be within [0, 1), got ${o.leadVar}`);
+    v.within("leadVar", { min: 0, below: 1 });
     v.nonNeg("rag");
     v.posInt("ragTicks");
     v.unit("burst");

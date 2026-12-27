@@ -132,10 +132,11 @@ export default {
   validate(o, v) {
     v.spot();
     v.positive("size");
-    v.check(o.tilt > 0 && o.tilt < 90, "tilt", `must be within (0, 90) degrees, got ${o.tilt}`);
+    v.within("tilt", { above: 0, below: 90 }, "degrees");
     v.oneOf("spin", [1, -1]);
-    v.check(o.inner >= 1.5, "inner", `must be >= 1.5 radii (no orbit is closer), got ${o.inner}`);
-    v.check(o.outer > o.inner && o.outer < NEAR, "outer", `must be within (inner, ${NEAR}) radii, got ${o.outer}`);
+    v.within("inner", { min: 1.5 }, "radii; no orbit is closer");
+    v.within("outer", { above: 1.5, below: NEAR }, "radii");
+    v.check(o.outer > o.inner, "outer", `must be above inner (${o.inner}), got ${o.outer}`);
     v.nonNeg("falloff");
     v.nonNeg("beaming");
     v.positive("contrast");

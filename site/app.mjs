@@ -168,7 +168,7 @@ function under(path) {
 
 // --- The shelf: `open` = the path whose values are on it, or that of a block with a "+" after it, for the keys it could have. ---
 let open = "field.preset", shelf = { key: null, tiles: [] }, sifted = "";
-const stockOf = (path) => (path.endsWith("+") || knobs.has(path) ? shelfOf(path, knobs.get(path), edit.config, ctx) : null);
+const stockOf = (path) => (path.endsWith("+") || knobs.has(path) ? shelfOf(path, knobs.get(path), edit.whole, ctx) : null);
 /** Puts the values of a path on the shelf, if they are anything to look at. */
 function reveal(path) {
   if (!stockOf(path)?.tiles.length) return;

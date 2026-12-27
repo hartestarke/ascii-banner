@@ -132,8 +132,7 @@ export default {
   gamma: 1,
   validate(o, v) {
     v.spot();
-    v.positive("width");
-    v.check(o.width <= MAX_WIDTH, "width", `must be at most ${MAX_WIDTH}, got ${o.width}`);
+    v.within("width", { above: 0, max: MAX_WIDTH });
     v.positive("size");
     v.int("sparks", 0);
     v.unit("core");

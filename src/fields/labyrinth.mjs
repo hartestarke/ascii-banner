@@ -22,7 +22,7 @@ export default {
   gamma: 1,
   look: STROKES,
   validate(o, v) {
-    v.check(o.walls >= 2, "walls", `must be at least 2, got ${o.walls}`);
+    v.within("walls", { min: 2 });
     for (const key of ["speed", "light"]) v.int(key, null, "a part of a wave jumps at the loop seam");
     v.int("seed");
   },

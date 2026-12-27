@@ -3,7 +3,7 @@
 // of rendering something subtly wrong. Preset options (field.options,
 // reveal.options) merge over their preset's defaults, not over DEFAULTS.
 import {
-  ConfigError, check, colourList, describe, didYouMean, expectObject, finite, fraction, hexColour, int, isObj, keywordOrPx, kind, nonNeg, oneOf, plainText, positive, unit,
+  ConfigError, check, colourList, describe, didYouMean, expectObject, finite, fraction, hexColour, int, isObj, keywordOrPx, kind, nonNeg, oneOf, plainText, positive, unit, within,
 } from "./checks.mjs";
 import { BLOCK_HEIGHT, BLOCK_OVERLAP_MAX, BLOCK_OVERLAP_MIN, CELLS, SHADES, lookOf } from "./fields/looks.mjs";
 import { FIELD_PRESETS, NO_FIELD } from "./fields/index.mjs";
@@ -366,6 +366,7 @@ function optionChecks(o, path, extra) {
     fraction: (key) => fraction(o[key], at(key)),
     posInt: (key) => int(o[key], at(key), 1),
     int: (key, min, hint) => int(o[key], at(key), min, hint),
+    within: (key, range, hint) => within(o[key], at(key), range, hint),
     oneOf: (key, values) => oneOf(o[key], at(key), values),
   };
 }

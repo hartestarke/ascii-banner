@@ -69,8 +69,8 @@ function optionKnob(key, value, takes = {}) {
   if (takes.oneOf) return name(takes.oneOf);
   if (typeof value === "string") return text;
   if (value === null) return unit({ start: 0.5, ...takes }); // x and y of a scene: where it stands by itself
-  const { integer = false, above, max } = takes, step = stepOf(value, integer);
-  return number(step, { integer, min: takes.min ?? (above === undefined ? undefined : above + step / 10), max, most: key === "seed" ? SEEDS : Math.max(20 * Math.abs(value), integer ? 100 : 10) });
+  const { integer = false, above, below } = takes, step = stepOf(value, integer), next = +(step / 10).toFixed(6); // to a bound that is not a value itself
+  return number(step, { integer, min: takes.min ?? (above === undefined ? undefined : above + next), max: takes.max ?? (below === undefined ? undefined : below - next), most: key === "seed" ? SEEDS : Math.max(20 * Math.abs(value), integer ? 100 : 10) });
 }
 const nestedKnob = (v) => (typeof v === "number" ? number(stepOf(v, Number.isInteger(v)), { integer: Number.isInteger(v), most: 100 }) : text);
 /** `v` as far as it is of the kind of the default `d`, or else that. */

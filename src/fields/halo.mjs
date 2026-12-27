@@ -17,7 +17,7 @@ export default {
   validate(o, v) {
     v.spot();
     v.positive("radius");
-    v.check(o.breath >= 0 && o.breath < 1, "breath", `must be within [0, 1), got ${o.breath}`);
+    v.within("breath", { min: 0, below: 1 });
     v.int("cycles", null, "breaths per loop");
     v.positive("softness");
   },

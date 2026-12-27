@@ -76,10 +76,11 @@ test("a value given in short is answered with how to write it", () => {
 test("`presets --json` says what each option takes", () => {
   const { fields, reveals, exits } = JSON.parse(spawnSync(process.execPath, [BIN, "presets", "--json"], { encoding: "utf8" }).stdout);
   assert.deepEqual(fields.eye.takes, {
-    x: { min: 0, max: 1 }, y: { min: 0, max: 1 }, size: { above: 0 }, slit: { min: 0, max: 1 }, look: { min: 0, max: 1 },
+    x: { min: 0, max: 1 }, y: { min: 0, max: 1 }, size: { above: 0 }, slit: { min: 0, max: 1 }, pupil: { above: 0, below: 0.8 }, look: { min: 0, max: 1 },
     blinks: { oneOf: [0, 1] }, skin: { min: 0, max: 1 }, seed: { integer: true },
   });
   assert.deepEqual(reveals.dissolve.takes, { matrix: { oneOf: [2, 4, 8] }, order: { oneOf: ["bayer", "random"] } });
+  assert.deepEqual([reveals.decrypt.takes.lanes, fields.honeycomb.takes.size], [{ min: 1, max: 6, integer: true }, { min: 0.01, max: 1 }]);
   for (const [name, { options, takes }] of Object.entries({ ...fields, ...reveals, ...exits })) {
     for (const key of Object.keys(takes)) assert.ok(Object.hasOwn(options, key), `${name}.${key}`);
     // A word is one of a few: its preset says which. A cursor is any glyph.

@@ -22,7 +22,7 @@ export default {
   validate(o, v) {
     v.posInt("spans");
     v.int("strings", 2);
-    v.check(o.twist >= -0.5 && o.twist <= 0.5, "twist", `must be from -0.5 to 0.5, got ${o.twist}`);
+    v.within("twist", { min: -0.5, max: 0.5 });
     v.int("speed", null, "a part of a string jumps at the loop seam");
   },
   make(g, o) {

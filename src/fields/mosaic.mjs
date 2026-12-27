@@ -23,7 +23,7 @@ export default {
   gamma: 1,
   look: STROKES,
   validate(o, v) {
-    v.check(o.size >= 0.01 && o.size <= 1, "size", `must be from 0.01 to 1, got ${o.size}`);
+    v.within("size", { min: 0.01, max: 1 });
     v.int("turns", null, "a star looks the same after whole eighths of a turn alone");
     v.int("light", null, "a part of a wave jumps at the loop seam");
   },

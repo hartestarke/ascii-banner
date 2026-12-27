@@ -48,7 +48,7 @@ export default {
     v.positive("size");
     v.posInt("pulses");
     v.int("tentacles", 0);
-    v.check(Number.isInteger(o.others) && o.others >= 0 && o.others <= FAR.length, "others", `must be an integer from 0 to ${FAR.length}, got ${o.others}`);
+    v.within("others", { min: 0, max: FAR.length, integer: true });
     v.int("snow", 0);
     v.int("seed");
   },

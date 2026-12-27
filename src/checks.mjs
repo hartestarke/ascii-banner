@@ -79,6 +79,13 @@ export const fraction = (v, path) => check(v > 0 && v <= 1, path, `must be withi
 export const int = (v, path, min, hint) =>
   check(Number.isInteger(v) && (min == null || v >= min), path,
     `must be an integer${min == null ? "" : ` >= ${min}`}${hint ? ` (${hint})` : ""}, got ${v}`);
+/** A number from `min` to `max`, or beyond `above` and short of `below`, whichever of them are given; `integer` = a whole one. */
+export function within(v, path, { min, max, above, below, integer = false }, hint) {
+  const ok = Number.isFinite(v) && (!integer || Number.isInteger(v)) && !(v < min || v > max || v <= above || v >= below);
+  const bounds = min !== undefined && max !== undefined ? [`from ${min} to ${max}`]
+    : [min !== undefined && `at least ${min}`, above !== undefined && `above ${above}`, max !== undefined && `at most ${max}`, below !== undefined && `below ${below}`].filter(Boolean);
+  check(ok, path, `must be ${[...(integer ? ["an integer"] : []), bounds.join(" and ")].join(" ")}${hint ? ` (${hint})` : ""}, got ${v}`);
+}
 export const oneOf = (v, path, values, hint = "") =>
   check(values.includes(v), path, `must be one of ${values.map((x) => JSON.stringify(x)).join(", ")}, got ${JSON.stringify(v)}${hint}${didYouMean(v, values)}`);
 export const hexColour = (v, path) =>
