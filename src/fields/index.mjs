@@ -6,6 +6,8 @@
 //   ramp      glyph ramp for a null field.ramp, dim → bright
 //   bands     alpha band count for a null field.bands
 //   gamma     optional, field.gamma for a null field.gamma (else 1.35)
+//   look      optional { cells, fontSize, rowPitch, fps, loopSeconds }, any of
+//             them, for those of the config that are null (else SHADES', looks.mjs)
 //   validate  optional (o, v) => void, range checks through v (config.mjs
 //             optionChecks; v.field is the field config)
 //   make      (g, o, cfg) => (col, row, f) => brightness in [0, 1], where
@@ -39,6 +41,16 @@ import eye from "./eye.mjs";
 import tornado from "./tornado.mjs";
 import jellyfish from "./jellyfish.mjs";
 import fire from "./fire.mjs";
+import aurora from "./aurora.mjs";
+import ridges from "./ridges.mjs";
+import currents from "./currents.mjs";
+import labyrinth from "./labyrinth.mjs";
+import honeycomb from "./honeycomb.mjs";
+import scales from "./scales.mjs";
+import mosaic from "./mosaic.mjs";
+import braid from "./braid.mjs";
+import strings from "./strings.mjs";
+import helix from "./helix.mjs";
 
 /** field.preset value that draws no field: taglines only, no knockout. */
 export const NO_FIELD = "none";
@@ -61,4 +73,14 @@ export const FIELD_PRESETS = {
   tornado,
   jellyfish,
   fire,
+  aurora,
+  ridges,
+  currents,
+  labyrinth,
+  honeycomb,
+  scales,
+  mosaic,
+  braid,
+  strings,
+  helix,
 };

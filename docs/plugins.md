@@ -13,11 +13,11 @@ A plugin adds fields, reveals, exits, glyph sets, fonts and palettes of your own
 ## Start from a working one
 
 ```sh
-npx --yes github:hartestarke/ascii-banner new field helix    # or: new reveal <name>, new exit <name>
+npx --yes github:hartestarke/ascii-banner new field pulse    # or: new reveal <name>, new exit <name>
 npx --yes github:hartestarke/ascii-banner dev                # the banner in the browser, new with every save
 ```
 
-`new` writes `helix.mjs`, a plugin that builds as it is, and prints the two lines your `banner.config.mjs` needs for it. Change numbers, watch what they do. The [helix example](examples/helix-plugin.config.mjs) is made of the three files `new` writes.
+`new` writes `pulse.mjs`, a plugin that builds as it is, and prints the two lines your `banner.config.mjs` needs for it. Change numbers, watch what they do. [This example](examples/three-plugins.config.mjs) is made of the three files `new` writes.
 
 The strip at the foot of the preview shows how much of a line is there from second to second. Drag it to look at one moment, or play it slowly; the row below does the same for the loop of the field.
 
@@ -63,6 +63,7 @@ A field is a brightness, 0 to 1, for every cell of every frame. Glyphs, colours,
 | `bands` | required | steps of opacity the ramp is drawn in: 1, 2 or 3 |
 | `make(g, o, cfg, lib)` | required | runs once, returns `(col, row, f) => brightness` |
 | `gamma` | 1.35 | above 1 darkens the dark side |
+| `look` | | `{ cells, fontSize, rowPitch, fps, loopSeconds }`, any of them, for those the config leaves out. Lines a few px wide need `{ cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8 }`, or they fall between large cells; soft shades need none. Without a `rowPitch` the rows go with the `fontSize` |
 | `validate(o, v)` | | checks the options |
 | `inside` | | defaults that differ [inside letters](fonts.md#taglinefield), where a pattern has to be denser |
 | `place(text, lib)` | | for a field with one subject: where that goes beside the text |
@@ -138,6 +139,8 @@ With `place`, `x` and `y` are `null` in `defaults` and are filled in before `mak
 | `space(g)` | `x(col)`, `y(row)`: cells in widths of the banner on both axes, so circles are round; `cx`, `cy` the middle; `at(o)` = `{ cx, cy }` of the options `x` and `y` |
 | `perFrame(g, build)` | a sampler over `build(t, f)`, a list of `COLS * ROWS` numbers for each frame |
 | `dot(cells, g, x, y, r, light)` | a soft round dot into such a list, everything in px; the brighter wins |
+| `stroke(cells, g, x0, y0, x1, y1, width, light, light1)` | a straight line into such a list, everything in px, its light going from `light` to `light1` if that is given |
+| `pen(g, width)` | `(far) => light`: how much of a line `width` px wide is in a cell whose middle is `far` px from the line's, for lines you have a distance to |
 | `rnd(...ints)`, `jitter(i)` | chance from 0 to 1 that is the same every time for the same whole numbers |
 | `noise(x, y, seed, periodX, periodY)` | smooth noise from 0 to 1; a period in whole cells makes it close |
 | `smooth(a, b, v)` | 0 at `a`, 1 at `b`, eased between them; `a` may be the larger |
@@ -343,15 +346,15 @@ A field also has `v.field`, the `field` block of the config.
 
 ## When something is wrong
 
-- A plugin of the wrong shape is an error with the path: `plugins[0].fields.helix.make: must be a function, got undefined`.
+- A plugin of the wrong shape is an error with the path: `plugins[0].fields.pulse.make: must be a function, got undefined`.
 - When its code throws, or returns something else than it should, the error names the plugin and the preset, and under it is the stack down to your own line. `dev` shows it over the last banner that built.
 - Markup has to be well-formed XML, CSS too: write `&amp;` for `&`, `&lt;` for `<`, close every tag. A browser shows nothing at all of an SVG with one slip in it, so the build stops at it and says where.
-- `field preset "helix" is not periodic over the loop` is a warning: something in it does not make whole turns.
+- `field preset "pulse" is not periodic over the loop` is a warning: something in it does not make whole turns.
 - A banner over 1 MiB gets a warning, over 3 MiB it fails. What costs is cells that are drawn times frames: a darker field, fewer `bands`, a shorter loop.
 
 ## Sharing one
 
-A plugin is one file: send it, or put it in a repository, and whoever wants it copies it next to their config. As an npm package it is `import helix from "the-package"` and has to be installed where the config is, in the workflow that rebuilds the banner too.
+A plugin is one file: send it, or put it in a repository, and whoever wants it copies it next to their config. As an npm package it is `import pulse from "the-package"` and has to be installed where the config is, in the workflow that rebuilds the banner too.
 
 Before you do:
 

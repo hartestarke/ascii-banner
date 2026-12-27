@@ -6,6 +6,7 @@ import { isAbsolute, resolve } from "node:path";
 import {
   ConfigError, check, colourList, describe, expectObject, finite, fraction, hexColour, int, isObj, keywordOrPx, kind, nonNeg, oneOf, plainText, positive, unit,
 } from "./checks.mjs";
+import { BLOCK_HEIGHT, BLOCK_OVERLAP_MAX, BLOCK_OVERLAP_MIN, CELLS, SHADES, lookOf } from "./fields/looks.mjs";
 import { FIELD_PRESETS, NO_FIELD } from "./fields/index.mjs";
 import { INKS, LAYOUTS, OUTLINE_DEFAULTS, PATH_FONT_DEFAULTS, PLAIN, ROWS, fontFile, isOutlineFont, packagePath } from "./fonts.mjs";
 import { SET_NAME, SHAPE_SET, parseRamp } from "./glyphsets.mjs";
@@ -105,10 +106,11 @@ export const DEFAULTS = {
     },
   },
   field: {
-    fontSize: 14, // field glyph font-size, px
-    rowPitch: 16, // row pitch, px
-    fps: 10, // flipbook rate; about half a column of motion per flip, the finest the grid can show; 0 = one still frame at stillAt
-    loopSeconds: 20, // loop length — wave speeds are integer cycles per loop, so the seam is exact
+    // How it is drawn; null = as the preset asks (src/fields/looks.mjs), most of them for 14, 16, 10 and 20
+    fontSize: null, // field glyph font-size, px
+    rowPitch: null, // row pitch, px; null goes with fontSize where the preset has a look of its own
+    fps: null, // flipbook rate; about half a column of motion per flip, the finest the grid can show; 0 = one still frame at stillAt
+    loopSeconds: null, // loop length — wave speeds are integer cycles per loop, so the seam is exact
     stillAt: null, // second of the loop shown under prefers-reduced-motion; null = 7, or 0.7 of a loop that ends before
     alpha: { lo: 0.3, hi: 0.95 }, // field alpha across the ramp
     colors: null, // 1–3 #rrggbb, dim band → bright band, the last one filling the rest; null = [accent]
@@ -129,7 +131,8 @@ export const DEFAULTS = {
     // "shape" = the ramp glyph whose ink lies most like what the cell shows, from
     // 2 × 4 samples: edges come out as strokes, not steps. A null ramp is the
     // "shape" set, whose blocks (same rowPitch bound) draw the brightest band.
-    cells: "ramp",
+    // null = as the preset asks, most of them "ramp".
+    cells: null,
     // Mirror the field left to right; null = as the text needs it: a preset with
     // one subject (a hole, a solid) is drawn for text on its left, and mirrored
     // when it stands left of the text.
@@ -145,7 +148,7 @@ export const DEFAULTS = {
   font: {
     file: null, // null = bundled JetBrains Mono subset; or a path to your own .woff2
     advance: 0.6, // glyph advance in em (JetBrains Mono = 0.6); sets the column pitch
-    blockHeight: 1.32, // full block █ height in em (JetBrains Mono = 1.32); field.cells "half" and "shape" bound rowPitch by it
+    blockHeight: BLOCK_HEIGHT, // full block █ height in em (JetBrains Mono = 1.32); field.cells "half" and "shape" bound rowPitch by it
   },
   budget: {
     // fail the build above this many raw bytes; null = 3 MiB per 240 px of the canvas
@@ -191,7 +194,7 @@ export const CARD_DEFAULTS = {
   // null = "wave", or "type" when there is no field to come out of.
   reveal: null,
   intro: "once", // "once", "loop" (again every `period` s) or "none" (still, shown from the start)
-  period: null, // s, one cycle of intro "loop"; null = field.loopSeconds
+  period: null, // s, one cycle of intro "loop"; null = field.loopSeconds, or enough of a pattern's short ones to make 20 s
   delay: null, // s, when the intro starts; null = CARD_DELAY + CARD_STAGGER × the card's index
 };
 
@@ -220,9 +223,6 @@ const MS_PER_S = 1000;
 
 /** field.gamma for a preset that sets none. */
 export const PRESET_GAMMA = 1.35;
-/** Block rows' overlap under field.cells "half": at least MIN px, at most a MAX share of a block. */
-const BLOCK_OVERLAP_MIN = 1;
-const BLOCK_OVERLAP_MAX = 0.25;
 
 // What field.preset "none" validates field.options, ramp and bands against: no
 // options, and the default preset's look, so a null reveal.pool keeps its noise.
@@ -242,6 +242,11 @@ const NULLABLE = {
   "field.bands": "number",
   "field.flip": "boolean",
   "field.stillAt": "number",
+  "field.cells": "string",
+  "field.fontSize": "number",
+  "field.rowPitch": "number",
+  "field.fps": "number",
+  "field.loopSeconds": "number",
   "field.options.x": "number",
   "field.options.y": "number",
   "field.gamma": "number",
@@ -426,6 +431,12 @@ function glyphSet(value, path, sets) {
   return sets[name];
 }
 
+/** The flipbook rate next to `fps`, no more than twice as fast or slow, at which a loop is whole frames; `fps` itself if there is none. */
+function wholeRate(fps, loopSeconds) {
+  const rates = [fps, ...Array.from({ length: Math.floor(2 * fps) }, (_, i) => i + 1).filter((n) => 2 * n >= fps).sort((a, b) => Math.abs(a - fps) - Math.abs(b - fps))];
+  return rates.find((n) => Number.isInteger(n * loopSeconds)) ?? fps;
+}
+
 /**
  * Deep-merge `user` over DEFAULTS and validate. Relative paths (font.file,
  * tagline.font, data, the fonts of plugins) resolve against `baseDir`. Nulls with a default are filled in
@@ -504,7 +515,12 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
     `unknown option "reveal.exit.options.${key}" for exit preset "${e.preset}" (it takes ${takes || "no options"})${leftover(reg.exits, key)}`);
 
   const f = c.field;
-  positive(f.fontSize, "field.fontSize");
+  const looked = f.sample === null && Object.hasOwn(reg.fields, f.preset) ? reg.fields[f.preset] : {};
+  if (f.fontSize !== null) positive(f.fontSize, "field.fontSize");
+  if (looked.look && f.rowPitch === null) positive(c.font.blockHeight, "font.blockHeight");
+  const look = lookOf(looked, f, c.font.blockHeight), ownLoop = f.loopSeconds !== null, ownRate = f.fps !== null;
+  for (const key of ["cells", "fontSize", "rowPitch", "loopSeconds"]) f[key] ??= look[key];
+  f.fps ??= wholeRate(look.fps, f.loopSeconds);
   positive(f.rowPitch, "field.rowPitch");
   // An auto canvas with cards is at least their rows plus the bottom margin tall.
   if (typeof s.height === "number")
@@ -513,8 +529,8 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   nonNeg(f.fps, "field.fps");
   positive(f.loopSeconds, "field.loopSeconds");
   // fps 0 bakes one still frame, so there is no frame count to keep whole.
-  check(f.fps === 0 || Number.isInteger(f.fps * f.loopSeconds), "field.fps",
-    `fps × loopSeconds must be a whole frame count, got ${f.fps * f.loopSeconds}`);
+  check(f.fps === 0 || Number.isInteger(f.fps * f.loopSeconds), ownRate ? "field.fps" : "field.loopSeconds",
+    `fps × loopSeconds must be a whole frame count, got ${f.fps} × ${f.loopSeconds} = ${f.fps * f.loopSeconds}`);
   f.stillAt ??= f.loopSeconds > STILL_AT ? STILL_AT : 0.7 * f.loopSeconds;
   check(f.stillAt >= 0 && f.stillAt < f.loopSeconds, "field.stillAt",
     `must be within [0, loopSeconds) = [0, ${f.loopSeconds}), got ${f.stillAt}`);
@@ -527,7 +543,7 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   const preset = f.preset === NO_FIELD ? NO_FIELD_PRESET : reg.fields[f.preset];
   f.options = presetOptions(preset, withAliases(f.preset, field.options, field.aliases), "field.options",
     (key, takes) => `field.options.${key}: unknown option for preset "${f.preset}" (it takes ${takes || "no options"})${leftover(reg.fields, key)}`, { field: f });
-  oneOf(f.cells, "field.cells", ["ramp", "half", "shape"]);
+  oneOf(f.cells, "field.cells", CELLS);
   check(f.cells !== "half" || f.ramp === null || f.ramp === preset.ramp, "field.ramp",
     `has no effect with field.cells "${f.cells}", which draws block glyphs; remove it or set cells: "ramp"`);
   check(f.cells !== "shape" || f.dither === 0, "field.dither", `has no effect with field.cells "shape"; remove it or set cells: "ramp" or "half"`);
@@ -543,7 +559,7 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
     positive(c.font.blockHeight, "font.blockHeight");
     const block = f.fontSize * c.font.blockHeight;
     const lo = block * (1 - BLOCK_OVERLAP_MAX), hi = block - BLOCK_OVERLAP_MIN;
-    check(f.rowPitch >= lo && f.rowPitch <= hi, "field.rowPitch",
+    check(f.rowPitch >= lo - 1e-9 && f.rowPitch <= hi + 1e-9, "field.rowPitch",
       `must be within [${+lo.toFixed(2)}, ${+hi.toFixed(2)}] with field.cells "${f.cells}" (blocks are ` +
       `fontSize × font.blockHeight = ${+block.toFixed(2)} px tall, and rows overlap by 1 px to a quarter of that); got ${f.rowPitch}`);
   }
@@ -579,7 +595,9 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   if (c.font.file !== null) c.font.file = abs(c.font.file);
   check(c.data.trim() !== "", "data", "must be a path to the cards' snapshot, relative to the config");
   c.data = abs(c.data);
-  c.cards = c.cards.map((card, i) => resolveCard(card, i, f));
+  // A card that comes and goes takes the field's loop, but not the short one of a preset's look: that would leave no time to read it.
+  const cycle = ownLoop ? f.loopSeconds : +(Math.ceil(SHADES.loopSeconds / f.loopSeconds - 1e-9) * f.loopSeconds).toFixed(3);
+  c.cards = c.cards.map((card, i) => resolveCard(card, i, f, cycle));
   return c;
 }
 
@@ -588,7 +606,7 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
  * activity, portrait, period and delay. Which login or repo fetch needs is
  * checked there; whether the width fits the canvas, by layoutBlocks.
  */
-function resolveCard(user, i, field) {
+function resolveCard(user, i, field, cycle) {
   const path = `cards[${i}]`;
   const at = (key) => `${path}.${key}`;
   // A resolved card carries its mode: let it through when it still matches,
@@ -639,7 +657,7 @@ function resolveCard(user, i, field) {
     `"${k.reveal}" brings the card out of the field, but field.preset is "${NO_FIELD}"; ` +
     `use a line reveal: ${LINE_REVEALS.map((r) => JSON.stringify(r)).join(", ")}`);
   oneOf(k.intro, at("intro"), CARD_INTROS);
-  k.period ??= field.loopSeconds;
+  k.period ??= cycle;
   positive(k.period, at("period"));
   k.delay ??= Math.round((CARD_DELAY + i * CARD_STAGGER) * MS_PER_S) / MS_PER_S;
   nonNeg(k.delay, at("delay"));

@@ -13,7 +13,7 @@ const root = mkdtempSync(join(tmpdir(), "ascii-banner-new-"));
 after(() => rmSync(root, { recursive: true, force: true }));
 const cli = (cwd, ...args) => spawnSync(process.execPath, [packagePath("bin/ascii-banner.mjs"), ...args], { cwd, encoding: "utf8" });
 
-for (const [kind, name, ...flags] of [["field", "helix"], ["reveal", "class", "--dir", "parts/of mine"], ["exit", "a-b-2c", "--dir", ".plugins/100% #1"], ["field", "constructor"]])
+for (const [kind, name, ...flags] of [["field", "pulse"], ["reveal", "class", "--dir", "parts/of mine"], ["exit", "a-b-2c", "--dir", ".plugins/100% #1"], ["field", "constructor"]])
   test(`a new ${kind} "${name}" builds as it is`, () => {
     const cwd = mkdtempSync(join(root, "new-"));
     const made = cli(cwd, "new", kind, name, ...flags);
@@ -37,6 +37,7 @@ test("a name or a kind that cannot be is said", () => {
   assert.throws(() => scaffold("palette", "x", root), (e) => e instanceof ConfigError && /new takes field, reveal, exit, not "palette"/.test(e.message));
   for (const name of ["Helix", "2d", "", "a b", "../a", "a.b"]) assert.throws(() => scaffold("field", name, root), /has small letters, digits and hyphens/, name);
   assert.throws(() => scaffold("exit", "burn", root), /there is a bundled exit "burn" already/);
+  assert.throws(() => scaffold("field", "helix", root), /there is a bundled field "helix" already/);
   for (const kind of ["field", "reveal", "exit"]) assert.throws(() => scaffold(kind, "none", root), /already/);
   assert.match(cli(root, "new", "field").stderr, /new takes a kind and a name/);
 });

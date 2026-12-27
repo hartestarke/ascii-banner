@@ -1,7 +1,7 @@
 {
   "name": "ascii-banner",
   "version": "0.4.3",
-  "description": "Animated ASCII banners for GitHub READMEs in one SVG: seventeen fields from waves to a black hole, eight text reveals, seven exits, 3D letters, fire inside them, twelve palettes, live info cards, CSS-only animation, zero dependencies.",
+  "description": "Animated ASCII banners for GitHub READMEs in one SVG: twenty-seven fields from waves to a double helix and a black hole, eight text reveals, seven exits, 3D letters, fire inside them, twelve palettes, live info cards, CSS-only animation, zero dependencies.",
   "type": "module",
   "bin": {
     "ascii-banner": "bin/ascii-banner.mjs"

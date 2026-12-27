@@ -88,6 +88,29 @@ export function dot(buf, g, x, y, r, light) {
 }
 
 /**
+ * (far) => how much of a line `width` px wide is in a sample whose middle is `far`
+ * px off the line's: 0 to 1, soft over one sample.
+ */
+export const pen = (g, width) => {
+  const soft = Math.min(g.PX, g.PY);
+  return (far) => clamp((width / 2 - Math.abs(far)) / soft + 0.5);
+};
+
+/** Draws a straight line `width` px wide from (x0, y0) to (x1, y1), all in banner px, into a buffer like dot()'s, its light going from `light0` to `light1`; brighter light wins. */
+export function stroke(buf, g, x0, y0, x1, y1, width, light0, light1 = light0) {
+  const { PX, PY, COLS, ROWS, y0: top } = g, ink = pen(g, width), reach = width / 2 + Math.max(PX, PY);
+  const dx = x1 - x0, dy = y1 - y0, long = dx * dx + dy * dy || 1;
+  const col0 = Math.max(0, Math.floor((Math.min(x0, x1) - reach) / PX)), col1 = Math.min(COLS - 1, Math.floor((Math.max(x0, x1) + reach) / PX));
+  const row0 = Math.max(0, Math.floor((Math.min(y0, y1) - reach - top) / PY)), row1 = Math.min(ROWS - 1, Math.floor((Math.max(y0, y1) + reach - top) / PY));
+  for (let row = row0; row <= row1; row++)
+    for (let col = col0; col <= col1; col++) {
+      const x = (col + 0.5) * PX - x0, y = top + (row + 0.5) * PY - y0, at = clamp((x * dx + y * dy) / long);
+      const light = mix(light0, light1, at) * ink(Math.hypot(x - at * dx, y - at * dy)), i = row * COLS + col;
+      if (light > buf[i]) buf[i] = light;
+    }
+}
+
+/**
  * Sampler over per-frame buffers: build(t, f) returns COLS × ROWS cells
  * (row-major), cached by frame. Frame NF is built from its own t = 1, not
  * aliased to frame 0, or the seam check would always read 0.

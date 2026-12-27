@@ -253,7 +253,7 @@ Every key of a card, with its default; only `user` or `repo` is required:
 | `backdrop` | `"window"` | `"window"`, `"dim"` or `"cut"` |
 | `reveal` | `null` | `null` = `"wave"`, or `"type"` with no field; `"wave"`, `"drops"`, `"crystal"` (out of the field) or `"type"`, `"decode"`, `"slide"`, `"glitch"` (line by line) |
 | `intro` | `"once"` | `"once"`, `"loop"` or `"none"` |
-| `period` | `null` | s, one cycle of `intro: "loop"`; `null` = `field.loopSeconds` |
+| `period` | `null` | s, one cycle of `intro: "loop"`; `null` = `field.loopSeconds`, or as many of the short loops [a pattern brings](fields.md#the-field-block) as make 20 s |
 | `delay` | `null` | s, when the intro starts; `null` = 1.2 s, then 0.8 s later for each next card |
 
 Next to `cards`, the top-level `data` (`"banner.data.json"`) is the snapshot

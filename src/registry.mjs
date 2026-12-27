@@ -13,6 +13,7 @@ import { ConfigError, PluginError, check, colourList, describe, hexColour, isObj
 import * as cells from "./exits/cells.mjs";
 import { EXIT_PRESETS } from "./exits/index.mjs";
 import { FIELD_PRESETS, NO_FIELD } from "./fields/index.mjs";
+import { CELLS, SHADES, lookOf } from "./fields/looks.mjs";
 import * as util from "./fields/util.mjs";
 import { BUNDLED_FONTS, INKS, LAYOUTS, ROWS, isOutlineFont } from "./fonts.mjs";
 import { GLYPH_SETS, SET_NAME, parseRamp } from "./glyphsets.mjs";
@@ -64,7 +65,7 @@ function glyphSet(v, path) {
 }
 
 function field(p, path) {
-  shape(p, path, "field preset", ["defaults", "inside", "ramp", "bands", "gamma", "validate", "make", "place", "scene", "focus"]);
+  shape(p, path, "field preset", ["defaults", "inside", "ramp", "bands", "gamma", "look", "validate", "make", "place", "scene", "focus"]);
   options(p.defaults, `${path}.defaults`);
   optional(p.inside, `${path}.inside`, options);
   for (const [key, v] of Object.entries(p.inside ?? {})) {
@@ -75,6 +76,13 @@ function field(p, path) {
   ramp(p.ramp, `${path}.ramp`);
   check([1, 2, 3].includes(p.bands), `${path}.bands`, `must be 1, 2 or 3, got ${shown(p.bands)}`);
   optional(p.gamma, `${path}.gamma`, (v, at) => check(Number.isFinite(v) && v > 0, at, `must be a number > 0, got ${shown(v)}`));
+  optional(p.look, `${path}.look`, (v, at) => {
+    shape(v, at, "look", Object.keys(SHADES));
+    for (const [key, x] of Object.entries(v)) if (key === "cells") oneOf(x, `${at}.cells`, CELLS);
+      else check(Number.isFinite(x) && (x > 0 || (x === 0 && key === "fps")), `${at}.${key}`, `must be a number > 0, got ${shown(x)}`);
+    const { fps, loopSeconds } = lookOf(p);
+    check(!Object.hasOwn(v, "fps") || Number.isInteger(fps * loopSeconds), at, `fps × loopSeconds must be a whole frame count, got ${fps} × ${loopSeconds}`);
+  });
   fn(p.make, `${path}.make`);
   for (const key of ["validate", "place", "focus"]) optional(p[key], `${path}.${key}`, fn);
   optional(p.scene, `${path}.scene`, (v, at) => {

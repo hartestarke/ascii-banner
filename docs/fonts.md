@@ -162,7 +162,7 @@ What an exit takes off the letters, flames, dust or sand, has the middle one of 
 | Key | Default | Meaning |
 |---|---|---|
 | `preset` | `"none"` | any field preset. The ones that fill the width show best: `fire`, `rain`, `waves`, `mesh`, `caustics`, `stars`, `contour`, `ripples`. A scene with one subject (`eye`, `solid`, `blackhole`, ...) shows it in a letter or two |
-| `options` | the preset's | its own knobs ([fields.md](fields.md#presets)). A letter's stroke is a few dots wide, so inside letters some start out denser: `fire` `{ width: 1.4, core: 1, sparks: 60 }`, `rain` `{ columns: 0.8, tail: 12, speed: 1 }`, `ripples` `{ wavelength: 0.07, decay: 0.8, rings: 2 }`, `interference` `{ spacing: 0.05, orbit: 0.3 }` |
+| `options` | the preset's | its own knobs ([fields.md](fields.md#presets)). A letter's stroke is a few dots wide, so inside letters some start out denser: `fire` `{ width: 1.4, core: 1, sparks: 60 }`, `rain` `{ columns: 0.8, tail: 12, speed: 1 }`, `ripples` `{ wavelength: 0.07, decay: 0.8, rings: 2 }`, `interference` `{ spacing: 0.05, orbit: 0.3 }`, `ridges` `{ lines: 7 }`, `currents` `{ strokes: 420, swirl: 1.5 }`, `labyrinth` `{ walls: 40 }`, `honeycomb` `{ size: 0.03 }`, `scales` `{ size: 0.08, rings: 2 }`, `mosaic` `{ size: 0.12 }`, `braid` `{ swings: 2.5, size: 0.3 }`, `strings` `{ spans: 8 }`, `helix` `{ turns: 5 }` |
 | `colors` | `null` | 2–8 `#rrggbb`, dark → bright. The first one fills a letter where the field is dark, so it has to read on the page by itself. `null` = `tagline.color` in five shades, faint to full |
 | `fps`, `loopSeconds` | `10`, `4` | its own flipbook. Every frame is stored, so this is what it weighs; `fps: 0` = a still picture |
 | `gamma` | `null` | > 1 = darker; `null` = the preset's |

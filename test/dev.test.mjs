@@ -154,8 +154,11 @@ test("what an author of a plugin did wrong comes with the line of theirs", async
 });
 
 test("what a config prints does not get into the banner, and nothing it starts keeps a build from ending", async () => {
-  const leaves = 'import { spawn } from "node:child_process"; spawn(process.execPath, ["-e", "setTimeout(() => {}, 30000)"], { stdio: "inherit", detached: true }).unref();';
+  const left = join(root, "left.pid");
+  const leaves = `import { spawn } from "node:child_process"; import { writeFileSync } from "node:fs";
+    const child = spawn(process.execPath, ["-e", "setTimeout(() => {}, 30000)"], { stdio: "inherit", detached: true }); child.unref(); writeFileSync(${JSON.stringify(left)}, String(child.pid));`;
   const { first } = await serve("noise", { "banner.config.mjs": `${leaves} process.stdout.write("noise"); process.on("exit", () => console.log("bye")); setInterval(() => {}, 1000);\nexport default { taglines: ["one"], ${QUICK} }` });
+  process.kill(+readFileSync(left, "utf8")); // it holds the output of these tests open
   assert.equal(first.error, null);
 });
 

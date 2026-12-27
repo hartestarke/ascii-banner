@@ -2,11 +2,179 @@
 
 # ascii-banner
 
-An animated ASCII banner for your GitHub README, baked into one self-contained SVG. A brightness field is pushed through a glyph ramp and precomputed into a CSS frame-flip loop, because README images allow no JavaScript. Taglines appear on top, set in a figlet font or any TrueType font drawn into text cells, one after another, in a flat colour, a gradient, with fire, rain or any other field moving inside the letters, or in 3D, with sides that sway as if one walked past. Each line can have a font, a size and colours of its own. Seventeen field presets (or your own function, or none), eight reveals (or none), seven exits (or none), thirty-two bundled fonts, nine glyph sets and twelve palettes, all picked in one config file. Inside it, any number of [info cards](#info-cards) of you or your repositories, neofetch-style, with live numbers from GitHub, come out of the field. Zero dependencies, Node ≥ 20.
+Your project's name over a moving pattern of characters, or beside a black hole: an animated ASCII banner for your GitHub README, baked into one self-contained SVG. README images allow no JavaScript, so every frame is computed when you build it and CSS plays them.
+
+One config file says how it looks. Twenty-seven field presets move behind the text, or inside the letters; eight reveals bring it in and seven exits take it away; thirty-two fonts are bundled and any TrueType font works, flat, in a gradient or in 3D; nine glyph sets, twelve palettes. [Info cards](#info-cards) of you or your repositories come out of the field with live numbers from GitHub. Zero dependencies, Node ≥ 20.
+
+[Quick start](#quick-start-a-template-repo) · [Pick a look](#pick-a-look) · [Make your own](#make-your-own) · [Config reference](#config-reference) · [Docs](#docs)
 
 ## Examples
 
-Nine looks from [`docs/examples/`](docs/examples), one for each reveal and one without, each in colours of its own and most with an exit of their own; open a line for its config, `npm run examples` rebuilds them. The scenes make room for the text themselves: `tagline.x: 0` or `1` puts it at either edge and the scene on the other side, `taglines: []` leaves the scene alone in the middle ([docs/fields.md](docs/fields.md#placement)).
+Thirteen looks from [`docs/examples/`](docs/examples), each in colours of its own; open a line for its config, `npm run examples` rebuilds them.
+
+### A pattern behind the text
+
+These fill the whole banner, with the text in the middle or without any (`taglines: []`). A name over a pattern takes this much, and [this](docs/fields.md#when-the-text-is-hard-to-read) helps where the two get in each other's way:
+
+```js
+// banner.config.mjs, all of it
+export default {
+  taglines: ["your project"],
+  palette: "lagoon",
+  tagline: { font: "sans" },
+  field: { preset: "honeycomb" }, // or labyrinth, ridges, helix, ...
+  reveal: { preset: "none" }, // the name simply stays; without this line it comes out of noise every 8 s
+};
+```
+
+<img src="docs/examples/helix-decrypt.svg" width="880" alt="a dusty pink double helix turns across the whole banner behind “Life is code”, whose letters lock in out of noise and are deleted by a cursor">
+
+<details>
+<summary><code>helix</code> field, <code>decrypt</code> reveal, <code>erase</code> exit</summary>
+
+```js
+export default {
+  palette: "sakura",
+  taglines: ["Life is code", "Four letters", "Read, copy"],
+  tagline: { font: "sans", maxHeight: 0.5, knockout: 10 },
+  field: { preset: "helix", loopSeconds: 10, alpha: { lo: 0.3, hi: 0.75 } },
+  reveal: { preset: "decrypt", seconds: 1.8, hold: 4.2, exit: { preset: "erase" } },
+};
+```
+
+</details>
+
+<img src="docs/examples/honeycomb-fall.svg" width="880" alt="honey-yellow hexagons, light running along their walls and single cells filling up, behind “Busy as a bee” in slab letters that rise into place one by one">
+
+<details>
+<summary><code>honeycomb</code> field, <code>fall</code> reveal from below, <code>encrypt</code> exit</summary>
+
+```js
+export default {
+  accent: "#CA8A04",
+  taglines: ["Busy as a bee", "Six walls each"],
+  tagline: { font: "slab", maxHeight: 0.55, knockout: 8 },
+  field: { preset: "honeycomb" },
+  reveal: { preset: "fall", seconds: 1.6, hold: 4.4, options: { from: "bottom" }, exit: { preset: "encrypt" } },
+};
+```
+
+</details>
+
+<img src="docs/examples/labyrinth-dissolve.svg" width="880" alt="grey winding walls that close and open again behind “No way out” in square letters, which appear and vanish cell by cell">
+
+<details>
+<summary><code>labyrinth</code> field, <code>dissolve</code> reveal, <code>dissolve</code> exit</summary>
+
+```js
+export default {
+  palette: "graphite",
+  taglines: ["No way out", "Except one"],
+  tagline: { font: "techno", maxHeight: 0.5, knockout: 8 },
+  field: { preset: "labyrinth", alpha: { lo: 0.3, hi: 0.75 } },
+  reveal: { preset: "dissolve", seconds: 1.6, hold: 4.4, exit: { preset: "dissolve" } },
+};
+```
+
+</details>
+
+<img src="docs/examples/mosaic-wipe.svg" width="880" alt="a tiling of eight-pointed stars from teal to blue, a smaller star turning in each, behind “Samarkand” in fat italic letters that open from the centre and blow away">
+
+<details>
+<summary><code>mosaic</code> field, <code>wipe</code> reveal, <code>wind</code> exit</summary>
+
+```js
+export default {
+  palette: "lagoon",
+  taglines: ["Samarkand", "Blue tiles"],
+  tagline: { font: "swash", maxHeight: 0.6, knockout: 10 },
+  field: { preset: "mosaic" },
+  reveal: { preset: "wipe", seconds: 1.4, hold: 4.6, options: { direction: "center" }, exit: { preset: "wind" } },
+};
+```
+
+</details>
+
+<img src="docs/examples/caustics-wipe.svg" width="880" alt="cyan caustics in shape cells, like light on the floor of a pool; handwritten taglines wiped in from the centre">
+
+<details>
+<summary><code>caustics</code> field, <code>wipe</code> reveal</summary>
+
+```js
+export default {
+  accent: "#0891B2",
+  taglines: ["Shallow water", "Deep breath"],
+  tagline: { font: "brush", maxHeight: 0.6, knockout: 8 },
+  field: {
+    preset: "caustics", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8, stillAt: 3,
+    colors: ["#0E7490", "#0891B2", "#06B6D4"],
+  },
+  reveal: { preset: "wipe", seconds: 1.4, hold: 4.6, options: { direction: "center" } },
+};
+```
+
+</details>
+
+<img src="docs/examples/rain-scramble.svg" width="880" alt="violet and magenta rain; “Neon rain” in letters bent out of four neon tubes settles left to right out of classic ASCII noise and turns back into it">
+
+<details>
+<summary><code>rain</code> field, <code>scramble</code> reveal, <code>encrypt</code> exit</summary>
+
+```js
+export default {
+  accent: "#DB2777",
+  taglines: ["Neon rain", "After dark"],
+  tagline: { font: "neon", gradient: ["#DB2777", "#8A5CF6"], maxHeight: 0.6 },
+  field: { preset: "rain", loopSeconds: 12, options: { columns: 0.6 }, colors: ["#8A5CF6", "#A855F7", "#DB2777"] },
+  reveal: { preset: "scramble", seconds: 2, hold: 5, pool: "classic", exit: { preset: "encrypt" } },
+};
+```
+
+</details>
+
+<img src="docs/examples/stars-3d.svg" width="880" alt="stars drawn in dots from green to violet; big letters with depth over a line of plain text fall in letter by letter, grow their sides, sway as if one walked past them, then crack and crumble to a heap">
+
+<details>
+<summary>letters with depth (<code>tagline.depth</code>) over a line of plain text, <code>stars</code> field, <code>fall</code> reveal, <code>crumble</code> exit</summary>
+
+```js
+export default {
+  palette: "aurora",
+  taglines: [
+    [{ text: "Walk past", font: "sans" }, { text: "and the letters turn after you", font: "plain", color: "#7d8590" }],
+    [{ text: "Third axis", font: "sans" }, { text: "for any font drawn in blocks", font: "plain", color: "#7d8590" }],
+  ],
+  tagline: { depth: 3.5, knockout: 8 },
+  field: { preset: "stars", loopSeconds: 12, ramp: "dots", bands: 1, options: { density: 0.08, drift: 2 } },
+  reveal: { preset: "fall", seconds: 1.8, hold: 6.2, exit: { preset: "crumble" } },
+};
+```
+
+</details>
+
+<img src="docs/examples/letters-fire.svg" width="880" alt="“Pilot light” in tall condensed letters with a blue gas flame burning inside them, white at the foot, dark blue above">
+
+<details>
+<summary><code>fire</code> inside the letters (<code>tagline.field</code>), no reveal</summary>
+
+```js
+export default {
+  accent: "#2D8CE6",
+  taglines: ["Pilot light", "Blue flame"],
+  tagline: {
+    font: "poster", maxHeight: 0.8, knockout: 8,
+    field: { preset: "fire", colors: ["#1E3A8A", "#1D4ED8", "#2D8CE6", "#22D3EE", "#CFFAFE"] },
+  },
+  field: { preset: "stars", fps: 6, loopSeconds: 8, stillAt: 3 },
+  reveal: { preset: "none", seconds: 0.5, hold: 5.5 },
+};
+```
+
+</details>
+
+### A scene beside the text
+
+These make room for the text themselves: `tagline.x: 0` or `1` puts it at either edge and the scene on the other side, `taglines: []` leaves the scene alone in the middle ([docs/fields.md](docs/fields.md#placement)).
 
 <img src="docs/examples/blackhole-infall.svg" width="880" alt="a black hole with its accretion disc in amber ASCII; condensed two-line taglines, amber above and rust below, stream out of the disc, settle, and are drawn back into the hole">
 
@@ -108,83 +276,6 @@ export default {
 
 </details>
 
-<img src="docs/examples/stars-3d.svg" width="880" alt="stars drawn in dots from green to violet; big letters with depth over a line of plain text fall in letter by letter, grow their sides, sway as if one walked past them, then crack and crumble to a heap">
-
-<details>
-<summary>letters with depth (<code>tagline.depth</code>) over a line of plain text, <code>stars</code> field, <code>fall</code> reveal, <code>crumble</code> exit</summary>
-
-```js
-export default {
-  palette: "aurora",
-  taglines: [
-    [{ text: "Walk past", font: "sans" }, { text: "and the letters turn after you", font: "plain", color: "#7d8590" }],
-    [{ text: "Third axis", font: "sans" }, { text: "for any font drawn in blocks", font: "plain", color: "#7d8590" }],
-  ],
-  tagline: { depth: 3.5, knockout: 8 },
-  field: { preset: "stars", loopSeconds: 12, ramp: "dots", bands: 1, options: { density: 0.08, drift: 2 } },
-  reveal: { preset: "fall", seconds: 1.8, hold: 6.2, exit: { preset: "crumble" } },
-};
-```
-
-</details>
-
-<img src="docs/examples/caustics-wipe.svg" width="880" alt="cyan caustics in shape cells, like light on the floor of a pool; handwritten taglines wiped in from the centre">
-
-<details>
-<summary><code>caustics</code> field, <code>wipe</code> reveal</summary>
-
-```js
-export default {
-  accent: "#0891B2",
-  taglines: ["Shallow water", "Deep breath"],
-  tagline: { font: "brush", maxHeight: 0.6, knockout: 8 },
-  field: {
-    preset: "caustics", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8, stillAt: 3,
-    colors: ["#0E7490", "#0891B2", "#06B6D4"],
-  },
-  reveal: { preset: "wipe", seconds: 1.4, hold: 4.6, options: { direction: "center" } },
-};
-```
-
-</details>
-
-<img src="docs/examples/rain-scramble.svg" width="880" alt="violet and magenta rain; “Neon rain” in letters bent out of four neon tubes settles left to right out of classic ASCII noise and turns back into it">
-
-<details>
-<summary><code>rain</code> field, <code>scramble</code> reveal, <code>encrypt</code> exit</summary>
-
-```js
-export default {
-  accent: "#DB2777",
-  taglines: ["Neon rain", "After dark"],
-  tagline: { font: "neon", gradient: ["#DB2777", "#8A5CF6"], maxHeight: 0.6 },
-  field: { preset: "rain", loopSeconds: 12, options: { columns: 0.6 }, colors: ["#8A5CF6", "#A855F7", "#DB2777"] },
-  reveal: { preset: "scramble", seconds: 2, hold: 5, pool: "classic", exit: { preset: "encrypt" } },
-};
-```
-
-</details>
-
-<img src="docs/examples/letters-fire.svg" width="880" alt="“Pilot light” in tall condensed letters with a blue gas flame burning inside them, white at the foot, dark blue above">
-
-<details>
-<summary><code>fire</code> inside the letters (<code>tagline.field</code>), no reveal</summary>
-
-```js
-export default {
-  accent: "#2D8CE6",
-  taglines: ["Pilot light", "Blue flame"],
-  tagline: {
-    font: "poster", maxHeight: 0.8, knockout: 8,
-    field: { preset: "fire", colors: ["#1E3A8A", "#1D4ED8", "#2D8CE6", "#22D3EE", "#CFFAFE"] },
-  },
-  field: { preset: "stars", fps: 6, loopSeconds: 8, stillAt: 3 },
-  reveal: { preset: "none", seconds: 0.5, hold: 5.5 },
-};
-```
-
-</details>
-
 ## Quick start A: template repo
 
 1. Click **Use this template** on this repo.
@@ -199,7 +290,7 @@ npx --yes github:hartestarke/ascii-banner dev      # shows it in the browser whi
 npx --yes github:hartestarke/ascii-banner build    # writes banner.svg
 ```
 
-Then put `<img src="banner.svg" width="880" alt="">` in your README. To rebuild on push, add `.github/workflows/banner.yml`:
+Then put `<img src="banner.svg" width="880" alt="your project">` in your README. To rebuild on push, add `.github/workflows/banner.yml`:
 
 ```yaml
 name: banner
@@ -240,28 +331,28 @@ jobs:
 
 A field, a reveal or an exit of your own is a plugin, one file without dependencies. `new` writes one that works; change it with `dev` open. This banner is made of three, just as `new` wrote them:
 
-<img src="docs/examples/helix-plugin.svg" width="880" alt="a copper double helix turns across the banner behind the lines “Your own field”, “Your own reveal” and “Your own exit”, whose rows rise into place one after another and which close from the sides like curtains">
+<img src="docs/examples/three-plugins.svg" width="880" alt="a copper heartbeat runs across the banner behind the lines “Your own field”, “Your own reveal” and “Your own exit”, whose rows rise into place one after another and which close from the sides like curtains">
 
 ```sh
-npx --yes github:hartestarke/ascii-banner new field helix       # writes helix.mjs
-npx --yes github:hartestarke/ascii-banner new reveal cascade
-npx --yes github:hartestarke/ascii-banner new exit curtains
+npx --yes github:hartestarke/ascii-banner new field pulse --dir plugins       # writes plugins/pulse.mjs
+npx --yes github:hartestarke/ascii-banner new reveal cascade --dir plugins
+npx --yes github:hartestarke/ascii-banner new exit curtains --dir plugins
 ```
 
 <details><summary>config</summary>
 
 ```js
 // Three plugins as `ascii-banner new` writes them: a field, a reveal and an exit.
-import helix from "./plugins/helix.mjs";
+import pulse from "./plugins/pulse.mjs";
 import cascade from "./plugins/cascade.mjs";
 import curtains from "./plugins/curtains.mjs";
 
 export default {
-  plugins: [helix, cascade, curtains],
+  plugins: [pulse, cascade, curtains],
   palette: "copper",
   taglines: ["Your own field", "Your own reveal", "Your own exit"],
   tagline: { font: "swash", maxHeight: 0.6, knockout: 10 },
-  field: { preset: "helix", cells: "shape", fontSize: 10, rowPitch: 12, loopSeconds: 10, fps: 8 },
+  field: { preset: "pulse", loopSeconds: 5 },
   reveal: { preset: "cascade", seconds: 1.4, hold: 3.6, options: { first: "bottom", drop: -1 }, exit: { preset: "curtains" } },
 };
 ```
@@ -296,11 +387,31 @@ export default {
 
 ## Pick a look
 
-The previews are animated SVGs: 440 × 120, a 6 s field loop at 6 fps, default options, the `ansi-shadow` font unless it says another. The colours are only there to tell them apart: every preset draws in your `accent`, or in the hues you give it. `npm run gallery` rebuilds them; the [gallery page](docs/gallery/README.md) lists their sizes and shows all thirty-two fonts.
+The previews are animated SVGs with a 6 s field loop: 440 × 120, default options, the `ansi-shadow` font unless it says another; [the ten patterns](docs/fields.md#the-ten-patterns), which come first, are 660 × 180, shown smaller. The colours are only there to tell them apart: every preset draws in your `accent`, or in the hues you give it. `npm run gallery` rebuilds them; the [gallery page](docs/gallery/README.md) lists their sizes and shows all thirty-two fonts.
 
-**Fields** (`field.preset`; tune with `field.options`, see [docs/fields.md](docs/fields.md)):
+**Fields that fill the banner**, for text in the middle or none (`field.preset`; tune with `field.options`, see [docs/fields.md](docs/fields.md)):
 
 <table>
+<tr>
+<td align="center"><img src="docs/gallery/field-helix.svg" width="440" alt="helix field"><br><code>helix</code></td>
+<td align="center"><img src="docs/gallery/field-honeycomb.svg" width="440" alt="honeycomb field"><br><code>honeycomb</code></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/gallery/field-labyrinth.svg" width="440" alt="labyrinth field"><br><code>labyrinth</code></td>
+<td align="center"><img src="docs/gallery/field-mosaic.svg" width="440" alt="mosaic field"><br><code>mosaic</code></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/gallery/field-ridges.svg" width="440" alt="ridges field"><br><code>ridges</code></td>
+<td align="center"><img src="docs/gallery/field-aurora.svg" width="440" alt="aurora field"><br><code>aurora</code></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/gallery/field-braid.svg" width="440" alt="braid field"><br><code>braid</code></td>
+<td align="center"><img src="docs/gallery/field-scales.svg" width="440" alt="scales field"><br><code>scales</code></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/gallery/field-strings.svg" width="440" alt="strings field"><br><code>strings</code></td>
+<td align="center"><img src="docs/gallery/field-currents.svg" width="440" alt="currents field"><br><code>currents</code></td>
+</tr>
 <tr>
 <td align="center"><img src="docs/gallery/field-waves.svg" width="440" alt="waves field"><br><code>waves</code></td>
 <td align="center"><img src="docs/gallery/field-stars.svg" width="440" alt="stars field"><br><code>stars</code></td>
@@ -322,19 +433,24 @@ The previews are animated SVGs: 440 × 120, a 6 s field loop at 6 fps, default o
 <td align="center"><img src="docs/gallery/field-vortex.svg" width="440" alt="vortex field"><br><code>vortex</code></td>
 </tr>
 <tr>
-<td align="center"><img src="docs/gallery/field-sharks.svg" width="440" alt="sharks field"><br><code>sharks</code></td>
-<td align="center"><img src="docs/gallery/field-solid.svg" width="440" alt="solid field"><br><code>solid</code> (<code>cells: "half"</code>)</td>
+<td align="center" colspan="2"><img src="docs/gallery/field-sharks.svg" width="440" alt="sharks field"><br><code>sharks</code></td>
+</tr>
+</table>
+
+**Scenes**, which stand beside the text or alone (`field.cells: "shape"`, but `solid` in `"half"`):
+
+<table>
+<tr>
+<td align="center"><img src="docs/gallery/field-blackhole.svg" width="440" alt="blackhole field"><br><code>blackhole</code></td>
+<td align="center"><img src="docs/gallery/field-eye.svg" width="440" alt="eye field"><br><code>eye</code></td>
 </tr>
 <tr>
-<td align="center"><img src="docs/gallery/field-blackhole.svg" width="440" alt="blackhole field"><br><code>blackhole</code> (<code>cells: "shape"</code>)</td>
-<td align="center"><img src="docs/gallery/field-eye.svg" width="440" alt="eye field"><br><code>eye</code> (<code>cells: "shape"</code>)</td>
+<td align="center"><img src="docs/gallery/field-tornado.svg" width="440" alt="tornado field"><br><code>tornado</code></td>
+<td align="center"><img src="docs/gallery/field-jellyfish.svg" width="440" alt="jellyfish field"><br><code>jellyfish</code></td>
 </tr>
 <tr>
-<td align="center"><img src="docs/gallery/field-tornado.svg" width="440" alt="tornado field"><br><code>tornado</code> (<code>cells: "shape"</code>)</td>
-<td align="center"><img src="docs/gallery/field-jellyfish.svg" width="440" alt="jellyfish field"><br><code>jellyfish</code> (<code>cells: "shape"</code>)</td>
-</tr>
-<tr>
-<td align="center" colspan="2"><img src="docs/gallery/field-fire.svg" width="440" alt="fire field"><br><code>fire</code> (<code>cells: "shape"</code>)</td>
+<td align="center"><img src="docs/gallery/field-fire.svg" width="440" alt="fire field"><br><code>fire</code></td>
+<td align="center"><img src="docs/gallery/field-solid.svg" width="440" alt="solid field"><br><code>solid</code></td>
 </tr>
 </table>
 
@@ -569,7 +685,7 @@ export default {
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `reveal.preset` | `"scramble"` | `"scramble"`, `"decrypt"`, `"typewriter"`, `"wipe"`, `"dissolve"`, `"fall"`, `"glitch"`, `"infall"`, or `"none"`: each line shown settled for its slot, no animation |
+| `reveal.preset` | `"scramble"` | `"scramble"`, `"decrypt"`, `"typewriter"`, `"wipe"`, `"dissolve"`, `"fall"`, `"glitch"`, `"infall"`, or `"none"`: each line shown settled for its slot, no animation; a single line then simply stays |
 | `reveal.seconds` | `2.2` | seconds a line spends revealing |
 | `reveal.hold` | `5.8` | seconds a settled line holds before the next one starts |
 | `reveal.fps` | `20` | step rate of stepped reveals; scramble reads as noise below ~15 |
@@ -584,21 +700,21 @@ export default {
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `field.fontSize` | `14` | field glyph size, px; bigger = fewer cells = smaller file |
-| `field.rowPitch` | `16` | px between field rows |
-| `field.fps` | `10` | flipbook rate; about half a column of motion per flip, the finest the grid shows. `0` = a still field: one frame, the one at `stillAt` |
-| `field.loopSeconds` | `20` | loop length; `fps × loopSeconds` frames, and file size scales with it |
+| `field.fontSize` | `null` | field glyph size, px; bigger = fewer cells = smaller file. `null` here and in the next three and `cells` = as the preset asks: `14`, `16`, `10`, `20` and `"ramp"`, or for [the ten patterns](docs/fields.md#the-ten-patterns) small `"shape"` cells and a loop of 8 s ([docs/fields.md](docs/fields.md#the-field-block)) |
+| `field.rowPitch` | `null` | px between field rows |
+| `field.fps` | `null` | flipbook rate; about half a column of motion per flip, the finest the grid shows. `0` = a still field: one frame, the one at `stillAt` |
+| `field.loopSeconds` | `null` | loop length; `fps × loopSeconds` frames, and file size scales with it. For a slower field raise it and lower `fps` |
 | `field.stillAt` | `null` | second of the loop shown under `prefers-reduced-motion` and by `fps: 0`; must be below `loopSeconds`. `null` = 7, or 0.7 of a loop that ends before |
 | `field.alpha.lo`, `field.alpha.hi` | `0.3`, `0.95` | field alpha from the dimmest to the brightest band |
 | `field.colors` | `null` | 1–3 `#rrggbb`, dimmest band first, the last filling the bands past it; `null` = `[accent]` ([docs/fields.md](docs/fields.md#colours)) |
-| `field.gradient` | `null` | 2–8 `#rrggbb` stops spread left → right across the width, every band at its own alpha; not with `colors` |
+| `field.gradient` | `null` | 2–8 `#rrggbb` stops spread left → right across the width, every band at its own alpha; not with `colors`. The file grows by 10 to 20 % |
 | `field.bands` | `null` | alpha bands the ramp levels fold into: `3` = lo / mid / hi, `2` = lo / hi, `1` = all at hi (smallest file); `null` = the preset's |
 | `field.ramp` | `null` | glyph ramp, dim → bright, levels separated by spaces, the characters of one level interchangeable variants. Or a glyph set: `classic`, `digits`, `dots`, `squares`, `shapes`, `shade`, `binary`, `lines`, `shape` (a single lowercase word is read as a set name). A glyph beyond ASCII costs 3 bytes: on a dense field pair those sets with `bands: 1`. `null` = the preset's (waves: `classic`, `":. !/ \\\| 1? 7* 25 %0 &# 8@"`) |
-| `field.gamma` | `null` | > 1 deepens the dark side of the gradient (not applied to `sample`); `null` = the preset's: 1.35, `blackhole` 1.15, `solid`, `eye`, `tornado`, `jellyfish` and `fire` 1 |
+| `field.gamma` | `null` | > 1 deepens the dark side of the gradient (not applied to `sample`); `null` = the preset's: 1.35, `blackhole` 1.15, the other scenes and the ten patterns 1 |
 | `field.dither` | `0` | `0` = plain quantising with a little per-cell jitter; `2`, `4` or `8` = ordered (Bayer) dither of that size |
-| `field.cells` | `"ramp"` | `"ramp"` = one ramp glyph per cell; `"half"` = each cell split into a top and a bottom pixel drawn with `▀ ▄ █`, twice the resolution and no ramp (pair it with `dither`). Rows must overlap: `rowPitch` from ¾ of `fontSize × font.blockHeight` up to 1 px less than it, e.g. `fontSize: 10, rowPitch: 12` (square 6 px pixels). `"shape"` = the ramp glyph whose ink lies most like what the cell shows, for contours instead of steps; a `null` ramp is the `shape` set, whose blocks need the same overlap: `fontSize: 8, rowPitch: 9.5`. Block glyphs cost 3 bytes: `solid` and `sharks` stay under 1 MiB, `waves` does not ([docs/fields.md](docs/fields.md#half-block-cells)) |
+| `field.cells` | `null` | `"ramp"` = one ramp glyph per cell; `"half"` = each cell split into a top and a bottom pixel drawn with `▀ ▄ █`, twice the resolution and no ramp (pair it with `dither`). Rows must overlap: `rowPitch` from ¾ of `fontSize × font.blockHeight` up to 1 px less than it, e.g. `fontSize: 10, rowPitch: 12` (square 6 px pixels). `"shape"` = the ramp glyph whose ink lies most like what the cell shows, for contours instead of steps; a `null` ramp is the `shape` set, whose blocks need the same overlap: `fontSize: 8, rowPitch: 9.5`. Block glyphs cost 3 bytes: `solid` and `sharks` stay under 1 MiB, `waves` does not ([docs/fields.md](docs/fields.md#half-block-cells)) |
 | `field.flip` | `null` | `true` = the field mirrored left to right; `null` = only a scene that stands left of the text, so that it still faces it |
-| `field.preset` | `"waves"` | `waves`, `stars`, `rain`, `caustics`, `ripples`, `interference`, `halo`, `mesh`, `contour`, `vortex`, `sharks`, `solid`, `blackhole`, `eye`, `tornado`, `jellyfish` or `fire`; `"none"` = no field and no knockout mask, taglines only |
+| `field.preset` | `"waves"` | `waves`, `stars`, `rain`, `caustics`, `ripples`, `interference`, `halo`, `mesh`, `contour`, `vortex`, `sharks`, `aurora`, `ridges`, `currents`, `labyrinth`, `honeycomb`, `scales`, `mosaic`, `braid`, `strings` or `helix`, which fill the banner; `solid`, `blackhole`, `eye`, `tornado`, `jellyfish` or `fire`, which stand beside the text; `"none"` = no field and no knockout mask, taglines only |
 | `field.options` | the preset's | the preset's own knobs, merged over its defaults; unknown keys are an error. `ascii-banner presets` lists them, [docs/fields.md](docs/fields.md) explains them |
 | `field.sample` | `null` | `(x, y, t) => [0, 1]` replacing the preset; x, y = cell centre in px, t = seconds into the loop. Keep it periodic over `loopSeconds` or the build warns |
 

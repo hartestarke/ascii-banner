@@ -12,7 +12,7 @@ import { PALETTES } from "../src/palettes.mjs";
 import { registryOf } from "../src/registry.mjs";
 import { REVEAL_PRESETS } from "../src/reveals/index.mjs";
 import { EXIT_PRESETS } from "../src/exits/index.mjs";
-import * as helixModule from "../docs/examples/plugins/helix.mjs";
+import * as wholeModule from "../docs/examples/plugins/pulse.mjs";
 
 const SHORT = { fps: 2, loopSeconds: 2, stillAt: 1 };
 const QUICK = { seconds: 0.5, hold: 1 };
@@ -153,7 +153,7 @@ test("a plugin of the wrong shape is a config error at its path", () => {
     [[{ name: "a", glyphSets: { letters: "abc" } }], /^plugins\[0\]\.glyphSets\.letters: one lowercase word is read as the name of a set.*"a b c"/],
     [[{ name: "a", fields: { b: { ...field, inside: { bars: "9" } } } }], /\.inside\.bars: must be of the type its default has, number, got "9"/],
     [[, kit], /^plugins\[0\]: must be a plugin/],
-    [[helixModule], /^plugins\[0\]: is a whole module; import what it exports/],
+    [[wholeModule], /^plugins\[0\]: is a whole module; import what it exports/],
     [[{ name: "a", fonts: { b: { file, rows: 5 } } }], /\.rows: is for outline \(\.ttf\) fonts/],
     [[{ name: "a", fonts: { b: { file: ttf, rows: 99 } } }], /\.rows: must be an integer from 3 to 24, got 99/],
     [[{ name: "a", fonts: { b: { file: new URL("https://example.com/a.flf") } } }], /\.file: must be the path/],

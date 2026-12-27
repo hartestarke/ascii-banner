@@ -1,5 +1,5 @@
 // Rebuilds every docs/examples/*.svg from the config next to it, and the plugins of
-// helix-plugin, which are what `ascii-banner new` writes: `npm run examples`; with
+// three-plugins, which are what `ascii-banner new` writes: `npm run examples`; with
 // --check it writes nothing and fails if a file is not up to date.
 // The card examples draw their cards offline from the snapshot their `data` names,
 // cards.json. A fetch writes only its config's cards, so refresh it from the example
@@ -14,7 +14,7 @@ import { output } from "./output.mjs";
 
 const DIR = packagePath("docs/examples");
 const SUFFIX = ".config.mjs";
-const PLUGINS = { helix: "field", cascade: "reveal", curtains: "exit" };
+const PLUGINS = { pulse: "field", cascade: "reveal", curtains: "exit" };
 const how = { check: process.argv.includes("--check"), command: "npm run examples" };
 
 // First: the configs import them.

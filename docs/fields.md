@@ -2,7 +2,8 @@
 
 The field is the animated glyph layer behind the taglines. A brightness
 function is sampled for every cell (105 × 15 at the template's 880 × 240,
-14 px glyphs) and every flipbook frame (`fps × loopSeconds`, 200 by default).
+14 px glyphs) and every flipbook frame (`fps × loopSeconds`, 200 with most
+presets).
 Each value in [0, 1] is quantised onto a glyph ramp, and the ramp's levels
 fold into one to three alpha bands. The brightness comes from a **preset**
 (`field.preset` + `field.options`) or from your own `field.sample` function.
@@ -18,10 +19,10 @@ height, so a banner made taller by cards gets more).
 
 ```js
 field: {
-  fontSize: 14,       // glyph size, px (bigger = fewer cells = smaller file)
-  rowPitch: 16,       // px between rows
-  fps: 10,            // flipbook rate; 0 = one still frame, at stillAt
-  loopSeconds: 20,    // loop length; frames = fps × loopSeconds
+  fontSize: null,     // glyph size, px (bigger = fewer cells = smaller file); null = the preset's look
+  rowPitch: null,     // px between rows; null = the preset's
+  fps: null,          // flipbook rate; 0 = one still frame, at stillAt; null = the preset's
+  loopSeconds: null,  // loop length; frames = fps × loopSeconds; null = the preset's
   stillAt: null,      // second shown under prefers-reduced-motion; null = 7, or 0.7 of a shorter loop
   alpha: { lo: 0.3, hi: 0.95 },
   colors: null,       // 1–3 #rrggbb, dimmest band first; null = [accent]
@@ -30,13 +31,29 @@ field: {
   ramp: null,         // glyph ramp string or glyph set name; null = the preset's default
   gamma: null,        // applied to every preset's output (not to `sample`); null = the preset's
   dither: 0,          // 0 = jittered quantising; 2 | 4 | 8 = Bayer ordered dither
-  cells: "ramp",      // or "half": two ▀ ▄ pixels per cell; or "shape": glyphs by shape
+  cells: null,        // "ramp"; "half": two ▀ ▄ pixels per cell; "shape": glyphs by shape; null = the preset's
   preset: "waves",    // or "none": no field, taglines only
   options: {},        // merged over the preset's defaults
   sample: null,       // (x, y, t) => [0, 1]; replaces the preset
 }
 ```
 
+- **The preset's look.** Shades that change slowly read best in large cells, lines
+  a few px wide fall between them. So `null` in `cells`, `fontSize`, `rowPitch`,
+  `fps` and `loopSeconds` takes what the preset is drawn for, and
+  `field: { preset: "honeycomb" }` is all it needs:
+
+  | preset | `cells` | `fontSize` | `rowPitch` | `fps` | `loopSeconds` |
+  |---|---|---|---|---|---|
+  | `ridges`, `currents`, `labyrinth`, `honeycomb`, `scales`, `mosaic`, `braid`, `strings` | `"shape"` | 8 | 9.5 | 8 | 8 |
+  | `helix` | `"shape"` | 10 | 12 | 8 | 8 |
+  | `aurora` | `"ramp"` | 10 | 12 | 8 | 8 |
+  | all others, and `sample` | `"ramp"` | 14 | 16 | 10 | 20 |
+
+  Any value you give wins over it. With the presets of the first three lines the
+  rows follow a `fontSize` of your own; with the others `rowPitch` stays 16. A
+  loop has to be a whole number of frames, so for a `loopSeconds` of your own a
+  `null` in `fps` takes the nearest rate that makes it one (4.1 s: 10 instead of 8).
 - **`ramp`**: levels dim → bright, separated by spaces. Characters within a
   level are interchangeable variants, fixed per cell. Level 0 (blank) is
   implicit. Instead of a string you can name a glyph set: `classic` (the
@@ -62,7 +79,8 @@ field: {
   and drawn on, the bands that exist.
 - **`gamma`**: `pow(v, gamma)` on the preset's value; > 1 deepens the darks.
   `null` takes the preset's: 1.35, but 1.15 for `blackhole`
-  and 1 for `solid` and the other scenes, whose shading already is a brightness.
+  and 1 for `solid`, the other scenes and [the ten patterns](#the-ten-patterns),
+  whose shading already is a brightness.
 - **`dither`**: `0` quantises as `floor((v ± 0.05 jitter) × levels)`. A
   matrix size `n` replaces the jitter with an n × n Bayer threshold,
   `floor(v × levels + bayer(col, row))`, so a gradient turns into a regular
@@ -123,7 +141,8 @@ sample of each.
 - **`gradient`**: 2–8 `#rrggbb` stops, spread evenly left → right across the
   banner width. Every band fills with the same horizontal gradient at its own
   alpha, so the hue follows x and the brightness still comes from the band.
-  Giving both `colors` and `gradient` is an error. About 200 bytes.
+  Giving both `colors` and `gradient` is an error. It adds 10 to 20 % to the
+  file, and so does a [palette](#palettes), which brings one.
 - The knockout is a mask and takes no colour.
 
 ### Palettes
@@ -156,6 +175,21 @@ GitHub dark; the colours inside letters run from dark to bright, so their ends a
 one of the two. The [gallery](gallery/README.md#palettes) shows all twelve.
 
 ## Placement
+
+Most fields fill the whole banner and go behind text in the middle, which clears
+the field round its letters.
+
+### When the text is hard to read
+
+- `field.alpha: { lo: 0.2, hi: 0.6 }` steps the whole field back.
+- `tagline.knockout: 12` clears more of it round the letters (px).
+- A heavier font (`sans`, `slab`, `poster`) or bigger letters (`tagline.maxHeight: 0.6`).
+- Colours apart: `tagline.color` of its own over a field in the accent, or `field.colors` in a grey.
+- A slower field: `loopSeconds: 16, fps: 4` runs a pattern at half its speed in a file of the
+  same size. The options that say how often something passes are whole numbers, since a part of
+  a turn would jump where the loop closes.
+
+### Scenes
 
 `blackhole`, `eye`, `tornado`, `jellyfish`, `fire`, `solid`, `vortex`, `interference` and `halo` are drawn around one subject, and it goes where the text is not:
 
@@ -224,7 +258,7 @@ edge draws `\`, a crest low in the cell `_`, a filled corner `▙`, and thin
 structures like `contour`'s lines hold together.
 
 ```js
-field: { preset: "contour", cells: "shape", fontSize: 8, rowPitch: 9.5 }
+field: { preset: "contour", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8 }
 ```
 
 - **Glyphs.** `ramp` is the choice of glyphs; its levels do not matter here.
@@ -489,6 +523,104 @@ fire wider than six and a half banner heights goes on as its own mirror image.
 - `sparks`: 160 per loop. `seed`: 1, another fire.
 - ramp = waves', bands 3, gamma 1. **763,101 bytes**; 396,090 in shape cells at
   `fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8`.
+
+### The ten patterns
+`aurora`, `ridges`, `currents`, `labyrinth`, `honeycomb`, `scales`, `mosaic`, `braid`, `strings` and
+`helix` fill the whole banner behind text in the middle, and each brings the
+[cells and the loop](#the-field-block) it is drawn for.
+
+### aurora
+Curtains of light in folds, bright along their lower edge, with rays rising
+from it. All shades and no lines, so it is drawn for ramp cells; give it a
+`gradient`.
+- `curtains`: 3.
+- `height`: 1, how high the rays reach.
+- `speed`: 1, sways per loop (integer).
+- `seed`: 6.
+- ramp = waves', bands 3, gamma 1. **494,961 bytes**.
+
+### ridges
+The skylines of hills behind hills, coming closer as if one flew over them.
+Each hides what is behind it.
+- `lines`: 11.
+- `height`: 0.42, of the highest hill, as a fraction of the banner's height.
+- `speed`: 1, how often the land passes per loop (integer); below 0 = backwards.
+- `seed`: 11.
+- ramp `.: -~ += *o O0 #@`, bands 3, gamma 1. **585,048 bytes**.
+
+### currents
+Strokes carried along by a slow stream with eddies in it, each on a path of its
+own that it runs down once a loop.
+- `strokes`: 230, on a banner 880 × 240; a larger one gets more.
+- `length`: 0.6, of a stroke, as a fraction of its path.
+- `swirl`: 1, how much smaller the eddies are; 0.5 = twice as wide.
+- `seed`: 4.
+- ramp = ridges', bands 3, gamma 1. **644,258 bytes**.
+
+### labyrinth
+Winding walls that close, open and join each other while light passes over
+them.
+- `walls`: 34, about how many across the width (at least 2).
+- `speed`: 1, how often a wave passes per loop (integer); 0 = the walls stand
+  still and only the light moves.
+- `light`: 1, waves of light per loop (integer); below 0 = the other way.
+- `seed`: 2.
+- ramp = ridges', bands 3, gamma 1. **653,408 bytes**.
+
+### honeycomb
+Hexagons. Light runs along their walls, and now and then a cell fills and
+empties again.
+- `size`: 0.036, half a cell's height as a fraction of the width (from 0.01).
+- `light`: 1, waves of light per loop (integer); below 0 = the other way.
+- `glow`: 0.3, the share of cells that fill up once a loop; 0 = none.
+- `seed`: 5.
+- ramp = ridges', bands 3, gamma 1. **722,609 bytes**.
+
+### scales
+Rows of overlapping arcs, the Japanese seigaiha. Rings travel outwards in every
+scale, and light passes over them all.
+- `size`: 0.105, how far a scale's rim is from its middle, in widths (from 0.01).
+- `rings`: 3 in each scale; 0 = none.
+- `speed`: 1, rings that leave a scale per loop (integer); below 0 = they come in.
+- `light`: 1, waves of light per loop (integer).
+- ramp = ridges', bands 3, gamma 1. **769,283 bytes**.
+
+### mosaic
+Eight-pointed stars with crosses between them, the khatam tiling of Central
+Asia, with a smaller star turning in each and light passing over all of it.
+- `size`: 0.165, a tile as a fraction of the width (from 0.01).
+- `turns`: 1, eighths of a turn the inner stars make per loop (integer); 0 =
+  they stand still.
+- `light`: 1, waves of light per loop (integer); below 0 = the other way.
+- ramp = ridges', bands 3, gamma 1. **670,415 bytes**.
+
+### braid
+Ropes plaited across the banner, over and under each other, with the strands of
+each laid at a slant. The heaviest of the patterns; two ropes are lighter.
+- `ropes`: 3 (at least 2). With 5 or more take a smaller `size`, 0.2 or less.
+- `swings`: 1.5, of each rope over the width.
+- `speed`: 1, swings per loop (integer); below 0 = the other way.
+- `size`: 0.25, how thick a rope is, as a fraction of the height.
+- ramp = ridges', bands 3, gamma 1. **828,838 bytes**.
+
+### strings
+Straight strings between turning rings. Each ring is turned against the next,
+so the strings cross over to a waist halfway.
+- `spans`: 4, from ring to ring over the width.
+- `strings`: 12 (at least 2).
+- `twist`: 0.33, turns from one ring to the next, -0.5 to 0.5: 0 = a tube,
+  0.5 = the strings meet in one point.
+- `speed`: 3, strings that pass per loop (integer); below 0 = the other way.
+- ramp = ridges', bands 3, gamma 1. **715,277 bytes**.
+
+### helix
+A double helix turning across the whole banner, with rungs between its strands.
+The strand in front is the brighter one.
+- `turns`: 2, over the width.
+- `speed`: 2, turns per loop (integer); below 0 = the other way.
+- `size`: 0.8, as a fraction of the height.
+- `rungs`: 13 to a turn; 0 = none.
+- ramp = ridges', bands 3, gamma 1. **545,205 bytes**.
 
 ## Writing your own
 

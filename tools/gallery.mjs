@@ -56,6 +56,16 @@ const FIELD_LOOKS = {
   tornado: { accent: "#5B8DB8", colors: ["#64748B", "#5B7FA6", "#5B8DB8"] },
   jellyfish: { accent: "#8A5CF6", gradient: ["#2D8CE6", "#8A5CF6", "#DB2777"] },
   fire: { accent: "#E62D42", colors: ["#B91C1C", "#E62D42", "#F97316"] },
+  aurora: { accent: "#14A38B", gradient: ["#14A38B", "#2D8CE6", "#8A5CF6"] },
+  ridges: { accent: "#0284C7" },
+  currents: { accent: "#0D9488" },
+  labyrinth: { accent: "#16A34A" },
+  honeycomb: { accent: "#D97706" },
+  scales: { accent: "#3B6FE0" },
+  mosaic: { accent: "#0891B2" },
+  braid: { accent: "#A16207" },
+  strings: { accent: "#8A5CF6" },
+  helix: { accent: "#DC2626" },
 };
 // Field settings a preset is shown with. Sharks turn round between crossings,
 // and two in 6 s would race, so the sample shows one crossing; a solid is a
@@ -69,6 +79,27 @@ const FIELD_SETTINGS = {
   jellyfish: SHAPE,
   fire: SHAPE,
 };
+// Patterns over the whole banner: without text, which would hide them, and on a canvas that
+// holds enough of them to see one, shown smaller. Their size goes by the width, so there is more of it here.
+const PATTERN_SIZE = { width: 660, height: 180 };
+const PATTERN_BYTES = 256 * 1024;
+const PATTERN_FIELD = { fps: 5, loopSeconds: 6, stillAt: 3 };
+const PATTERNS = {
+  aurora: {},
+  ridges: {},
+  currents: {},
+  labyrinth: { walls: 26 },
+  honeycomb: { size: 0.045 },
+  scales: { size: 0.14 },
+  mosaic: { size: 0.2 },
+  braid: { swings: 1.25 },
+  strings: { spans: 3 },
+  helix: { turns: 1.75 },
+};
+const pattern = (name) => ({
+  size: PATTERN_SIZE, taglines: [], accent: FIELD_LOOKS[name].accent, budget: { maxBytes: PATTERN_BYTES },
+  field: { ...PATTERN_FIELD, preset: name, options: PATTERNS[name], ...(FIELD_LOOKS[name].gradient && { gradient: FIELD_LOOKS[name].gradient }) },
+});
 // The presets shape cells are shown on besides blackhole.
 const SHAPE_FIELDS = { contour: {}, caustics: {}, vortex: {}, sharks: { options: { speed: 1 } } };
 // Each reveal over a field of its own, quiet enough to watch the text.
@@ -182,12 +213,13 @@ const FAMILIES = [
     title: "Fields",
     setting: "field.preset",
     names: Object.keys(FIELD_PRESETS),
-    config: (name) => ({ ...BASE, taglines: FIELD_TAGLINES, ...fieldLook(name) }),
+    config: (name) => (PATTERNS[name] ? pattern(name) : { ...BASE, taglines: FIELD_TAGLINES, ...fieldLook(name) }),
     intro:
       `\`field.preset\` with its default options, each in colours of its own (see [fields.md](../fields.md); \`sharks\` at ` +
       `\`speed: 1\`, one crossing in this short loop; \`solid\` in \`cells: "half"\` at fontSize 10, ` +
       `rowPitch 12, \`dither: 4\`; \`blackhole\`, \`eye\`, \`tornado\`, \`jellyfish\` and \`fire\` in \`cells: "shape"\` at fontSize 8, rowPitch 9.5). ${looks}; ` +
-      `tagline ${quoted(FIELD_TAGLINES)} in \`${TAGLINE.font}\`, at \`x: 0\` beside a scene, scramble reveal.`,
+      `tagline ${quoted(FIELD_TAGLINES)} in \`${TAGLINE.font}\`, at \`x: 0\` beside a scene, scramble reveal. The patterns, \`${Object.keys(PATTERNS)[0]}\` to \`${Object.keys(PATTERNS).at(-1)}\`, are ` +
+      `${PATTERN_SIZE.width} × ${PATTERN_SIZE.height} at ${PATTERN_FIELD.fps} fps without a tagline, most of them drawn a little larger than by default: ${Object.entries(PATTERNS).filter(([, o]) => Object.keys(o).length).map(([name, o]) => `\`${name}\` with ${Object.entries(o).map(([k, v]) => `\`${k}: ${v}\``).join(", ")}`).join("; ")}.`,
   },
   {
     key: "shapes",

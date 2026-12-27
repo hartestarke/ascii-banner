@@ -9,7 +9,7 @@ import { NAME, registryOf } from "./registry.mjs";
 
 // What a config says to use a preset of the kind.
 const KINDS = {
-  field: { names: "fields", use: (name) => `field: { preset: "${name}", cells: "shape", fontSize: 10, rowPitch: 12 }` },
+  field: { names: "fields", use: (name) => `field: { preset: "${name}" }` },
   reveal: { names: "reveals", use: (name) => `reveal: { preset: "${name}" }` },
   exit: { names: "exits", use: (name) => `reveal: { exit: { preset: "${name}" } }` },
 };

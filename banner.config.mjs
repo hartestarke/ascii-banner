@@ -119,9 +119,13 @@ export default {
     // your own string, spaces ignored. null = the field's ramp glyphs; for the
     // rain field those are all bars, and pool: "classic" mixes the noise up.
     pool: null,
-    // The preset's own knobs: omitted ones keep its defaults, unknown ones are
-    // an error, so replace these when you switch preset. Shown: scramble's.
-    // The others, with their defaults:
+    // The preset's own knobs: omitted ones keep its defaults, unknown ones are an
+    // error. All of them, with their defaults:
+    //   scramble:   noiseFrames (6 noise frames to cycle through), lead (16 columns of
+    //               noise ahead of the settled text), leadVar (0.35 = how much that
+    //               differs by row), rag (3 columns a row's front strays from the mean),
+    //               ragTicks (3 ticks between its turns; lower = twitchier), burst (0.85 =
+    //               its pace: 0 even, 1 from a stall to a double step), noiseAlpha (0.65)
     //   decrypt:    lanes (3 interleaved lanes a cell can belong to), spread (10 columns
     //               from the first lane's front to the last's), wander (2), burst (0.5),
     //               noiseFrames (6), noiseAlpha (0.65)
@@ -138,15 +142,7 @@ export default {
     //   infall:     turns (0.9 orbits on the way), stagger (0.5), pull (2.4 = slow
     //               start, fast end). Made for the blackhole field; at fps 8 to 12
     //   none:       no options
-    options: {
-      noiseFrames: 6, // distinct scramble frames cycled during the reveal
-      lead: 16, // columns of scramble running ahead of the settled text
-      leadVar: 0.35, // per-row spread of lead, as a fraction of it
-      rag: 3, // columns a row's front may stray either side of the mean front
-      ragTicks: 3, // reveal ticks between a row's wander knots; lower = twitchier
-      burst: 0.85, // pace jitter of the front: 0 = even, 1 = from a stall to a double step
-      noiseAlpha: 0.65, // alpha of not-yet-decoded glyphs
-    },
+    options: {},
     // How the settled line leaves, over the last `seconds` of its hold, after any
     // reveal. "none" = it stays to the end and cuts to the next line. The others,
     // with their options:
@@ -166,13 +162,15 @@ export default {
   },
 
   field: {
-    fontSize: 14, // px, field glyph size; bigger = fewer cells = smaller file
-    rowPitch: 16, // px between field rows
+    // null here and for cells below = as the preset asks: 14, 16, 10, 20 and "ramp"
+    // for most; the ten patterns, aurora to helix, bring small cells and a short loop.
+    fontSize: null, // px, field glyph size; bigger = fewer cells = smaller file
+    rowPitch: null, // px between field rows
     // Flipbook rate; ~half a column of motion per flip, the finest the grid
     // shows. 0 = a still field: one frame, the one at stillAt.
-    fps: 10,
-    loopSeconds: 20, // s, loop length; the file holds fps × loopSeconds frames
-    stillAt: 7, // s into the loop, the frame prefers-reduced-motion visitors see (and fps 0 shows); null = 7, or 0.7 of a shorter loop
+    fps: null,
+    loopSeconds: null, // s, loop length; the file holds fps × loopSeconds frames
+    stillAt: null, // s into the loop, the frame prefers-reduced-motion visitors see (and fps 0 shows); null = 7, or 0.7 of a shorter loop
     alpha: { lo: 0.3, hi: 0.95 }, // field alpha of the dimmest and the brightest band
     colors: null, // 1–3 #rrggbb, dimmest band first, the last filling the rest; null = [accent]
     gradient: null, // 2–8 #rrggbb stops, left → right across the width, at the band alphas; not with colors
@@ -187,7 +185,7 @@ export default {
     // cost 3 bytes each, so on a dense field like waves pair them with bands: 1.
     ramp: null,
     // > 1 deepens the dark side of the gradient (not applied to `sample`);
-    // null = the preset's (1.35, blackhole: 1.15, solid, eye, tornado, jellyfish and fire: 1).
+    // null = the preset's (1.35, blackhole: 1.15, the other scenes and the ten patterns: 1).
     gamma: null,
     // 0 = plain quantising with a little per-cell jitter; 2, 4 or 8 = ordered
     // (Bayer) dither of that size, which turns gradients into regular patterns.
@@ -200,27 +198,30 @@ export default {
     // field like waves does not. "shape" = the ramp glyph whose ink
     // lies most like what the cell shows, so contours stay contours; a null ramp
     // is the "shape" set. Pair with fontSize 8, rowPitch 9.5 and a short loop.
-    cells: "ramp",
+    cells: null,
     // true = the field mirrored left to right; null = only a scene that stands
     // left of the text, so that it still faces it.
     flip: null,
     // The brightness field: waves, stars, rain, caustics, ripples, interference,
-    // halo, mesh, contour, vortex, sharks, solid, blackhole, eye, tornado, jellyfish or
-    // fire (see docs/fields.md), or "none" for taglines without a field (no options). `options` tunes
+    // halo, mesh, contour, vortex, sharks, aurora, ridges, currents, labyrinth, honeycomb,
+    // scales, mosaic, braid, strings or helix fill the banner behind text in the middle;
+    // solid, blackhole, eye, tornado, jellyfish and fire stand beside it (see
+    // docs/fields.md); "none" = taglines without a field (no options). `options` tunes
     // the chosen preset: omitted keys keep its defaults, unknown keys are an
-    // error. Shown: waves' options, with their defaults.
+    // error; `ascii-banner presets` lists them all. Those of waves, with their defaults:
+    //   options: {
+    //     // Plane waves summed into the field. fx, fy = cycles per banner WIDTH (on
+    //     // both axes, so lobes stay round); k = whole cycles per loop, which keeps
+    //     // the seam exact. Keep every k distinct; k = 0 is a standing component.
+    //     waves: [
+    //       { fx: 0.75, fy: 0.55, k: 1 },
+    //       { fx: -0.35, fy: 0.95, k: -1 },
+    //       { fx: 0.95, fy: -0.4, k: 0 },
+    //     ],
+    //     drive: 2.4, // wave-sum divisor; lower = more saturated highlights and deeper troughs
+    //   },
     preset: "waves",
-    options: {
-      // Plane waves summed into the field. fx, fy = cycles per banner WIDTH (on
-      // both axes, so lobes stay round); k = whole cycles per loop, which keeps
-      // the seam exact. Keep every k distinct; k = 0 is a standing component.
-      waves: [
-        { fx: 0.75, fy: 0.55, k: 1 },
-        { fx: -0.35, fy: 0.95, k: -1 },
-        { fx: 0.95, fy: -0.4, k: 0 },
-      ],
-      drive: 2.4, // wave-sum divisor; lower = more saturated highlights and deeper troughs
-    },
+    options: {},
     // Your own brightness function in place of the preset:
     //   (x, y, t) => number in [0, 1]; x, y = cell centre in px, t = s into the loop.
     // Make it periodic in t over loopSeconds, or the loop seam jumps (the build
@@ -297,15 +298,15 @@ export default {
   //     // "once", "loop" (back into the field and out again every `period` s)
   //     // or "none" (still). Under prefers-reduced-motion a card is always still.
   //     intro: "once",
-  //     period: null, // s, one cycle of intro "loop"; null = field.loopSeconds
+  //     period: null, // s, one cycle of intro "loop"; null = field.loopSeconds, or enough of a pattern's short ones to make 20 s
   //     delay: null, // s, when the intro starts; null = 1.2 s, then 0.8 s later for each card after it
   //   }],
   cards: [],
 
   // Fields, reveals, exits, glyph sets, fonts and palettes of your own or somebody
-  // else's, to be named above like the bundled ones. `ascii-banner new field helix`
+  // else's, to be named above like the bundled ones. `ascii-banner new field pulse`
   // writes one to start from. See docs/plugins.md.
-  //   import helix from "./helix.mjs"; // at the top of this file
-  //   plugins: [helix],
+  //   import pulse from "./pulse.mjs"; // at the top of this file
+  //   plugins: [pulse],
   plugins: [],
 };
