@@ -4,6 +4,8 @@ Notable changes per version, newest first. Versions are git tags `vX.Y.Z` and fo
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-27
+
 - **Any TrueType font as a tagline font**: `tagline.font: "./Lobster.ttf"`. Its letters are drawn into text cells at build time, each cell in the glyph whose ink lies most like the letter there; `tagline.rows` sets how many rows a capital takes, `tagline.ink` what it is drawn with (`"blocks"`, `"solid"`, `"ascii"`). Letters beyond ASCII work if the font has them, Cyrillic included. The font file does not go into the SVG.
 - **Twelve bundled outline fonts** (SIL OFL 1.1): `sans`, `poster`, `slab`, `marquee`, `stencil`, `techno`, `speed`, `neon`, `gothic`, `brush`, `swash`, `horror`. Thirty-one bundled fonts.
 - `tagline.shadow`: `"line"` as ANSI Shadow has it, `"shade"` or `"none"`, on any font and in place of the shadow it has drawn in. `marquee` with its `"line"` is the ANSI Shadow look under a clear licence.
@@ -67,7 +69,8 @@ Upgrading from 0.3: a config made by `init` pins `size.height: 240` and `budget.
 
 - First release: a config-driven generator of animated ASCII-field SVG banners for GitHub READMEs. A travelling wave field precomputed into a CSS frame-flip loop, `ansi-shadow` taglines with a `decode` reveal, one config file, zero dependencies, Node ≥ 20.
 
-[Unreleased]: https://github.com/hartestarke/ascii-banner/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/hartestarke/ascii-banner/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/hartestarke/ascii-banner/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/hartestarke/ascii-banner/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/hartestarke/ascii-banner/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/hartestarke/ascii-banner/compare/v0.1.0...v0.2.0
