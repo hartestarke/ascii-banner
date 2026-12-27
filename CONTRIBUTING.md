@@ -39,4 +39,4 @@ Only fonts under a licence that lets anyone use them for anything, with the lice
 
 ## Code
 
-Comments say why, not what. An error names the key at fault and how to put it right. A commit does one thing and says so in its first line.
+What a build runs through takes files, paths and the like from `src/platform.mjs`, never from Node itself: the page on the web runs the same modules. Comments say why, not what. An error names the key at fault and how to put it right. A commit does one thing and says so in its first line.

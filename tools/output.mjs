@@ -11,8 +11,8 @@ const old = (path, content) => {
   }
 };
 
-/** `files` = absolute path → content; `command` = what brings them up to date. */
-export function output(files, { check, command }) {
+/** `files` = absolute path → content; `command` = what brings them up to date; `committed` = they are in the repository. */
+export function output(files, { check, command, committed = true }) {
   if (!check) return files.forEach((content, path) => {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, content);
@@ -20,7 +20,7 @@ export function output(files, { check, command }) {
   const bad = [...files].map(([path, content]) => [relative(process.cwd(), path), old(path, content)]).filter(([, why]) => why);
   for (const [path, why] of bad) console.error(`${why}: ${path}`);
   if (bad.length) {
-    console.error(`${bad.length} of ${files.size} files are not what \`${command}\` makes; run it and commit them`);
+    console.error(`${bad.length} of ${files.size} files are not what \`${command}\` makes; run it${committed ? " and commit them" : ""}`);
     process.exit(1);
   }
   console.log(`${files.size} files up to date`);

@@ -22,7 +22,8 @@ input=""
 printf '%s' "$input" | grep -Eq '"stop_hook_active"[[:space:]]*:[[:space:]]*true' && exit 0
 
 MAX_LINES=60
-CHECK_DIRS=(bin src templates tools)
+CHECK_DIRS=(bin src templates tools site)
+SITE_OUT=site/dist # made by `npm run site` out of files that are checked where they come from
 CLI=bin/ascii-banner.mjs
 CONFIG=banner.config.mjs
 CARD_CONFIGS=docs/examples/card*.config.mjs
@@ -73,7 +74,7 @@ fail() {
   exit 2
 }
 
-if ! find "${CHECK_DIRS[@]}" -type f \( -name '*.mjs' -o -name '*.js' \) -print0 >"$tmp/files" 2>>"$log"; then
+if ! find "${CHECK_DIRS[@]}" -path "$SITE_OUT" -prune -o -type f \( -name '*.mjs' -o -name '*.js' \) -print0 >"$tmp/files" 2>>"$log"; then
   fail "cannot list ${CHECK_DIRS[*]}"
 fi
 bad=0
