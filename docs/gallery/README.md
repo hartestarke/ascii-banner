@@ -108,7 +108,7 @@ Fields in `field.cells: "shape"` (see [fields.md](../fields.md#shape-cells)) at 
 | `brush` | <img src="font-brush.svg" width="440" alt="brush font sample"> | 59,855 |
 | `swash` | <img src="font-swash.svg" width="440" alt="swash font sample"> | 57,978 |
 | `horror` | <img src="font-horror.svg" width="440" alt="horror font sample"> | 66,582 |
-| `plain` | <img src="font-plain.svg" width="440" alt="plain font sample"> | 35,293 |
+| `plain` | <img src="font-plain.svg" width="440" alt="plain font sample"> | 35,303 |
 
 ## Letters
 
@@ -125,7 +125,7 @@ What can be done to the letters of a font: a gradient, a cast shadow, a field in
 | `field-caustics`<br>`tagline.field: { preset: "caustics", colors: ["#0E7490", "#0891B2", "#22D3EE", "#A5F3FC"] }` | <img src="letters-field-caustics.svg" width="440" alt="field-caustics letters sample"> | 95,912 |
 | `depth`<br>`tagline.depth: { size: 3 }` | <img src="letters-depth.svg" width="440" alt="depth letters sample"> | 95,323 |
 | `depth-turned`<br>`tagline.depth: { size: 4, turn: 1, perspective: 0, sway: 0 }` | <img src="letters-depth-turned.svg" width="440" alt="depth-turned letters sample"> | 72,316 |
-| `lines`<br>`[{ text: "Hello", font: "brush" }, { text: "...", font: "plain", color: "#8B949E" }]` | <img src="letters-lines.svg" width="440" alt="lines letters sample"> | 64,969 |
+| `lines`<br>`[{ text: "Hello", font: "swash", rows: 5 }, { text: "...", font: "plain", color: "#7D8590" }]` | <img src="letters-lines.svg" width="440" alt="lines letters sample"> | 55,436 |
 | `ink-ascii`<br>`tagline.ink: "ascii"` | <img src="letters-ink-ascii.svg" width="440" alt="ink-ascii letters sample"> | 64,063 |
 
 ## Glyph sets

@@ -405,7 +405,7 @@ The previews are animated SVGs: 440 × 120, a 6 s field loop at 6 fps, default o
 <td align="center"><img src="docs/gallery/letters-ink-ascii.svg" width="440" alt="letters drawn in ASCII characters"><br><code>ink: "ascii"</code></td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/gallery/letters-lines.svg" width="440" alt="a handwritten word over a small line of plain grey text"><br><code>taglines: [[{ text, font: "brush" }, { text, font: "plain", color }]]</code></td>
+<td align="center" colspan="2"><img src="docs/gallery/letters-lines.svg" width="440" alt="a big word over a small line of plain grey text"><br><code>taglines: [[{ text, font: "swash" }, { text, font: "plain", color }]]</code></td>
 </tr>
 </table>
 
