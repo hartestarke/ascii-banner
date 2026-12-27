@@ -1,4 +1,5 @@
 export default {
+  accent: "#16A34A",
   taglines: ["info card", "out of the field"],
   data: "cards.json",
   cards: [

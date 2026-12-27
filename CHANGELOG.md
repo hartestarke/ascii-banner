@@ -4,6 +4,8 @@ Notable changes per version, newest first. Versions are git tags `vX.Y.Z` and fo
 
 ## [Unreleased]
 
+- README and gallery: no longer all red with one ending. Eight examples, one for each reveal, each in its own colours; every field, reveal, font and glyph set of the gallery in its own hue, scenes beside their text. Example files renamed after their new reveals: `eye-typewriter`, `tornado-glitch`, `rain-scramble`; `vortex-glitch` is gone (the gallery keeps the field).
+
 ## [0.4.0] - 2026-12-26
 
 Upgrading from 0.3: a config made by `init` pins `size.height: 240` and `budget.maxBytes: 1048576`. To add a card, or a scene that needs more room, set them to `"auto"` and `null` (or delete the lines).

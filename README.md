@@ -6,64 +6,112 @@ An animated ASCII banner for your GitHub README, baked into one self-contained S
 
 ## Examples
 
-Nine looks from [`docs/examples/`](docs/examples), each with its config; `npm run examples` rebuilds them. The scenes make room for the text themselves: `tagline.x: 0` or `1` puts it at either edge and the scene on the other side, `taglines: []` leaves the scene alone in the middle ([docs/fields.md](docs/fields.md#placement)).
+Eight looks from [`docs/examples/`](docs/examples), one for each reveal and each in colours of its own; open a line for its config, `npm run examples` rebuilds them. The scenes make room for the text themselves: `tagline.x: 0` or `1` puts it at either edge and the scene on the other side, `taglines: []` leaves the scene alone in the middle ([docs/fields.md](docs/fields.md#placement)).
 
-<img src="docs/examples/blackhole-infall.svg" width="880" alt="a black hole with its accretion disc in ASCII; two-line taglines stream out of the disc, settle, and are drawn back into the hole">
+<img src="docs/examples/blackhole-infall.svg" width="880" alt="a black hole with its accretion disc in amber ASCII; two-line taglines stream out of the disc, settle, and are drawn back into the hole">
+
+<details>
+<summary><code>blackhole</code> field, <code>infall</code> reveal</summary>
 
 ```js
 export default {
+  accent: "#D97706",
   taglines: ["beyond\nthe edge", "counting\nstars", "let it\nexist"],
   tagline: { x: 0, margin: 5, maxHeight: 0.6, knockout: 8 },
-  field: { preset: "blackhole", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8, stillAt: 3 },
+  field: {
+    preset: "blackhole", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8, stillAt: 3,
+    colors: ["#9A3412", "#C2570C", "#E08A00"],
+  },
   reveal: { preset: "infall", seconds: 1.8, hold: 5.2, fps: 10, exit: { preset: "infall" } },
 };
 ```
 
-<img src="docs/examples/eye-scramble.svg" width="880" alt="a reptile's eye in ASCII that turns to the two-line taglines beside it, blinks, and swallows them through its pupil">
+</details>
+
+<img src="docs/examples/eye-typewriter.svg" width="880" alt="a reptile's eye in green ASCII that turns to the text beside it and blinks while a cursor types “i see you”">
+
+<details>
+<summary><code>eye</code> field, <code>typewriter</code> reveal</summary>
 
 ```js
 export default {
-  taglines: ["make it\nwork", "beyond\nthe edge"],
-  tagline: { x: 0, margin: 5, maxHeight: 0.6, knockout: 8 },
-  field: { preset: "eye", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8, stillAt: 3 },
-  reveal: { preset: "scramble", seconds: 1.5, hold: 6.5, pool: "classic", exit: { preset: "infall" } },
+  accent: "#65A30D",
+  taglines: ["i see\nyou", "do not\nblink"],
+  tagline: { x: 0, font: "blocks-shadow", margin: 5, maxHeight: 0.6, knockout: 8 },
+  field: {
+    preset: "eye", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8, stillAt: 3,
+    colors: ["#3F6212", "#65A30D", "#A3A30D"],
+  },
+  reveal: { preset: "typewriter", seconds: 1.6, hold: 6.4 },
 };
 ```
 
-<img src="docs/examples/tornado-infall.svg" width="880" alt="a tornado in ASCII at the left; two-line taglines at the right are wound out of the funnel and back into it">
+</details>
+
+<img src="docs/examples/tornado-glitch.svg" width="880" alt="a slate-blue tornado in ASCII at the left; at the right “storm warning” jumps in slices like a bad signal, then holds still">
+
+<details>
+<summary><code>tornado</code> field, <code>glitch</code> reveal</summary>
 
 ```js
 export default {
-  taglines: ["hack them\nall", "let it\nexist"],
+  accent: "#5B8DB8",
+  taglines: ["storm\nwarning", "take\ncover"],
   tagline: { x: 1, margin: 5, maxHeight: 0.6, knockout: 8 },
-  field: { preset: "tornado", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8, stillAt: 3 },
-  reveal: { preset: "infall", seconds: 1.8, hold: 6.2, fps: 10, exit: { preset: "infall" } },
+  field: {
+    preset: "tornado", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8, stillAt: 3,
+    colors: ["#64748B", "#5B7FA6", "#5B8DB8"],
+  },
+  reveal: { preset: "glitch", seconds: 1.6, hold: 6.4 },
 };
 ```
 
-<img src="docs/examples/fire-dissolve.svg" width="880" alt="tongues of flame and sparks in ASCII out of a fluid simulation; two-line taglines appear cell by cell and are drawn into the fire">
+</details>
+
+<img src="docs/examples/fire-dissolve.svg" width="880" alt="orange flames with crimson edges and sparks in ASCII out of a fluid simulation; red two-line taglines appear cell by cell">
+
+<details>
+<summary><code>fire</code> field, <code>dissolve</code> reveal</summary>
 
 ```js
 export default {
-  taglines: ["hack them\nall", "make it\nwork"],
+  accent: "#E62D42",
+  taglines: ["burn\nafter", "make it\nwork"],
   tagline: { x: 0, margin: 5, maxHeight: 0.6, knockout: 8 },
-  field: { preset: "fire", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 12, loopSeconds: 8, stillAt: 3 },
-  reveal: { preset: "dissolve", seconds: 1.4, hold: 6.6, options: { matrix: 8, order: "random" }, exit: { preset: "infall" } },
+  field: {
+    preset: "fire", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 12, loopSeconds: 8, stillAt: 3,
+    colors: ["#B91C1C", "#E62D42", "#F97316"],
+  },
+  reveal: { preset: "dissolve", seconds: 1.4, hold: 6.6, options: { matrix: 8, order: "random" } },
 };
 ```
 
-<img src="docs/examples/jellyfish-decrypt.svg" width="880" alt="a jellyfish in ASCII swims off by pulses, arms and tentacles streaming towards the text; two-line taglines lock in out of noise and are drawn in under its bell">
+</details>
+
+<img src="docs/examples/jellyfish-decrypt.svg" width="880" alt="a jellyfish in ASCII, blue at the tentacles and pink at the bell, swims off by pulses; violet taglines lock in out of noise">
+
+<details>
+<summary><code>jellyfish</code> field, <code>decrypt</code> reveal</summary>
 
 ```js
 export default {
-  taglines: ["counting\nstars", "let it\nexist"],
-  tagline: { x: 0, margin: 5, maxHeight: 0.6, knockout: 8 },
-  field: { preset: "jellyfish", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 10, loopSeconds: 8, stillAt: 3 },
-  reveal: { preset: "decrypt", seconds: 1.8, hold: 6.2, pool: "classic", exit: { preset: "infall" } },
+  accent: "#8A5CF6",
+  taglines: ["go with\nthe flow", "deep\nbreath"],
+  tagline: { x: 0, font: "blocks", margin: 5, maxHeight: 0.6, knockout: 8 },
+  field: {
+    preset: "jellyfish", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 10, loopSeconds: 8, stillAt: 3,
+    gradient: ["#2D8CE6", "#2D8CE6", "#8A5CF6", "#DB2777"],
+  },
+  reveal: { preset: "decrypt", seconds: 1.8, hold: 6.2, pool: "classic" },
 };
 ```
 
-<img src="docs/examples/stars-3d.svg" width="880" alt="stars field drawn in dots under a four-colour gradient, two-tone blocks-3d taglines falling in">
+</details>
+
+<img src="docs/examples/stars-3d.svg" width="880" alt="stars drawn in dots under a gradient from teal to red; two-tone blocks-3d taglines fall in letter by letter">
+
+<details>
+<summary><code>stars</code> field, <code>fall</code> reveal</summary>
 
 ```js
 export default {
@@ -77,39 +125,44 @@ export default {
 };
 ```
 
-<img src="docs/examples/caustics-wipe.svg" width="880" alt="caustics field in three shades of cyan, slanted taglines wiped in from the centre">
+</details>
+
+<img src="docs/examples/caustics-wipe.svg" width="880" alt="cyan caustics in shape cells, like light on the floor of a pool; thin block taglines wiped in from the centre">
+
+<details>
+<summary><code>caustics</code> field, <code>wipe</code> reveal</summary>
 
 ```js
 export default {
-  taglines: ["caustics", "wipe center"],
-  tagline: { font: "slant", color: "#2D8CE6" },
-  field: { preset: "caustics", loopSeconds: 12, colors: ["#0E7490", "#0891B2", "#06B6D4"] },
-  reveal: { preset: "wipe", seconds: 1.4, hold: 3.6, options: { direction: "center" } },
+  accent: "#0891B2",
+  taglines: ["shallow water", "wipe center"],
+  tagline: { font: "blocks-thin", maxHeight: 0.4, knockout: 8 },
+  field: {
+    preset: "caustics", cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8, stillAt: 3,
+    colors: ["#0E7490", "#0891B2", "#06B6D4"],
+  },
+  reveal: { preset: "wipe", seconds: 1.4, hold: 4.6, options: { direction: "center" } },
 };
 ```
 
-<img src="docs/examples/rain-pool.svg" width="880" alt="green rain field, taglines scrambled in with classic ASCII noise">
+</details>
+
+<img src="docs/examples/rain-scramble.svg" width="880" alt="violet and magenta rain; “neon rain” settles left to right out of classic ASCII noise">
+
+<details>
+<summary><code>rain</code> field, <code>scramble</code> reveal</summary>
 
 ```js
 export default {
-  accent: "#3FB950",
-  taglines: ["rain field", "classic pool"],
-  tagline: { font: "standard" },
-  field: { preset: "rain", loopSeconds: 12 },
-  reveal: { preset: "scramble", seconds: 2, hold: 3.6, pool: "classic" },
+  accent: "#DB2777",
+  taglines: ["neon rain", "after dark"],
+  tagline: { maxHeight: 0.42, shadowColor: "#8A5CF6" },
+  field: { preset: "rain", loopSeconds: 12, options: { columns: 0.6 }, colors: ["#8A5CF6", "#A855F7", "#DB2777"] },
+  reveal: { preset: "scramble", seconds: 2, hold: 4, pool: "classic" },
 };
 ```
 
-<img src="docs/examples/vortex-glitch.svg" width="880" alt="vortex field in the default red, big taglines glitching in">
-
-```js
-export default {
-  taglines: ["vortex", "glitch out"],
-  tagline: { font: "big" },
-  field: { preset: "vortex", loopSeconds: 12 },
-  reveal: { preset: "glitch", seconds: 1.8, hold: 3.6 },
-};
-```
+</details>
 
 ## Quick start A: template repo
 
@@ -160,10 +213,11 @@ jobs:
 
 neofetch inside the banner: cards of you or your repositories below the taglines, each with a portrait (your avatar in tones of the accent, its own colours or greys), your own rows and GitHub's live numbers. A card comes out of the field as a whole (a wave front, rings of drops or scattered crystals clear the field and leave it behind) or line by line (typed at a cursor, decoded out of noise, slid or glitched in); then its numbers count up and a band of light runs over a year of contributions. It plays once, again every few seconds, or not at all.
 
-<img src="docs/examples/card-person.svg" width="880" alt="banner with an info card of hartestarke: a wave front clears the field and leaves the card behind, an avatar in four red tones, two custom rows, a contribution calendar">
+<img src="docs/examples/card-person.svg" width="880" alt="banner with an info card of hartestarke: a wave front clears the field and leaves the card behind, an avatar in four green tones, two custom rows, a contribution calendar">
 
 ```js
 export default {
+  accent: "#16A34A",
   taglines: ["info card", "out of the field"],
   cards: [
     {
@@ -182,7 +236,7 @@ export default {
 
 ## Pick a look
 
-The previews are animated SVGs: 440 × 120, a 6 s field loop at 6 fps, default options, the `ansi-shadow` font. `npm run gallery` rebuilds them; the [gallery page](docs/gallery/README.md) lists their sizes and shows all nineteen fonts.
+The previews are animated SVGs: 440 × 120, a 6 s field loop at 6 fps, default options, the `ansi-shadow` font. The colours are only there to tell them apart: every preset draws in your `accent`, or in the hues you give it. `npm run gallery` rebuilds them; the [gallery page](docs/gallery/README.md) lists their sizes and shows all nineteen fonts.
 
 **Fields** (`field.preset`; tune with `field.options`, see [docs/fields.md](docs/fields.md)):
 

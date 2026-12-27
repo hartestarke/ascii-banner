@@ -6,9 +6,9 @@ taglines and brought out of the field in CSS alone. A card shows a person
 (`user`) or a repository (`repo`) and puts your own rows above GitHub's; a
 banner holds any number of them, a whole row wide or two side by side.
 
-<img src="examples/card-person.svg" width="880" alt="banner with an info card of hartestarke: a wave front clears the field and leaves the card behind, an avatar in four red tones, two custom rows, a contribution calendar">
+<img src="examples/card-person.svg" width="880" alt="banner with an info card of hartestarke: a wave front clears the field and leaves the card behind, an avatar in four green tones, two custom rows, a contribution calendar">
 
-<img src="examples/cards-pair.svg" width="880" alt="banner with two half-width cards: hartestarke's card comes out of the field in rings of drops and goes back in on a loop, the card of the ascii-banner repository crystallises out of it beside a solid torus">
+<img src="examples/cards-pair.svg" width="880" alt="blue banner with two half-width cards: hartestarke's card comes out of the field in rings of drops and goes back in on a loop, the card of the ascii-banner repository crystallises out of it beside a solid torus">
 
 Both come from [`examples/`](examples), built from one snapshot,
 [`cards.json`](examples/cards.json):
@@ -329,7 +329,7 @@ of a card banner's bytes are the field's. Measured with `ascii-banner build`:
 | --- | --- | ---: | ---: | ---: |
 | the default, no cards | 880 × 240 | 781,507 | 85,625 | 3,923 |
 | [`card-person`](examples/card-person.config.mjs) | 880 × 560 | 1,468,867 | 127,258 | 11,955 |
-| [`cards-pair`](examples/cards-pair.config.mjs) | 880 × 432 | 1,351,696 | 131,800 | 11,269 |
+| [`cards-pair`](examples/cards-pair.config.mjs) | 880 × 432 | 1,351,725 | 131,800 | 11,269 |
 
 The size to aim for grows with the canvas: 1 MiB per 240 px of height, never less
 than 1 MiB, so 2,446,677 bytes for `card-person`. Past it the build warns; past

@@ -28,6 +28,32 @@ const SIZE = { width: 440, height: 120 };
 const FIELD = { fps: 6, loopSeconds: 6, stillAt: 3 };
 // Shape cells, at a size and pitch their blocks tile at.
 const SHAPE = { cells: "shape", fontSize: 8, rowPitch: 9.5 };
+// One hue after another for the entries that differ in something else than
+// colour: neighbours in a table lie far apart on the wheel, and every hue
+// reads on white and on GitHub dark (#0d1117).
+const HUES = ["#E62D42", "#14A38B", "#8A5CF6", "#D97706", "#2D8CE6", "#DB2777", "#16A34A", "#0891B2", "#EA580C", "#6366F1"];
+const hue = (names, name) => HUES[names.indexOf(name) % HUES.length];
+// Each field in colours of its own: an accent, which the tagline takes, and
+// optionally hues for the bands.
+const FIELD_LOOKS = {
+  waves: { accent: "#E62D42" },
+  stars: { accent: "#6366F1" },
+  rain: { accent: "#16A34A" },
+  caustics: { accent: "#0891B2" },
+  ripples: { accent: "#2D8CE6" },
+  interference: { accent: "#DB2777" },
+  halo: { accent: "#D97706" },
+  mesh: { accent: "#8A5CF6", gradient: ["#14A38B", "#2D8CE6", "#8A5CF6", "#DB2777"] },
+  contour: { accent: "#B45309" },
+  vortex: { accent: "#A855F7" },
+  sharks: { accent: "#2D8CE6", colors: ["#0E7490", "#0891B2", "#2D8CE6"] },
+  solid: { accent: "#64748B" },
+  blackhole: { accent: "#D97706", colors: ["#9A3412", "#C2570C", "#E08A00"] },
+  eye: { accent: "#65A30D", colors: ["#3F6212", "#65A30D", "#A3A30D"] },
+  tornado: { accent: "#5B8DB8", colors: ["#64748B", "#5B7FA6", "#5B8DB8"] },
+  jellyfish: { accent: "#8A5CF6", gradient: ["#2D8CE6", "#8A5CF6", "#DB2777"] },
+  fire: { accent: "#E62D42", colors: ["#B91C1C", "#E62D42", "#F97316"] },
+};
 // Field settings a preset is shown with. Sharks turn round between crossings,
 // and two in 6 s would race, so the sample shows one crossing; a solid is a
 // dozen ramp glyphs tall, so it shows in half-block cells, as it is meant to.
@@ -42,13 +68,25 @@ const FIELD_SETTINGS = {
 };
 // The presets shape cells are shown on besides blackhole.
 const SHAPE_FIELDS = { contour: {}, caustics: {}, vortex: {}, sharks: { options: { speed: 1 } } };
+// Each reveal over a field of its own, quiet enough to watch the text.
+const REVEAL_FIELDS = {
+  scramble: "waves",
+  decrypt: "vortex",
+  typewriter: "stars",
+  wipe: "caustics",
+  dissolve: "halo",
+  fall: "rain",
+  glitch: "interference",
+  infall: "blackhole",
+  none: "ripples",
+};
 // At 120 px the letter height, not the width, bounds the tagline: the default
 // maxHeight (0.34) sets 6- to 8-row fonts at 4.3-5.7 px, under the build's 6 px
 // legibility warning. 0.5 keeps them at 6 px or more.
 const TAGLINE = { font: "ansi-shadow", maxHeight: 0.5 };
 const REVEAL_TIMING = { seconds: 1.6, hold: 2.4 };
 // Reveal settings a preset is shown with: infall stores a frame per tick.
-const REVEAL_SETTINGS = { infall: { fps: 10, exit: { preset: "infall" } } };
+const REVEAL_SETTINGS = { infall: { fps: 9, exit: { preset: "infall" } } };
 const BASE = {
   size: SIZE,
   tagline: TAGLINE,
@@ -89,6 +127,13 @@ const COLOR_SAMPLES = {
   },
 };
 
+function fieldLook(name) {
+  const { accent, ...hues } = FIELD_LOOKS[name];
+  // A scene stands beside the text, not behind it.
+  const tagline = FIELD_PRESETS[name].scene ? { ...TAGLINE, x: 0 } : TAGLINE;
+  return { accent, tagline, field: { ...FIELD, preset: name, ...FIELD_SETTINGS[name], ...hues } };
+}
+
 const looks = `${SIZE.width} × ${SIZE.height}, field loop ${FIELD.loopSeconds} s at ${FIELD.fps} fps`;
 const quoted = (lines) => lines.map((t) => `"${t}"`).join(", ");
 
@@ -99,16 +144,12 @@ const FAMILIES = [
     title: "Fields",
     setting: "field.preset",
     names: Object.keys(FIELD_PRESETS),
-    config: (name) => ({
-      ...BASE,
-      taglines: FIELD_TAGLINES,
-      field: { ...FIELD, preset: name, ...FIELD_SETTINGS[name] },
-    }),
+    config: (name) => ({ ...BASE, taglines: FIELD_TAGLINES, ...fieldLook(name) }),
     intro:
-      `\`field.preset\` with its default options (see [fields.md](../fields.md); \`sharks\` at ` +
+      `\`field.preset\` with its default options, each in colours of its own (see [fields.md](../fields.md); \`sharks\` at ` +
       `\`speed: 1\`, one crossing in this short loop; \`solid\` in \`cells: "half"\` at fontSize 10, ` +
       `rowPitch 12, \`dither: 4\`; \`blackhole\`, \`eye\`, \`tornado\`, \`jellyfish\` and \`fire\` in \`cells: "shape"\` at fontSize 8, rowPitch 9.5). ${looks}; ` +
-      `tagline ${quoted(FIELD_TAGLINES)} in \`${TAGLINE.font}\`, scramble reveal.`,
+      `tagline ${quoted(FIELD_TAGLINES)} in \`${TAGLINE.font}\`, at \`x: 0\` beside a scene, scramble reveal.`,
   },
   {
     key: "shapes",
@@ -116,7 +157,12 @@ const FAMILIES = [
     title: "Shape cells",
     setting: "field.preset",
     names: Object.keys(SHAPE_FIELDS),
-    config: (name) => ({ ...BASE, taglines: [], field: { ...FIELD, preset: name, ...SHAPE, ...SHAPE_FIELDS[name] } }),
+    config: (name) => ({
+      ...BASE,
+      accent: FIELD_LOOKS[name].accent,
+      taglines: [],
+      field: { ...FIELD, preset: name, ...SHAPE, ...SHAPE_FIELDS[name] },
+    }),
     intro:
       `Fields in \`field.cells: "shape"\` (see [fields.md](../fields.md#shape-cells)) at fontSize ${SHAPE.fontSize}, ` +
       `rowPitch ${SHAPE.rowPitch}, to compare with the same presets above. ${looks}, no taglines.`,
@@ -127,9 +173,9 @@ const FAMILIES = [
     title: "Reveals",
     setting: "reveal.preset",
     names: Object.keys(REVEAL_PRESETS),
-    config: (name) => ({ ...BASE, taglines: REVEAL_TAGLINES, reveal: { preset: name, ...REVEAL_TIMING, ...REVEAL_SETTINGS[name] } }),
+    config: (name) => ({ ...BASE, taglines: REVEAL_TAGLINES, ...fieldLook(REVEAL_FIELDS[name]), reveal: { preset: name, ...REVEAL_TIMING, ...REVEAL_SETTINGS[name] } }),
     intro:
-      `\`reveal.preset\` with its default options (see [reveals.md](../reveals.md)). ${looks}, waves field; ` +
+      `\`reveal.preset\` with its default options (see [reveals.md](../reveals.md)), each over another field. ${looks}; ` +
       `taglines ${quoted(REVEAL_TAGLINES)} in \`${TAGLINE.font}\`, ` +
       `reveal ${REVEAL_TIMING.seconds} s + hold ${REVEAL_TIMING.hold} s per line, \`infall\` at \`fps: ${REVEAL_SETTINGS.infall.fps}\` with \`exit: { preset: "infall" }\`.`,
   },
@@ -139,7 +185,7 @@ const FAMILIES = [
     title: "Fonts",
     setting: "tagline.font",
     names: Object.keys(BUNDLED_FONTS),
-    config: (name) => ({ ...BASE, taglines: FONT_TAGLINES, tagline: { ...TAGLINE, font: name } }),
+    config: (name) => ({ ...BASE, accent: hue(Object.keys(BUNDLED_FONTS), name), taglines: FONT_TAGLINES, tagline: { ...TAGLINE, font: name } }),
     intro:
       `\`tagline.font\` with its default layout and shadow glyphs (see [fonts.md](../fonts.md) and ` +
       `[block-fonts.md](../block-fonts.md)). ${looks}, waves field, scramble reveal; tagline ` +
@@ -151,7 +197,7 @@ const FAMILIES = [
     title: "Glyph sets",
     setting: "field.ramp",
     names: Object.keys(GLYPH_SETS),
-    config: (name) => ({ ...BASE, taglines: SET_TAGLINES, field: setField(name) }),
+    config: (name) => ({ ...BASE, accent: hue(Object.keys(GLYPH_SETS), name), taglines: SET_TAGLINES, field: setField(name) }),
     intro:
       `\`field.ramp\` given as a glyph set name (see [fields.md](../fields.md#the-field-block)). ${looks}, ` +
       `waves field; scramble reveal, whose noise draws from the same set; tagline ${quoted(SET_TAGLINES)} ` +

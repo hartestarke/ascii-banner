@@ -1,6 +1,7 @@
 // A card on its own, like a plain card image: no taglines (so no header) and
 // no field (so no margins, and a line-by-line reveal).
 export default {
+  accent: "#8A5CF6",
   taglines: [],
   field: { preset: "none" },
   data: "cards.json",
