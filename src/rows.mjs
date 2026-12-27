@@ -7,19 +7,21 @@ export const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace
 /**
  * Element of a run inside a <text>. Without an href <a> is a plain inline
  * container that draws like <tspan>, and its tags are half as long. It takes
- * no x or y: a run that is placed on its own still needs a <tspan>.
+ * no x or y: a run that is placed on its own still needs a <tspan>. So does one
+ * filled with a gradient: WebKit (Safari) draws nothing of it inside an <a>.
  */
 export const RUN = "a";
+export const runIn = (gradient) => (gradient ? "tspan" : RUN);
 
 /**
  * A row as markup: `at` = the <text>'s position attributes, `chars` its glyphs
  * (" " = blank), `bands` their bands (-1 = blank), `cls` + band the class of a
- * fill. It takes the shorter of two encodings, both glyph-exact and x-free
+ * fill, `run` the element of a run, runIn() of that fill. It takes the shorter of two encodings, both glyph-exact and x-free
  * (white-space:pre advances through the spaces): one <text> per band, or runs
  * in one <text>. The runs keep no glyph in the bare <text>: Firefox places a
  * glyph in a child 1/60 px off one directly in <text>, flipping its pixel snap.
  */
-export function bandedRow(at, chars, bands, cls) {
+export function bandedRow(at, chars, bands, cls, run = RUN) {
   const count = [];
   for (const b of bands) if (b >= 0) count[b] = (count[b] ?? 0) + 1;
   const perBand = Array.from(count, (n, b) => {
@@ -28,18 +30,18 @@ export function bandedRow(at, chars, bands, cls) {
     return `<text class="${cls}${b}"${at}>${esc(s)}</text>`;
   }).join("");
   const base = Array.from(count, (n) => n ?? 0).reduce((m, n, b, all) => (n > all[m] ? b : m), 0); // ties → the dimmer band
-  const open = (b) => (b === base ? `<${RUN}>` : `<${RUN} class="${cls}${b}">`);
-  let body = "", run = -1, gap = "";
+  const open = (b) => (b === base ? `<${run}>` : `<${run} class="${cls}${b}">`);
+  let body = "", band = -1, gap = "";
   chars.forEach((c, i) => {
     const b = bands[i];
     if (b < 0) return void (gap += c);
-    if (b === run) body += gap;
-    else body += run < 0 ? open(b) + gap : `</${RUN}>${gap}${open(b)}`;
-    run = b;
+    if (b === band) body += gap;
+    else body += band < 0 ? open(b) + gap : `</${run}>${gap}${open(b)}`;
+    band = b;
     gap = "";
     body += esc(c);
   });
-  const runs = `<text class="${cls}${base}"${at}>${body}</${RUN}></text>`;
+  const runs = `<text class="${cls}${base}"${at}>${body}</${run}></text>`;
   // Both encodings carry each glyph once, so string length ranks UTF-8 bytes too.
   return perBand.length <= runs.length ? perBand : runs;
 }

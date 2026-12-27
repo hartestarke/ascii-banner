@@ -19,7 +19,7 @@ Every field preset, reveal preset, bundled tagline font and glyph set, four fiel
 | `ripples` | <img src="field-ripples.svg" width="440" alt="ripples field sample"> | 71,834 |
 | `interference` | <img src="field-interference.svg" width="440" alt="interference field sample"> | 68,160 |
 | `halo` | <img src="field-halo.svg" width="440" alt="halo field sample"> | 71,384 |
-| `mesh` | <img src="field-mesh.svg" width="440" alt="mesh field sample"> | 68,878 |
+| `mesh` | <img src="field-mesh.svg" width="440" alt="mesh field sample"> | 73,685 |
 | `contour` | <img src="field-contour.svg" width="440" alt="contour field sample"> | 63,210 |
 | `vortex` | <img src="field-vortex.svg" width="440" alt="vortex field sample"> | 66,534 |
 | `sharks` | <img src="field-sharks.svg" width="440" alt="sharks field sample"> | 50,198 |
@@ -27,7 +27,7 @@ Every field preset, reveal preset, bundled tagline font and glyph set, four fiel
 | `blackhole` | <img src="field-blackhole.svg" width="440" alt="blackhole field sample"> | 114,064 |
 | `eye` | <img src="field-eye.svg" width="440" alt="eye field sample"> | 123,330 |
 | `tornado` | <img src="field-tornado.svg" width="440" alt="tornado field sample"> | 95,693 |
-| `jellyfish` | <img src="field-jellyfish.svg" width="440" alt="jellyfish field sample"> | 109,579 |
+| `jellyfish` | <img src="field-jellyfish.svg" width="440" alt="jellyfish field sample"> | 122,942 |
 | `fire` | <img src="field-fire.svg" width="440" alt="fire field sample"> | 94,398 |
 
 ## Shape cells
@@ -129,5 +129,5 @@ The field's and the taglines' own hues instead of the one `accent` (see [fields.
 | `sample` | preview | bytes |
 | --- | --- | ---: |
 | `bands`<br>`field.colors: ["#2D8CE6", "#8A5CF6", "#E62D42"]` | <img src="color-bands.svg" width="440" alt="bands color sample"> | 74,998 |
-| `gradient`<br>`field.gradient: ["#14A38B", "#2D8CE6", "#8A5CF6", "#E62D42"]` | <img src="color-gradient.svg" width="440" alt="gradient color sample"> | 75,263 |
+| `gradient`<br>`field.gradient: ["#14A38B", "#2D8CE6", "#8A5CF6", "#E62D42"]` | <img src="color-gradient.svg" width="440" alt="gradient color sample"> | 80,972 |
 | `two-tone`<br>`tagline.color: "#2D8CE6", tagline.shadowColor: "#8A5CF6"` | <img src="color-two-tone.svg" width="440" alt="two-tone color sample"> | 74,998 |

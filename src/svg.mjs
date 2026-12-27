@@ -6,7 +6,7 @@ import { EXIT_PRESETS, NO_EXIT } from "./exits/index.mjs";
 import { jitter } from "./jitter.mjs";
 import { animate, keyframes, offCanvas } from "./reveals/common.mjs";
 import { REVEAL_PRESETS } from "./reveals/index.mjs";
-import { RUN, bandedRow, esc } from "./rows.mjs";
+import { bandedRow, esc, runIn } from "./rows.mjs";
 
 const escAttr = (s) => esc(s).replace(/"/g, "&quot;");
 /** One decimal: what the SVG carries for coordinates and font sizes. */
@@ -50,10 +50,10 @@ function rowTint(tagline, rows) {
  * Figlet row → runs: solid blocks as bare text, shadow strokes in a dim
  * run. Spaces attach to the current run so they never open one of their own.
  */
-function runs(row, isShadow) {
+function runs(row, isShadow, run) {
   let out = "", plain = "", cur = "", shadow = null;
   const flush = () => {
-    if (cur) out += shadow ? `<${RUN} class="s">${esc(cur)}</${RUN}>` : esc(cur);
+    if (cur) out += shadow ? `<${run} class="s">${esc(cur)}</${run}>` : esc(cur);
     plain += cur;
     cur = "";
   };
@@ -89,7 +89,7 @@ function runs(row, isShadow) {
  *   tint            { css(a), attr(i) } for what is drawn away from its own row i, where a gradient would give it
  *                   another row's colour: css(a) for its class, attr(i) for a group around it, "" without a gradient
  *   pct(s)          seconds → keyframe percent of TDUR (3 decimals, no "%")
- *   runs(row)       two-tone markup of a figlet row (bare text + runs of class "s")
+ *   runs(row), run  two-tone markup of a figlet row (bare text + runs of class "s"); the element of those runs, for bandedRow()
  *   left(p), wrap(p, body)          tagline p's left edge; body in a <g> moved there, so text starts at x=0
  *   rowText(p, i), rowKnock(p, i)   settled row as <text class="tg tx"> / its mask copy, "" if blank
  *   textRows(p), knockRows(p)       every row of tagline p
@@ -107,10 +107,11 @@ export function renderReveal(cfg, layout, figs, pool, lines, { focus = null, can
   const { TDUR, SLOT_T, rowY } = layout;
   const shadowSet = new Set(cfg.tagline.shadowGlyphs);
   const isShadow = (c) => shadowSet.has(c);
+  const run = runIn(cfg.tagline.gradient);
   const left = (p) => layout.left(figs[p][0].length);
   const rowText = (p, i) => {
     const row = figs[p][i].trimEnd();
-    return row ? `<text class="tg tx" y="${num(rowY(i))}">${runs(row, isShadow)}</text>` : "";
+    return row ? `<text class="tg tx" y="${num(rowY(i))}">${runs(row, isShadow, run)}</text>` : "";
   };
   const rowKnock = (p, i) => {
     const row = figs[p][i].trimEnd();
@@ -121,7 +122,7 @@ export function renderReveal(cfg, layout, figs, pool, lines, { focus = null, can
     CUT: cfg.field.preset === NO_FIELD ? 0 : cfg.tagline.knockout, // nothing to cut without a field
     esc, num, num2, fill: letterFill(cfg.tagline), tint: rowTint(cfg.tagline, layout.TROWS), jitter,
     pct: (s) => ((s / TDUR) * 100).toFixed(3),
-    runs: (row) => runs(row, isShadow),
+    runs: (row) => runs(row, isShadow, run), run,
     left,
     wrap: (p, body) => `<g transform="translate(${left(p)})">${body}</g>`,
     rowText, rowKnock,
@@ -188,7 +189,7 @@ export function renderSvg(cfg, grid, field, layout, reveal, fontB64, extra = {})
   // defaults to 0, xml:space comes from the root, y drops its decimal on whole pixels.
   const DELAY_DP = delayDecimals(FPS);
   const fieldRow = ({ row, start, chars, bands }) =>
-    bandedRow(`${start ? ` x="${num2(start * PX)}"` : ""} y="${num(y0 + row * PY + PY / 2)}"`, chars, bands, "b");
+    bandedRow(`${start ? ` x="${num2(start * PX)}"` : ""} y="${num(y0 + row * PY + PY / 2)}"`, chars, bands, "b", runIn(GRADIENT));
   const frames = field.frames.map((rows, f) => {
     const body = rows.map(fieldRow).join("");
     return flips

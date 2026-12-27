@@ -183,7 +183,7 @@ export function matterFrames(ctx, o, p, times, sense, cls) {
       const drawn = chars.map((c, col) => (c === " " ? -1 : bands[col]));
       const from = drawn.findIndex((b) => b >= 0), to = drawn.findLastIndex((b) => b >= 0) + 1;
       if (from < 0) continue;
-      body += bandedRow(` x="${num2((first + from) * TPX)}" y="${y}"`, chars.slice(from, to), drawn.slice(from, to), cls);
+      body += bandedRow(` x="${num2((first + from) * TPX)}" y="${y}"`, chars.slice(from, to), drawn.slice(from, to), cls, ctx.run);
     }
     return body;
   });

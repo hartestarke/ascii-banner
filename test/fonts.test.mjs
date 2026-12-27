@@ -254,3 +254,19 @@ test("a gradient colours the letters in every reveal; without one nothing of it 
     assert.ok(!(await build(preset, {})).svg.includes("#tf"), preset);
   }));
 });
+
+test("runs of a gradient are tspans, since WebKit draws none of it inside an <a>", async () => {
+  const stops = ["#2D8CE6", "#DB2777"];
+  const base = { size: { width: 440, height: 120 }, taglines: ["hi"], budget: { maxBytes: 0 }, reveal: { preset: "infall", seconds: 1, hold: 2, fps: 4, exit: { preset: "infall", fps: 4 } } };
+  const field = { preset: "waves", fps: 1, loopSeconds: 2, stillAt: 1 };
+  const runs = async (o) => {
+    const { svg } = await buildBanner({ ...base, field, ...o });
+    return { a: (svg.match(/<a[ >]/g) ?? []).length, tspan: (svg.match(/<tspan[ >]/g) ?? []).length };
+  };
+  const both = await runs({ field: { ...field, gradient: stops }, tagline: { font: "marquee", gradient: stops } });
+  assert.equal(both.a, 0);
+  assert.ok(both.tspan > 0);
+  const flat = await runs({ tagline: { font: "marquee" } });
+  assert.equal(flat.tspan, 0);
+  assert.ok(flat.a > 0);
+});
