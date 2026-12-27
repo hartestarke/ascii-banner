@@ -10,6 +10,7 @@ import { readCards } from "./card/index.mjs";
 import { ImageError } from "./card/image.mjs";
 import { renderCard } from "./card/render.mjs";
 import { ConfigError, BUNDLED_GLYPHS, FIELD_REVEALS, NO_FIELD, assetPaths, parseRamp, resolveConfig } from "./config.mjs";
+import { depthRows } from "./depth.mjs";
 import { renderEmerge } from "./emerge.mjs";
 import { NO_EXIT } from "./exits/index.mjs";
 import { bakeField, cellBrightness, fieldFocus, fieldGrid } from "./field.mjs";
@@ -119,7 +120,7 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
     faces.get(key).text += line.text;
   }
   const set = layTaglines(lines, (line) => faces.get(faceKey(line)));
-  const laid = stackLines(set, base.tagline.x);
+  const laid = stackLines(set, base.tagline.x, Math.round(depthRows(base.tagline.depth)));
   const figs = laid.map((l) => l.rows);
   for (const { face, line, missing, text } of faces.values()) {
     const font = JSON.stringify(line.font);

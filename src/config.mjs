@@ -69,6 +69,16 @@ export const DEFAULTS = {
       dot: 5, // px, about the side of its dots, which divide a letter cell evenly
       dither: 4, // Bayer matrix (2, 4, 8) that mixes one colour into the next; 0 = plain steps
     },
+    // Letters with depth, in fonts of blocks: sides and undersides under the faces, in darker tones of the letters'
+    // colour (or in shadowColor). They grow once the line has settled, sway, and fold up before an exit.
+    depth: {
+      size: 0, // columns the letters are deep; 0 = flat
+      turn: 0, // which side of them is seen: -1 = the left one, 1 = the right one, 0 = neither
+      tilt: 0.7, // and whether what is under them (1) or on top (-1)
+      perspective: 0.8, // how far the far edges run together in the middle of the line; 0 = all letters alike
+      sway: 0.6, // how far the view goes to either side of `turn` and back; 0 = still
+      seconds: 5, // about one sway there and back
+    },
     knockout: 6, // stroke px the field is cleared around the letters; 0 = off
     font: "ansi-shadow", // BUNDLED_FONTS name, or a path to any .flf or .ttf
     shadow: null, // one of SHADOWS or "none", in place of the font's own; null = the font's own, drawn in or its default
@@ -485,7 +495,8 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   t.color ??= t.gradient?.[0] ?? c.accent;
   if (t.gradient === null && t.field.preset === NO_FIELD) t.shadowColor ??= t.color;
   const auto = t.maxHeight === null;
-  resolveFont(t, "tagline", abs);
+  checkDepth(t.depth);
+  resolveFont(t, "tagline", abs, t.depth.size > 0);
   t.maxHeight ??= isOutlineFont(t.font) ? MAX_HEIGHT.outline : MAX_HEIGHT.figlet;
   c.taglines = c.taglines.map((entry, p) => resolveTagline(entry, `taglines[${p}]`, t, abs));
   if (auto) {
@@ -699,6 +710,8 @@ const INSIDE_OPTIONS = {
 const MAX_HEIGHT = { figlet: 0.34, outline: 0.55, mixed: 0.75 };
 // tagline.rows: below, a letter is a few dots; above, hundreds of cells of field nobody sees.
 const ROWS = { min: 3, max: 24 };
+// tagline.depth.size, columns: beyond, the sides hide the letters next to them.
+const MAX_DEPTH = 8;
 
 /** Fills the colours the config leaves open with those of its palette; `accented` = the accent is the user's own. */
 function applyPalette(c, accented) {
@@ -711,6 +724,17 @@ function applyPalette(c, accented) {
   else t.field.colors ??= [...inside];
 }
 
+/** tagline.depth, checked. */
+function checkDepth(d) {
+  const at = (key) => `tagline.depth.${key}`;
+  check(d.size === 0 || (d.size >= 1 && d.size <= MAX_DEPTH), at("size"), `must be 0 (flat) or from 1 to ${MAX_DEPTH} columns, got ${d.size}`);
+  for (const key of ["turn", "tilt"]) check(Math.abs(d[key]) <= 1, at(key), `must be within [-1, 1], got ${d[key]}`);
+  unit(d.perspective, at("perspective"));
+  unit(d.sway, at("sway"));
+  positive(d.seconds, at("seconds"));
+  check(!d.size || d.turn || d.tilt || d.perspective || d.sway, at("size"), "none of it shows straight from the front; give a turn, a tilt, some perspective or a sway");
+}
+
 /** color and gradient of the tagline block or of a line, at `path`: well formed, and not both. */
 function letterColours({ color, gradient }, path) {
   if (color !== null) hexColour(color, `${path}.color`);
@@ -721,9 +745,10 @@ function letterColours({ color, gradient }, path) {
 
 /**
  * The keys that hang on a font, of the tagline block or of a line at `path`: the font
- * found, the keys checked for the kind of font it is, their nulls filled in.
+ * found, the keys checked for the kind of font it is, their nulls filled in; `deep` = the letters have
+ * depth, which takes the place of a shadow, the one drawn into the font included.
  */
-function resolveFont(t, path, abs) {
+function resolveFont(t, path, abs, deep) {
   const at = (key) => `${path}.${key}`;
   check(t.font !== "", at("font"), "must name a bundled font or a .flf or .ttf path");
   // A bare word can only be meant as a bundled name: a path has a slash or a dot.
@@ -751,7 +776,8 @@ function resolveFont(t, path, abs) {
     t.shadowGlyphs ??= own.shadowGlyphs ?? PATH_FONT_DEFAULTS.shadowGlyphs;
   }
   if (plain) check(t.shadow === null, at("shadow"), `has no effect on ${JSON.stringify(PLAIN)} text; delete it`);
-  t.shadow ??= own.shadow ?? null;
+  if (deep) check(t.shadow === null || t.shadow === NO_SHADOW, at("shadow"), "and tagline.depth are two ways to the same end; give one of them");
+  t.shadow ??= (deep && !plain ? NO_SHADOW : own.shadow) ?? null;
   if (t.shadow !== null) oneOf(t.shadow, at("shadow"), [NO_SHADOW, ...Object.keys(SHADOWS)]);
   // A registry name wins over a same-named file.
   if (!isBundledFont(t.font)) t.font = abs(t.font);
@@ -778,7 +804,7 @@ function resolveTagline(entry, path, t, abs) {
     line.font ??= t.font;
     if ((isBundledFont(line.font) ? line.font : abs(line.font)) === t.font)
       for (const key of ["layout", "shadowGlyphs", "rows", "ink", "shadow"]) line[key] ??= t[key];
-    resolveFont(line, at, abs);
+    resolveFont(line, at, abs, t.depth.size > 0);
     return line.text.split("\n").map((one) => ({ ...line, text: one }));
   });
 }

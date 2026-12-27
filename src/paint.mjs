@@ -20,7 +20,8 @@ export function colourAt(stops, t) {
  * → null if every line is in the colours of the tagline block `t`, else { defs,
  * gradients, of }: of[p] = tagline p's { fill, loose, at, boxes }: fill = a colour
  * or url(#id), loose = that of what has left the letters; at(i) = the flat colour in
- * the middle of row i. Under tagline.field, whose mask the letters are, of[p] is
+ * the middle of row i, line(l) = the fill of line l alone. Under tagline.field, whose mask the letters
+ * are, of[p] is
  * { boxes } = [{ line, y, height, fill }] of the lines with colours of their own.
  * laid[p].lines as stackLines() gives them.
  */
@@ -64,7 +65,7 @@ export function linePaint(t, taglines, laid, { TFONT, TPY, TROWS, rowY }, blockH
       return b.y > a.y ? colourAt([a.c, b.c], (y - a.y) / (b.y - a.y)) : b.c;
     };
     const boxes = !masked ? [] : areas.flatMap(({ from, to }, l) => (owns(lines[l]) ? [{ line: l, y: from, height: to - from, fill: fillOf(areas[l].stops) }] : []));
-    return masked ? { boxes } : { fill: fillOf(stops), loose: fillOf(areas[biggest].stops), at };
+    return masked ? { boxes } : { fill: fillOf(stops), loose: fillOf(areas[biggest].stops), at, line: (l) => fillOf(areas[l].stops) };
   });
-  return { defs: [...defs].map(([markup, id]) => `<linearGradient id="${id}" ${markup}`).join(""), gradients: defs.size > 0, of };
+  return { get defs() { return [...defs].map(([markup, id]) => `<linearGradient id="${id}" ${markup}`).join(""); }, gradients: defs.size > 0, of };
 }

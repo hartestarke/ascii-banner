@@ -6,6 +6,7 @@ import { EXIT_PRESETS, NO_EXIT } from "./exits/index.mjs";
 import { jitter } from "./jitter.mjs";
 import { textOf } from "./lines.mjs";
 import { colourAt } from "./paint.mjs";
+import { renderDepth } from "./depth.mjs";
 import { animate, keyframes, offCanvas } from "./reveals/common.mjs";
 import { REVEAL_PRESETS } from "./reveals/index.mjs";
 import { bandedRow, esc, runIn } from "./rows.mjs";
@@ -135,8 +136,26 @@ export function renderReveal(cfg, layout, figs, pool, lines, { focus = null, can
   const { render } = REVEAL_PRESETS[cfg.reveal.preset];
   const { preset: exit, options } = cfg.reveal.exit;
   const { exitSeconds, exitTicks } = exitTime(cfg.reveal);
-  if (exit === NO_EXIT || !figs.length || !exitTicks) return render(ctx);
-  return withExit(ctx, render, EXIT_PRESETS[exit], { o: options, exitSeconds, exitTicks, leaves: SLOT_T - exitSeconds });
+  const exits = exit !== NO_EXIT && figs.length > 0 && exitTicks > 0, leaves = SLOT_T - exitSeconds;
+  const reveal = exits ? withExit(ctx, render, EXIT_PRESETS[exit], { o: options, exitSeconds, exitTicks, leaves }) : render(ctx);
+  const depth = renderDepth({ ...ctx, sideFill: sides(cfg.tagline, paint) }, exits ? leaves : null);
+  if (!depth) return reveal;
+  const rm = reveal.reducedMotionCss;
+  return {
+    ...reveal,
+    defs: depth.defs + reveal.defs,
+    css: reveal.css + depth.css,
+    overlay: `${depth.overlay}\n${reveal.overlay}`,
+    knockout: reveal.knockout && depth.knockout + reveal.knockout,
+    reducedMotionCss: { stop: [...rm.stop, ...depth.stop], settle: rm.settle + depth.settle },
+  };
+}
+
+/** What the sides of letters with depth are painted in: tone(alpha) = the CSS of a tone, line(p, l) = the fill of a line whose colours are its own. */
+function sides(tagline, paint) {
+  const { shadowColor, color, field } = tagline, painted = paint && field.preset === NO_FIELD;
+  if (shadowColor && shadowColor !== color) return { tone: (a) => `fill:${rgbOf(shadowColor)(a)}`, line: () => null };
+  return { tone: letterFill(tagline, paint), line: (p, l) => (painted ? paint.of[p].line(l) : null) };
 }
 
 /** The copy of a tagline's group that is its knockout. The letters' own may be in a mask as well, tagline.field's. */
