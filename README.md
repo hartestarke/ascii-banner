@@ -188,14 +188,14 @@ export default {
 ## Quick start A: template repo
 
 1. Click **Use this template** on this repo.
-2. Edit `banner.config.mjs` (taglines, accent, size; every knob is listed there with its default).
+2. Edit `banner.config.mjs` (taglines, accent, size; every knob is listed there with its default). In a clone, `node bin/ascii-banner.mjs dev` [shows it while you do](#see-it-while-you-edit).
 3. Push. The `banner` workflow rebuilds `banner.svg` and commits it back.
 
 ## Quick start B: an existing repo
 
 ```sh
 npx --yes github:hartestarke/ascii-banner init     # writes banner.config.mjs
-# edit banner.config.mjs
+npx --yes github:hartestarke/ascii-banner dev      # shows it in the browser while you edit it
 npx --yes github:hartestarke/ascii-banner build    # writes banner.svg
 ```
 
@@ -229,6 +229,45 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Rebuild banner" && git push
 ```
+
+## See it while you edit
+
+`ascii-banner dev` shows the banner of your config on a page of its own, `http://127.0.0.1:4880/`. Edit the file in your editor: every save shows at once, on GitHub's light and dark page side by side. The strip shows how much of a line is there from second to second; drag it to look at one moment, or play it slowly. A slip shows as an error with its line, over the last banner that worked.
+
+<img src="docs/dev.webp" width="880" alt="the live preview: a slate-blue tornado banner on a white and on a dark page, and under them a film strip of ░▒▓█ that shows two lines coming, staying and blowing away, with buttons to pause, slow down and change the page, the size and the motion">
+
+## Make your own
+
+A field, a reveal or an exit of your own is a plugin, one file without dependencies. `new` writes one that works; change it with `dev` open. This banner is made of three, just as `new` wrote them:
+
+<img src="docs/examples/helix-plugin.svg" width="880" alt="a copper double helix turns across the banner behind the lines “Your own field”, “Your own reveal” and “Your own exit”, whose rows rise into place one after another and which close from the sides like curtains">
+
+```sh
+npx --yes github:hartestarke/ascii-banner new field helix       # writes helix.mjs
+npx --yes github:hartestarke/ascii-banner new reveal cascade
+npx --yes github:hartestarke/ascii-banner new exit curtains
+```
+
+<details><summary>config</summary>
+
+```js
+// Three plugins as `ascii-banner new` writes them: a field, a reveal and an exit.
+import helix from "./plugins/helix.mjs";
+import cascade from "./plugins/cascade.mjs";
+import curtains from "./plugins/curtains.mjs";
+
+export default {
+  plugins: [helix, cascade, curtains],
+  palette: "copper",
+  taglines: ["Your own field", "Your own reveal", "Your own exit"],
+  tagline: { font: "swash", maxHeight: 0.6, knockout: 10 },
+  field: { preset: "helix", cells: "shape", fontSize: 10, rowPitch: 12, loopSeconds: 10, fps: 8 },
+  reveal: { preset: "cascade", seconds: 1.4, hold: 3.6, options: { first: "bottom", drop: -1 }, exit: { preset: "curtains" } },
+};
+```
+</details>
+
+Glyph sets, fonts and palettes go into a plugin the same way. [docs/plugins.md](docs/plugins.md) has all of it, with examples to copy.
 
 ## Info cards
 
@@ -579,28 +618,36 @@ export default {
 | `cards` | `[]` | info cards inside the banner, each `{ user }` or `{ repo }` plus its own keys (`width`, `at`, `backdrop`, `reveal`, `intro`, ...), listed in [docs/card.md](docs/card.md#config) |
 | `data` | `"banner.data.json"` | the snapshot of every card that `fetch` writes and `build` reads, relative to the config file |
 
+### `plugins`
+
+A list of [plugins](docs/plugins.md), `[]` by default. Whatever they hold is used by name in the keys above: `field.preset`, `reveal.preset`, `reveal.exit.preset`, `field.ramp`, `reveal.pool`, `tagline.font`, `palette`.
+
 **Legacy keys.** Configs from before the presets still build: a top-level `decode: { seconds, hold, fps, ...options }` means `reveal: { preset: "scramble", ... }` (giving both is an error), and `field.waves` / `field.drive` are aliases of the waves preset's options.
 
 ## CLI
 
 ```sh
 ascii-banner init [dir] [--force]                    # write the commented banner.config.mjs into dir (default .)
-ascii-banner build [--config <path>] [--out <path>] [--data <path>]  # render it, cards from the snapshot (default ./banner.config.mjs → ./banner.svg)
+ascii-banner dev [--config <path>] [--data <path>] [--port <n>] [--host <name>]  # show it in the browser, new with every save; writes nothing
+ascii-banner build [--config <path>] [--out <path>] [--data <path>] [--json]  # render it, cards from the snapshot (default ./banner.config.mjs → ./banner.svg)
+ascii-banner new <field|reveal|exit> <name> [--dir <path>] [--force]  # write a plugin with a working preset to start from
 ascii-banner fetch [--config <path>] [--out <path>]  # snapshot GitHub for every card (default → data); needs GITHUB_TOKEN
-ascii-banner fonts [--sample <text>] [--font <name or path>] [--rows <n>]  # list the bundled fonts; --sample sets <text> in each, or in --font alone: a bundled one, a .ttf or a .flf
-ascii-banner presets [--json]                        # list the field and reveal presets with their option defaults
+ascii-banner fonts [--sample <text>] [--font <name or path>] [--rows <n>] [--config <path>]  # list the fonts; --sample sets <text> in each, or in --font alone: one of the list, a .ttf or a .flf
+ascii-banner presets [--json] [--config <path>]      # list the field, reveal and exit presets with their option defaults, the glyph sets and the palettes
 ```
 
-Run it as `npx --yes github:hartestarke/ascii-banner <command>`, or `node bin/ascii-banner.mjs <command>` in a clone. `--config`, `--out`, `--data` and `--font` are relative to the current directory, paths inside the config (`tagline.font`, `font.file`, `data`) to the config file. Exit codes: 0 ok, 1 config/user error, 2 bug.
+Run it as `npx --yes github:hartestarke/ascii-banner <command>`, or `node bin/ascii-banner.mjs <command>` in a clone. With `--config`, `fonts` and `presets` list what the plugins of that config add as well. `--config`, `--out`, `--data`, `--dir` and `--font` are relative to the current directory, paths inside the config (`tagline.font`, `font.file`, `data`) to the config file. Exit codes: 0 ok, 1 config/user error, 2 bug.
 
 ## Docs
 
-- [docs/fields.md](docs/fields.md): every field preset, its options and bytes; glyph sets, colours, no field and a still field; writing a `sample` function or a preset.
-- [docs/reveals.md](docs/reveals.md): the reveal contract, every preset's options and bytes, `tagline.color`, `reveal.pool`; writing a preset.
+- [docs/fields.md](docs/fields.md): every field preset, its options and bytes; glyph sets, colours, no field and a still field; writing a `sample` function.
+- [docs/reveals.md](docs/reveals.md): the reveal contract, every preset's options and bytes, `tagline.color`, `reveal.pool`, the exits.
+- [docs/plugins.md](docs/plugins.md): fields, reveals, exits, glyph sets, fonts and palettes of your own.
 - [docs/fonts.md](docs/fonts.md): the bundled fonts, a font of your own, lines that differ, `tagline.depth`, `field`, `gradient`, `rows`, `ink`, `shadow`, `layout` and `shadowGlyphs`.
 - [docs/block-fonts.md](docs/block-fonts.md): the five original block faces, their bitmap format and generator.
 - [docs/card.md](docs/card.md): info cards in the banner: layout, reveals, intro and backdrops, rows, activity, portrait and looks, the daily workflow, what the snapshot keeps, size.
 - [docs/gallery/README.md](docs/gallery/README.md): every field, reveal, font and glyph set rendered small, and samples of what letters and colours can do.
+- [CONTRIBUTING.md](CONTRIBUTING.md): working on the tool itself.
 - [CHANGELOG.md](CHANGELOG.md): what changed in each version and what breaks a config on upgrade.
 
 ## Hacking
@@ -621,7 +668,7 @@ export default {
 };
 ```
 
-A reusable field or reveal is a preset: a module in `src/fields/` or `src/reveals/` plus one registry line; [docs/fields.md](docs/fields.md) and [docs/reveals.md](docs/reveals.md) give the contract.
+A field with a name and options, a reveal or an exit is a [plugin](#make-your-own).
 
 **Another tagline font.** `tagline.font: "./fonts/Lobster.ttf"` (relative to the config file); see it first with `ascii-banner fonts --font ./fonts/Lobster.ttf --sample "Hello"`. Letters beyond ASCII work if the font has them. A figlet font goes the same way, `"./fonts/doom.flf"`: glyphs not in the font render as its `?`; set `tagline.shadowGlyphs` to whatever that font uses for its shadow, or leave it `null` for a single tone.
 

@@ -508,33 +508,6 @@ field: {
 
 The value is used as is: no gamma, clamped to [0, 1] by the quantiser.
 
-**A preset** (a code change): add `src/fields/<name>.mjs` and register it in
-`src/fields/index.mjs`:
-
-```js
-import { TAU, space } from "./util.mjs";
-export default {
-  defaults: { speed: 1 },          // field.options are merged over these
-  ramp: ". : + *",                 // default ramp (inside the font subset)
-  bands: 3,                        // default band count
-  validate(o, v) {                 // optional: range checks through v, as in reveal presets
-    v.int("speed");                // error names the path: field.options.speed
-  },
-  make(g, o, cfg) {                // g = fieldGrid: PX, PY, COLS, ROWS, NF, y0, W, H
-    const sp = space(g);           // cell centres in banner widths
-    return (col, row, f) => 0.5 + 0.5 * Math.sin(TAU * (3 * sp.x(col) + o.speed * f / g.NF));
-  },
-};
-```
-
-A preset with one subject takes its place in options `x` and `y`, `null` by
-default, checks them with `v.spot()` and exports `place(text)`, where they go
-when left out (`beside` in `util.mjs`); draw it for text at the left, and
-[`flip`](#placement) mirrors it. It can also export `focus(g, o)`, the point it
-is drawn around in banner px with the lie of the disc around it (see
-`blackhole`); the `infall` reveal and exit move the letters by it.
-
-Rules: return [0, 1] (gamma is applied on top), and be exactly periodic. With
-t = f / NF, use integer cycle counts and integer drifts per loop, so frame NF
-equals frame 0. For randomness use `rnd(...ints)` from `util.mjs`, which is
-keyed `jitter()`. Never use `Math.random`: output must be deterministic.
+**A preset** of your own, with a name and options like the ones above, is a
+[plugin](plugins.md#fields): `ascii-banner new field <name>` writes one that
+works, and `ascii-banner dev` shows it while you change it.

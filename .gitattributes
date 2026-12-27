@@ -1,1 +1,3 @@
 banner.svg linguist-generated=true -diff
+# The generators write LF, and compare with what is checked out.
+* text=auto eol=lf

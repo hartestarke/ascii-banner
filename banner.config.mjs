@@ -1,6 +1,8 @@
 // ascii-banner config. Every knob is listed with its default; delete any line
 // to fall back to the default, or change it and rebuild:
 //   npx --yes github:hartestarke/ascii-banner build
+// To see it in the browser while you change it:
+//   npx --yes github:hartestarke/ascii-banner dev
 // Unknown keys are an error, so a typo can't silently do nothing.
 export default {
   // px, the viewBox; the README <img> scales it down responsively. File size
@@ -299,4 +301,11 @@ export default {
   //     delay: null, // s, when the intro starts; null = 1.2 s, then 0.8 s later for each card after it
   //   }],
   cards: [],
+
+  // Fields, reveals, exits, glyph sets, fonts and palettes of your own or somebody
+  // else's, to be named above like the bundled ones. `ascii-banner new field helix`
+  // writes one to start from. See docs/plugins.md.
+  //   import helix from "./helix.mjs"; // at the top of this file
+  //   plugins: [helix],
+  plugins: [],
 };

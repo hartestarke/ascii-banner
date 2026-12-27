@@ -16,6 +16,7 @@
     "bin",
     "src",
     "fonts",
+    "templates",
     "banner.config.mjs",
     "THIRD-PARTY.md"
   ],

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { get } from "node:http";
-import { registerHooks } from "node:module";
+import * as nodeModule from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -119,7 +119,7 @@ test("a save brings a new banner, a broken one its error over the last banner, w
   assert.equal((await save(`export default { taglines: ["two"], ${QUICK} }`, built)).error, null);
 });
 
-test("so does a change of a plugin, a font or the snapshot of the cards", { skip: !registerHooks && "Node 22.15 and later say what a config imports" }, async () => {
+test("so does a change of a plugin, a font or the snapshot of the cards", { skip: !nodeModule.registerHooks && "Node 22.15 and later say what a config imports" }, async () => {
   const plugin = (glyph) => `export default { name: "mine", fields: { flat: { defaults: {}, ramp: "${glyph}", bands: 1, make: () => () => 1 } } };`;
   const { dir, write, next, first } = await serve("used", {
     "banner.config.mjs": `import mine from "./lib/mine.mjs"; export default { plugins: [mine], data: "cards.json", cards: [{ user: "ada" }], taglines: ["one"], tagline: { font: "./my.flf" }, ${QUICK.replace("stars", "flat")} }`,

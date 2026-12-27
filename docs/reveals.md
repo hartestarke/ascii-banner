@@ -241,16 +241,6 @@ The letters blow away as dust. The side the wind meets first frays, and grains s
 | `speed` | `1` | how hard it blows, > 0 |
 | `turbulence` | `1` | how much the dust swirls; 0 = straight streaks |
 
-### Writing an exit
+## Writing your own
 
-An exit is a module in `src/exits/`, registered in `src/exits/index.mjs`, where its contract is written down. It draws only what the line turns into: the renderer takes the settled line and its knockout away around any reveal, so a reveal preset knows nothing of exits. `src/exits/cells.mjs` has what exits share whose letters stay on their cells, `src/matter.mjs` what those share that turn letters into moving grains. Paint with `ctx.fill()`, `ctx.runs()` and class `tx` alone: under `tagline.field` the letters are a mask, and a colour of its own would be lost.
-
-## Writing a preset
-
-A preset is a module in `src/reveals/` registered in `src/reveals/index.mjs`. It exports `{ defaults, validate(options, v), render(ctx) }`. Field presets validate the same way: `v` comes from `optionChecks` in `src/config.mjs` (`check`, `positive`, `nonNeg`, `unit`, `fraction`, `posInt`, `int`, `oneOf`), and every error names the option's full path.
-
-- `render` returns `{ defs, css, overlay, knockout, reducedMotionCss: { stop, settle }, extraGlyphs }`.
-- `ctx` is documented at `renderReveal` in `src/svg.mjs`. A preset that works letter by letter takes the columns from `ctx.lines` (each line's rows, and each of its characters' column span), since fitted, smushed and butted figlet letters leave no blank column between them.
-- Prefix every class and id with the preset's own letters so it can't collide with another preset or the field.
-- Hide with transforms, clips or masks, never with visibility on nested groups.
-- Put the per-slot delay rules after the `animation` shorthands, because the shorthand resets the delay.
+A reveal or an exit of your own is a [plugin](plugins.md#reveals): `ascii-banner new reveal <name>` or `new exit <name>` writes one that works, and `ascii-banner dev` shows it while you change it. A reveal knows nothing of exits, and neither knows of [depth](fonts.md#taglinedepth) or of a [field inside the letters](fonts.md#taglinefield).
