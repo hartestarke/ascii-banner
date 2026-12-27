@@ -39,6 +39,19 @@ export default {
     color: null, // #rrggbb of the letters and the reveal's noise and cursor; null = accent
     gradient: null, // 2–8 #rrggbb stops, top → bottom over the letters, in place of color
     shadowColor: null, // #rrggbb of the shadow strokes, drawn at shadowAlpha; null = as the letters
+    // A field that moves inside the letters, whatever reveal brings them:
+    // field: { preset: "fire", colors: ["#7F1D1D", "#B91C1C", "#EA580C", "#F59E0B", "#FCD34D"] }
+    // sets them on fire. In place of color, gradient and shadowColor; "none" = without.
+    field: {
+      preset: "none", // any field preset; the ones that fill the width suit best
+      options: {}, // the preset's own
+      colors: null, // 2–8 #rrggbb, dark to bright; null = color, faint to full
+      fps: 10, // 0 = a still field
+      loopSeconds: 4, // the file grows with fps × loopSeconds
+      gamma: null, // > 1 = darker; null = the preset's
+      dot: 5, // px, about the side of its square dots
+      dither: 4, // 2, 4 or 8: a Bayer pattern mixes one colour into the next; 0 = plain steps
+    },
     knockout: 6, // px the field is cleared around the letters; 0 = off
     // A bundled font (`ascii-banner fonts` lists them: sans, poster, gothic,
     // brush, neon, standard, slant, ...) or a path to any .ttf or .flf,

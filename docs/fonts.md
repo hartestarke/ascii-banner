@@ -80,6 +80,36 @@ bottom one, over all the lines of a tagline together. Noise, cursor and shadow
 (with `shadowColor: null`) follow it. Pick stops that read on both white and
 near-black, as for [the field](fields.md#colours). Not with `tagline.color`.
 
+## `tagline.field`
+
+A field that moves inside the letters: fire, rain, water or any other
+[field preset](fields.md), seen only through them.
+
+```js
+tagline: { font: "poster", field: { preset: "fire", colors: ["#7F1D1D", "#B91C1C", "#EA580C", "#F59E0B", "#FCD34D"] } },
+```
+
+It is a second field, as large as the taglines and apart from the one behind
+them, so `field` may be quiet or `"none"`. The letters are its mask, whatever draws
+them at the moment: every reveal, every exit, every font and shadow works with it as it is.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `preset` | `"none"` | any field preset. The ones that fill the width show best: `fire`, `rain`, `waves`, `mesh`, `caustics`, `stars`, `contour`, `ripples`. A scene with one subject (`eye`, `solid`, `blackhole`, ...) shows it in a letter or two |
+| `options` | the preset's | its own knobs ([fields.md](fields.md#presets)). A letter's stroke is a few dots wide, so inside letters some start out denser: `fire` `{ width: 1.4, core: 1, sparks: 60 }`, `rain` `{ columns: 0.8, tail: 12, speed: 1 }`, `ripples` `{ wavelength: 0.07, decay: 0.8, rings: 2 }`, `interference` `{ spacing: 0.05, orbit: 0.3 }` |
+| `colors` | `null` | 2–8 `#rrggbb`, dark → bright. The first one fills a letter where the field is dark, so it has to read on the page by itself. `null` = `tagline.color` in five shades, faint to full |
+| `fps`, `loopSeconds` | `10`, `4` | its own flipbook. Every frame is stored, so this is what it weighs; `fps: 0` = a still picture |
+| `gamma` | `null` | > 1 = darker; `null` = the preset's |
+| `dot` | `5` | px, about the side of its square dots; they divide a letter cell evenly |
+| `dither` | `4` | `2`, `4` or `8`: a Bayer pattern of that size mixes one colour into the next; `0` = plain steps |
+
+It takes the place of `tagline.gradient` and `shadowColor`, and with `colors` of
+`tagline.color` too; both at once is an error. The shadow shows the same field at `shadowAlpha`.
+
+On one word 0.8 of a 240 px banner tall it adds 25 KB (`rain`) to 200 KB (`fire`
+in five colours, the heaviest). Only the dots under a letter are stored. `fire`
+runs its simulation once more, which takes the build two or three seconds.
+
 ## Figlet fonts
 
 | Name | Style | Author (from the font header) | Licence | Layout default | Lowercase |

@@ -452,8 +452,11 @@ frame and nothing is faded over. Drawn for [shape cells](#shape-cells), and
 livelier at `fps: 12`; the build takes two or three seconds, a wide fire and a
 long loop more.
 - `x`: `null`, its middle ([Placement](#placement)). `width`: 0.42 of the
-  banner at its foot; 1 = a wall of fire.
+  banner at its foot; 1 = a wall of fire, more (up to 2) = its ends are out of sight.
 - `size`: 1, how high the flames reach.
+- `core`: 0, how bright the gas is behind a flame's front: 0 = dark over the fuel,
+  which draws tongues, 1 = as bright as it is hot, which fills a surface, like the
+  [letters](fonts.md#taglinefield).
 - `sparks`: 160 per loop. `seed`: 1, another fire.
 - ramp = waves', bands 3, gamma 1. **763,101 bytes**; 396,090 in shape cells at
   `fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8`.

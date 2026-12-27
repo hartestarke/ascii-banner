@@ -164,6 +164,26 @@ export default {
 
 </details>
 
+<img src="docs/examples/letters-fire.svg" width="880" alt="“Pilot light” in tall condensed letters with a blue gas flame burning inside them, white at the foot, dark blue above">
+
+<details>
+<summary><code>fire</code> inside the letters (<code>tagline.field</code>), no reveal</summary>
+
+```js
+export default {
+  accent: "#2D8CE6",
+  taglines: ["Pilot light", "Blue flame"],
+  tagline: {
+    font: "poster", maxHeight: 0.8, knockout: 8,
+    field: { preset: "fire", colors: ["#1E3A8A", "#1D4ED8", "#2D8CE6", "#22D3EE", "#CFFAFE"] },
+  },
+  field: { preset: "stars", fps: 6, loopSeconds: 8, stillAt: 3 },
+  reveal: { preset: "none", seconds: 0.5, hold: 5.5 },
+};
+```
+
+</details>
+
 ## Quick start A: template repo
 
 1. Click **Use this template** on this repo.
@@ -340,9 +360,17 @@ The previews are animated SVGs: 440 × 120, a 6 s field loop at 6 fps, default o
 </tr>
 </table>
 
-**Letters** (`tagline.gradient`, `tagline.shadow`, `tagline.ink`, see [docs/fonts.md](docs/fonts.md#taglineshadow)):
+**Letters** (`tagline.field`, `tagline.gradient`, `tagline.shadow`, `tagline.ink`, see [docs/fonts.md](docs/fonts.md#taglinefield)):
 
 <table>
+<tr>
+<td align="center"><img src="docs/gallery/letters-field-fire.svg" width="440" alt="letters with fire inside them"><br><code>field: { preset: "fire" }</code></td>
+<td align="center"><img src="docs/gallery/letters-field-mesh.svg" width="440" alt="letters with the mesh field from teal to pink inside them"><br><code>field: { preset: "mesh" }</code></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/gallery/letters-field-rain.svg" width="440" alt="letters with green rain running down inside them"><br><code>field: { preset: "rain" }</code></td>
+<td align="center"><img src="docs/gallery/letters-field-caustics.svg" width="440" alt="letters with light on water inside them"><br><code>field: { preset: "caustics" }</code></td>
+</tr>
 <tr>
 <td align="center"><img src="docs/gallery/letters-gradient.svg" width="440" alt="letters under a gradient"><br><code>gradient</code></td>
 <td align="center"><img src="docs/gallery/letters-shadow-line.svg" width="440" alt="letters with a line shadow"><br><code>shadow: "line"</code></td>
@@ -423,6 +451,12 @@ export default {
 | `tagline.color` | `null` | `#rrggbb` of the letters and of what a reveal draws in letter colour (scramble and decrypt noise, glitch flashes, typewriter cursor); `null` = `accent` |
 | `tagline.gradient` | `null` | 2–8 `#rrggbb` stops spread top → bottom over the letters, and what a reveal draws in their colour; not with `color` |
 | `tagline.shadowColor` | `null` | `#rrggbb` of the shadow glyphs, still at `shadowAlpha`; `null` = as the letters |
+| `tagline.field.preset` | `"none"` | a field that moves inside the letters, any of `field.preset`'s: `"fire"`, `"rain"`, `"waves"`, `"mesh"`, ... Works with every reveal, exit and font; in place of `gradient` and `shadowColor` ([docs/fonts.md](docs/fonts.md#taglinefield)) |
+| `tagline.field.options` | the preset's | its own knobs, as in `field.options`; a few start out denser inside letters |
+| `tagline.field.colors` | `null` | 2–8 `#rrggbb`, dark → bright; `null` = `tagline.color`, faint to full |
+| `tagline.field.fps`, `tagline.field.loopSeconds` | `10`, `4` | its flipbook; the file grows with `fps × loopSeconds`; `fps: 0` = a still picture |
+| `tagline.field.gamma` | `null` | > 1 = darker; `null` = the preset's |
+| `tagline.field.dot`, `tagline.field.dither` | `5`, `4` | px, about the side of its square dots; the Bayer matrix that mixes one colour into the next (`2`, `4`, `8`, or `0` = plain steps) |
 | `tagline.knockout` | `6` | px of field cleared around the letters; `0` = off |
 | `tagline.font` | `"ansi-shadow"` | a bundled font (`ascii-banner fonts` lists them) or a path to any `.flf` or `.ttf`, relative to the config file; an unknown name fails with the list. `ansi-shadow`, the block faces, `marquee`, `speed`, `neon` and `horror` are caps only |
 | `tagline.shadow` | `null` | the letters' shadow, down and to the right, in place of the font's own: `"line"` (`═║╔╗╚╝`, as ANSI Shadow has it), `"shade"` (`░`) or `"none"`; `null` = the font's own (`ansi-shadow`, `blocks-shadow`, `blocks-3d` and `marquee` have one) |
@@ -545,9 +579,10 @@ pyftsubset YourMono.ttf --text-file=glyphs.txt --flavor=woff2 \
 
 - **No background.** GitHub's `<picture>`/`prefers-color-scheme` follows the OS, not the GitHub theme setting, so a per-theme image is unreliable. A transparent banner blends with every theme (including dark dimmed); the default palette is theme-neutral: accent hue only, glyph weight plus alpha carry the gradient, no lift towards white. Extra hues (`field.colors`, `tagline.color`, ...) keep that only if each reads on both white and near-black.
 - **Embedded font.** A JetBrains Mono subset is inlined as base64: identical rendering everywhere and an exact column pitch, so no overscan columns. Its layout tables are stripped (and `font-variant-ligatures:none` is set), so `//` `||` `??` never ligate.
-- **Field.** The preset (or `field.sample`) gives a brightness in [0, 1] for every cell of every frame. Presets use whole cycles and whole drifts per loop, so the seam is exact; the build checks it. Each value lands on a ramp level, and the levels fold into one to three alpha bands. Every frame row is written in whichever of two encodings is shorter: one `<text>` per band, or one `<text>` with a `<tspan>` per glyph run. Dense, banded fields favour the first, sparse ones the second. A CSS animation flips the frames. Each band fills with its `field.colors` entry, or with one horizontal `<linearGradient>` across the width at the band's alpha when `field.gradient` is set.
+- **Field.** The preset (or `field.sample`) gives a brightness in [0, 1] for every cell of every frame. Presets use whole cycles and whole drifts per loop, so the seam is exact; the build checks it. Each value lands on a ramp level, and the levels fold into one to three alpha bands. Every frame row is written in whichever of two encodings is shorter: one `<text>` per band, or one `<text>` with an element per glyph run (an `<a>` without a link, which draws like a `<tspan>` in half the bytes; under a gradient a real `<tspan>`, since Safari draws none of it inside an `<a>`). Dense, banded fields favour the first, sparse ones the second. A CSS animation flips the frames. Each band fills with its `field.colors` entry, or with one horizontal `<linearGradient>` across the width at the band's alpha when `field.gradient` is set.
 - **No field, a still field.** `field.preset: "none"` writes no frames and no knockout mask; `field.fps: 0` writes the one frame at `stillAt` and no flipbook animation, so with a single tagline and `reveal.preset: "none"` the SVG has no `@keyframes` at all.
 - **Taglines.** Rows of glyphs, two-tone: the shadow's at `shadowAlpha` in `tagline.shadowColor`, the rest solid in `tagline.color` (both the accent by default) or under a `<linearGradient>`. A figlet font has its rows ready; an outline font's letters are cut into cells at build time, and each cell takes the glyph whose ink lies most like the letter there, the way shape cells draw a field. The font file itself does not go into the SVG. Each line owns a slot in the tagline loop, is hidden outside it, reveals over `seconds` and then holds settled; the settled line is identical whichever reveal drew it.
+- **A field inside the letters.** `tagline.field` turns the picture round: the whole tagline layer, with whatever the reveal and the exit are doing in it, becomes a white mask, and what shows through is a flipbook of a second field. That one is paint, not text: square dots, one `<path>` per colour and frame, each brighter colour over the last, stored only where a letter can show them.
 - **Reveals.** Each preset hides and shows with CSS-animated clips, masks and transforms. `scramble` gives every figlet row its own clip window, stepping in whole columns along a shared uneven pace plus a bounded per-row wander, with a band of cycling ramp glyphs running ahead. `decrypt` shows the whole line as cycling noise from the first tick and locks cells in a left-to-right sweep that is ragged cell by cell: every cell belongs to one of a few interleaved lanes whose fronts trail each other. `typewriter` types the line letter by letter behind a cursor. `wipe` scales one mask rect from the edge it starts at. `dissolve` fills the mask with a dither `<pattern>` whose cells switch on at their threshold tick, so it costs matrix² animations however long the line is. `fall` drops glyph groups into place, and `glitch` jumps rows sideways and flashes noise.
 - **Firefox.** Firefox ignores CSS transforms on a `clipPath`'s children, so the clipped group moves and an inner group counter-moves the glyphs.
 - **Knockout.** A mask clears the field around the letters (stroke dilation), which keeps the tagline legible on any page colour and over the field's hot zones. It opens only where text is visible: with the scramble front, under the wipe window, with each falling group. Opened up front, the letter-shaped hole would give the line away before it appears.

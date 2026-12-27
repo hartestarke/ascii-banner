@@ -138,10 +138,20 @@ function fieldLook(name) {
   return { accent, tagline, field: { ...FIELD, preset: name, ...FIELD_SETTINGS[name], ...hues } };
 }
 
+// Fields inside the letters, dark to bright, in dots as fine beside these small letters as the default is beside big ones.
+const INSIDE = { dot: 3, fps: 8, loopSeconds: 3 };
+const FIRE = ["#7F1D1D", "#B91C1C", "#EA580C", "#F59E0B", "#FCD34D"];
+const AURORA = ["#0F766E", "#14A38B", "#2D8CE6", "#8A5CF6", "#DB2777"];
+const MATRIX = ["#14532D", "#15803D", "#22C55E", "#BBF7D0"];
+const POOL = ["#0E7490", "#0891B2", "#22D3EE", "#A5F3FC"];
 const LETTER_SAMPLES = {
   gradient: { accent: "#8A5CF6", setting: `tagline.gradient: ${hexList(["#F59E0B", "#E62D42"])}`, tagline: { font: "poster", gradient: ["#F59E0B", "#E62D42"] } },
   "shadow-line": { accent: "#14A38B", setting: 'tagline.shadow: "line"', tagline: { font: "slab", shadow: "line" } },
   "shadow-shade": { accent: "#DB2777", setting: 'tagline.shadow: "shade"', tagline: { font: "swash", shadow: "shade" } },
+  "field-fire": { accent: "#EA580C", setting: `tagline.field: { preset: "fire", colors: ${hexList(FIRE)} }`, tagline: { font: "poster", field: { ...INSIDE, preset: "fire", colors: FIRE } } },
+  "field-mesh": { accent: "#14A38B", setting: `tagline.field: { preset: "mesh", colors: ${hexList(AURORA)} }`, tagline: { font: "slab", field: { ...INSIDE, preset: "mesh", colors: AURORA } } },
+  "field-rain": { accent: "#16A34A", setting: `tagline.field: { preset: "rain", colors: ${hexList(MATRIX)} }`, tagline: { font: "sans", field: { ...INSIDE, preset: "rain", colors: MATRIX } } },
+  "field-caustics": { accent: "#0891B2", setting: `tagline.field: { preset: "caustics", colors: ${hexList(POOL)} }`, tagline: { font: "brush", field: { ...INSIDE, preset: "caustics", colors: POOL } } },
   "ink-ascii": { accent: "#2D8CE6", setting: 'tagline.ink: "ascii"', tagline: { font: "sans", ink: "ascii", rows: 9 } },
 };
 
@@ -214,7 +224,7 @@ const FAMILIES = [
       return { ...BASE, accent, field: FONT_FIELD, taglines: FONT_TAGLINES, tagline: { ...TAGLINE, maxHeight: OUTLINE_HEIGHT, ...tagline } };
     },
     intro:
-      `What can be done to the letters of a font: a gradient, a cast shadow, another ink (see [fonts.md](../fonts.md#taglineshadow)). ` +
+      `What can be done to the letters of a font: a gradient, a cast shadow, a field inside them, another ink (see [fonts.md](../fonts.md#taglineshadow)); the fields at \`dot: ${INSIDE.dot}, fps: ${INSIDE.fps}, loopSeconds: ${INSIDE.loopSeconds}\`. ` +
       `${looks}, stars field, scramble reveal; tagline ${quoted(FONT_TAGLINES)}.`,
   },
   {
@@ -271,7 +281,7 @@ function indexPage(outDir) {
     "",
     `This page is heavy: ${FAMILIES.reduce((n, f) => n + f.names.length, 0)} animated SVGs.`,
     "",
-    "Every field preset, reveal preset, bundled tagline font and glyph set, four fields in shape cells, four treatments of the letters and three colour samples, rendered small. " +
+    "Every field preset, reveal preset, bundled tagline font and glyph set, four fields in shape cells, eight treatments of the letters and three colour samples, rendered small. " +
       "Rebuild with `npm run gallery`. Sizes are raw bytes of these small SVGs; " +
       "[fields.md](../fields.md) and [reveals.md](../reveals.md) give full-size (880 × 240, 20 s) figures.",
   ];
