@@ -1,10 +1,11 @@
 // Every key of a config the page edits, block by block and row by row as the panel
 // prints them; what a value of each kind can do; and what else changes when one is
 // picked. `ctx.presets` is what the worker answers to { ask: "presets" }.
-import { at, drop, isObj, put } from "./config.mjs";
+import { anyLine, at, drop, isObj, lineIn, linesOf, pathIn, put, textOf } from "./config.mjs";
 
 // --- Kinds of values. ---
-const number = (step, { min, max, integer = false, start } = {}) => ({ kind: "number", step, min, max, integer, start });
+/** min and max are the config's own; `most` is where the page stops, for what has no end of its own but would take the browser with it. */
+const number = (step, { min, max, most, integer = false, start } = {}) => ({ kind: "number", step, min, max, most, integer, start });
 const whole = (o) => number(1, { integer: true, ...o });
 const unit = (o) => number(0.05, { min: 0, max: 1, ...o });
 /** One of `values`: a list, or the kind of presets whose names they are. `free` = or anything else one types. */
@@ -37,38 +38,46 @@ export const ROOT = block([
   { palette: core({ kind: "palette" }) },
   { taglines: core({ kind: "lines", each: LINE }) },
   { tagline: core(block([
-    { font: core(name("fonts")), knockout: core(number(1, { min: 0 })) },
-    { depth: core(block([{ size: core(whole({ min: 0, max: 8 })), turn: core(number(0.1, { min: -1, max: 1 })), tilt: core(number(0.1, { min: -1, max: 1 })), perspective: core(unit()), sway: core(unit()), seconds: core(number(0.5, { min: 0.5 })) }], { inline: true, closed: true })) },
-    { x: core(unit()), y: unit({ start: 0.3 }), fill: core(number(0.02, { min: 0.1, max: 1 })), maxHeight: number(0.05, { min: 0.1, max: 1, start: 0.6 }), margin: whole({ min: 0, start: 4 }), lineHeight: number(0.02, { min: 0.6, max: 1.32, start: 1 }) },
+    { font: core(name("fonts")), knockout: core(number(1, { min: 0, most: 200 })) },
+    { depth: core(block([{ size: core(whole({ min: 0, max: 8 })), turn: core(number(0.1, { min: -1, max: 1 })), tilt: core(number(0.1, { min: -1, max: 1 })), perspective: core(unit()), sway: core(unit()), seconds: core(number(0.5, { min: 0.5, most: 60 })) }], { inline: true, closed: true })) },
+    { x: core(unit()), y: unit({ start: 0.3 }), fill: core(number(0.02, { min: 0.1, max: 1 })), maxHeight: number(0.05, { min: 0.1, max: 1, start: 0.6 }), margin: whole({ min: 0, most: 400, start: 4 }), lineHeight: number(0.02, { min: 0.6, max: 1.32, start: 1 }) },
     { rows: whole({ min: 3, max: 24, start: 12 }), ink: name(INK, { start: "ascii" }), shadow: name(SHADOW, { start: "line" }), layout: name(LAYOUT, { start: "smush" }) },
     { ...paint, shadowColor: colour((ctx) => palette(ctx)?.inside.at(-1) ?? accent(ctx)), shadowAlpha: unit({ start: 0.9 }) },
     { field: block([
-      { preset: core(name("fields")), fps: whole({ min: 0, max: 30 }), loopSeconds: whole({ min: 1 }), dot: number(0.5, { min: 2 }), dither: name(DITHER), gamma: number(0.05, { min: 0.1, start: 1 }) },
+      { preset: core(name("fields")), fps: whole({ min: 0, max: 30 }), loopSeconds: whole({ min: 1, most: 60 }), dot: number(0.5, { min: 2, most: 100 }), dither: name(DITHER), gamma: number(0.05, { min: 0.1, most: 10, start: 1 }) },
       { options: options("fields") },
       { colors: colours(2, 8, (ctx) => palette(ctx)?.inside ?? letters(ctx)) },
     ], { start: { preset: "fire" } }) },
   ])) },
   { field: core(block([
     { preset: core(name("fields")) },
-    { cells: name(["ramp", "half", "shape"], { start: lookOf("cells") }), fontSize: number(0.5, { min: 4, start: lookOf("fontSize") }), rowPitch: number(0.5, { min: 4, start: lookOf("rowPitch") }), fps: whole({ min: 0, max: 30, start: lookOf("fps") }), loopSeconds: whole({ min: 1, start: lookOf("loopSeconds") }), stillAt: number(0.5, { min: 0, start: 0 }) },
+    { cells: name(["ramp", "half", "shape"], { start: lookOf("cells") }), fontSize: number(0.5, { min: 4, most: 80, start: lookOf("fontSize") }), rowPitch: number(0.5, { min: 4, most: 100, start: lookOf("rowPitch") }), fps: whole({ min: 0, max: 30, start: lookOf("fps") }), loopSeconds: whole({ min: 1, most: 60, start: lookOf("loopSeconds") }), stillAt: number(0.5, { min: 0, most: 60, start: 0 }) },
     { options: options("fields") },
-    { ramp: name("glyphSets", { start: "digits", free: true }), bands: name([1, 2, 3], { start: 1 }), gamma: number(0.05, { min: 0.1, start: 1 }), dither: name(DITHER, { start: 4 }), flip: name([true, false], { start: true }) },
+    { ramp: name("glyphSets", { start: "digits", free: true }), bands: name([1, 2, 3], { start: 1 }), gamma: number(0.05, { min: 0.1, most: 10, start: 1 }), dither: name(DITHER, { start: 4 }), flip: name([true, false], { start: true }) },
     { colors: colours(1, 3, (ctx) => palette(ctx)?.field ?? [accent(ctx)]), gradient: colours(2, 8, (ctx) => palette(ctx)?.field ?? letters(ctx)), alpha: block([{ lo: core(unit()), hi: core(unit()) }], { inline: true, closed: true }) },
   ])) },
   { reveal: core(block([
-    { preset: core(name("reveals")), seconds: core(number(0.1, { min: 0.1 })), hold: core(number(0.1, { min: 0 })), fps: whole({ min: 1, max: 60 }), pool: name("glyphSets", { start: "digits", free: true }) },
+    { preset: core(name("reveals")), seconds: core(number(0.1, { min: 0.1, most: 60 })), hold: core(number(0.1, { min: 0, most: 60 })), fps: whole({ min: 1, max: 60 }), pool: name("glyphSets", { start: "digits", free: true }) },
     { options: options("reveals") },
-    { exit: core(block([{ preset: core(name("exits")), seconds: core(number(0.1, { min: 0.1 })), fps: whole({ min: 1, max: 60 }) }, { options: options("exits") }], { inline: true })) },
+    { exit: core(block([{ preset: core(name("exits")), seconds: core(number(0.1, { min: 0.1, most: 60 })), fps: whole({ min: 1, max: 60 }) }, { options: options("exits") }], { inline: true })) },
   ])) },
 ]);
 
-/** The knob of an option by its default and by what its preset says it takes. */
-function optionKnob(value, takes = {}) {
+const SEEDS = 1e6;
+/** The knob of an option by its key, its default and what its preset says it takes. */
+function optionKnob(key, value, takes = {}) {
   if (takes.oneOf) return name(takes.oneOf);
   if (typeof value === "string") return text;
   if (value === null) return unit({ start: 0.5, ...takes }); // x and y of a scene: where it stands by itself
   const { integer = false, above, max } = takes, step = stepOf(value, integer);
-  return number(step, { integer, min: takes.min ?? (above === undefined ? undefined : above + step / 10), max });
+  return number(step, { integer, min: takes.min ?? (above === undefined ? undefined : above + step / 10), max, most: key === "seed" ? SEEDS : Math.max(20 * Math.abs(value), integer ? 100 : 10) });
+}
+const nestedKnob = (v) => (typeof v === "number" ? number(stepOf(v, Number.isInteger(v)), { integer: Number.isInteger(v), most: 100 }) : text);
+/** `v` as far as it is of the kind of the default `d`, or else that. */
+function optionLike(key, v, d, takes) {
+  if (Array.isArray(d)) return Array.isArray(v) && v.length && v.length <= 12 ? v.map((x, i) => optionLike(key, x, d[Math.min(i, d.length - 1)])) : d;
+  if (isObj(d)) return isObj(v) ? Object.fromEntries(Object.entries(d).map(([k, x]) => [k, optionLike(k, v[k], x)])) : d;
+  return allowed(takes ? optionKnob(key, d, takes) : nestedKnob(d), v) ?? d;
 }
 /** A step of a twentieth to a tenth of the value, on a round grid. */
 export function stepOf(value, integer = false) {
@@ -92,7 +101,8 @@ export function valuesOf(knob, presets) {
 
 // --- What a value looks like in its field, what a typed one means, and a step up or down. ---
 const tidy = (v) => +v.toFixed(4);
-const clamp = (v, { min = -Infinity, max = Infinity }) => Math.min(max, Math.max(min, v));
+const least = ({ min, most = Infinity }) => min ?? -most, greatest = ({ max, most = Infinity }) => max ?? most;
+const clamp = (v, knob) => Math.min(greatest(knob), Math.max(least(knob), v));
 export function asHex(text) {
   const hex = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(text.trim())?.[1];
   return hex && `#${(hex.length === 3 ? [...hex].map((c) => c + c).join("") : hex).toUpperCase()}`;
@@ -113,7 +123,10 @@ export const isNumeric = (knob) => knob.kind === "number";
 export const KINDS = {
   number: {
     write: String,
-    read: (typed) => { const v = typed.trim().replace(",", "."); return v !== "" && Number.isFinite(Number(v)) ? Number(v) : undefined; },
+    read(typed, knob) {
+      const v = typed.trim() === "" ? NaN : Number(typed.trim().replace(",", "."));
+      return Number.isFinite(v) && clamp(v, knob) === v && (!knob.integer || Number.isInteger(v)) ? v : undefined;
+    },
     step(value, n, knob, _, scale = 1) {
       const grain = knob.integer ? Math.max(1, Math.round(knob.step * scale)) : knob.step * scale;
       return tidy(clamp(Math.round(value / grain + n) * grain, knob));
@@ -133,15 +146,34 @@ export const KINDS = {
   },
   text: { write: (value) => value.replace(/\n/g, "\\n"), read: (typed) => typed.replace(/\\n/g, "\n") },
 };
+const FEW = 9;
+/** What is wrong with a text that is no value of the knob at `path`. */
+export function wrongWith(path, typed, knob, presets) {
+  const [from, to] = [least(knob), greatest(knob)], range = !Number.isFinite(to) ? "" : knob.min === undefined ? ` between ${from} and ${to}` : ` from ${+from.toFixed(4)} to ${to}`;
+  const names = knob.kind === "name" ? valuesOf(knob, presets) : [];
+  const must = { number: `be a ${knob.integer ? "whole " : ""}number${range}`, name: names.length > FEW ? "be one of the names on the right" : `be one of ${names.join(", ")}`, colour: "be a colour like #FF6600", palette: "be the name of a palette or a colour like #FF6600" }[knob.kind];
+  return `${path}: must ${must}, got ${typed.trim() || "nothing"}`;
+}
+
+/** A value from somewhere else, if the knob could have it, within its limits. */
+function allowed(knob, v) {
+  if (knob.kind === "number") return typeof v === "number" && Number.isFinite(v) ? clamp(knob.integer ? Math.round(v) : v, knob) : undefined;
+  if (knob.kind === "text") return typeof v === "string" ? v.slice(0, LONGEST) : undefined;
+  return typeof v === "string" ? asHex(v) ?? undefined : undefined;
+}
+export const LONGEST = 400; // characters of a text
+
 // --- The config as the panel prints it. ---
 /** `items`, each a list of parts, with commas between them, and `buttons` after the last. */
 const listed = (items, ...buttons) => [...items.flatMap((item, i) => (i ? [", ", item] : [item])), ...buttons.map((b) => ({ ...b, lead: items.length ? ", " : "" }))];
 const dropping = (path) => ({ drop: path, lead: " " });
+const keyed = (key) => (/^[a-z_$][\w$]*$/i.test(key) ? `${key}: ` : `${JSON.stringify(key)}: `);
 
 /**
  * → [{ indent, parts }]: a part is text, a value { path, knob, value } or a button with
  * the text that `lead`s to it: { add: path of a block } for one more key, { more: path
- * of a list } for one more item, { drop: path } to take out what is before it; `words` = what is added.
+ * of a list } for one more item, { below: path of a line } for another under it, { drop: path } to take out
+ * what is before it; `words` = what is added.
  */
 export function print(config, ctx) {
   const lines = [];
@@ -151,12 +183,12 @@ export function print(config, ctx) {
 
   /** An option that is a list or an object: every number in it is a field. */
   const nested = (path, v) => Array.isArray(v) ? ["[", listed(v.map((x, i) => nested(`${path}.${i}`, x))), "]"]
-    : isObj(v) ? ["{ ", listed(Object.entries(v).map(([key, x]) => [`${key}: `, nested(`${path}.${key}`, x)])), " }"]
-      : { path, value: v, knob: typeof v === "number" ? number(stepOf(v, Number.isInteger(v)), { integer: Number.isInteger(v) }) : text };
+    : isObj(v) ? ["{ ", listed(Object.entries(v).map(([key, x]) => [keyed(key), nested(`${path}.${key}`, x)])), " }"]
+      : { path, value: v, knob: nestedKnob(v) };
   const optionsAt = (path, knob, v) => {
     const { options: all, takes } = presetOf(config, path, knob, ctx);
-    return ["{ ", listed(Object.entries(v).map(([key, x]) => [`${key}: `, x !== null && typeof x === "object" ? nested(`${path}.${key}`, x)
-      : { path: `${path}.${key}`, value: x, knob: optionKnob(all[key], takes[key]) }, all[key] === null ? dropping(`${path}.${key}`) : []])), " }"];
+    return ["{ ", listed(Object.entries(v).map(([key, x]) => [keyed(key), x !== null && typeof x === "object" ? nested(`${path}.${key}`, x)
+      : { path: `${path}.${key}`, value: x, knob: optionKnob(key, all[key], takes[key]) }, all[key] === null ? dropping(`${path}.${key}`) : []])), " }"];
   };
   const valueAt = (path, knob, v) => {
     if (knob.kind === "block") return ["{ ", listed(knob.rows.flatMap((row) => entriesOf(row, v, path)), ...(knob.closed ? [] : plus(path))), " }"];
@@ -171,11 +203,19 @@ export function print(config, ctx) {
   });
 
   const taglines = (indent) => {
-    const all = config.taglines, more = { more: "taglines", words: "line" };
-    const items = all.map((entry, i) => [isObj(entry) ? valueAt(`taglines.${i}`, LINE, entry) : [{ path: `taglines.${i}`, knob: text, value: entry }, { ...plus(`taglines.${i}`)[0], lead: " " }], all.length > 1 ? dropping(`taglines.${i}`) : []]);
-    if (all.length === 1 && !isObj(all[0])) return line(indent, "taglines: [", listed(items, more), "],");
+    const all = config.taglines, more = { more: "taglines", words: "next text" };
+    const lineAt = (path, v) => (isObj(v) ? valueAt(path, LINE, v) : [{ path, knob: text, value: v }, plus(path).map((p) => ({ ...p, lead: " " }))]);
+    const under = (path) => ({ below: path, words: "line below" });
+    if (all.length === 1 && typeof all[0] === "string") return line(indent, "taglines: [", listed([lineAt("taglines.0", all[0])], under("taglines.0"), more), "],");
     line(indent, "taglines: [");
-    for (const item of items) line(indent + 1, item, ",");
+    all.forEach((entry, i) => {
+      const path = `taglines.${i}`, out = all.length > 1 ? dropping(path) : [];
+      if (!Array.isArray(entry)) return line(indent + 1, lineAt(path, entry), { ...under(path), lead: " " }, out, ",");
+      line(indent + 1, "[");
+      entry.forEach((v, k) => line(indent + 2, lineAt(`${path}.${k}`, v), dropping(`${path}.${k}`), ","));
+      line(indent + 2, { ...under(`${path}.${entry.length - 1}`), lead: "" });
+      line(indent + 1, "]", out, ",");
+    });
     line(indent + 1, { ...more, lead: "" });
     line(indent, "],");
   };
@@ -212,7 +252,7 @@ export const sourceOf = (lines) => lines.filter(({ parts }) => parts.some((p) =>
 // --- Keys that are not there yet. ---
 /** The block at a path: { knob, value }. */
 function blockAt(config, path) {
-  if (/^taglines\.\d+$/.test(path)) return { knob: LINE, value: isObj(at(config, path)) ? at(config, path) : { text: at(config, path) } };
+  if (lineIn(path)) return { knob: LINE, value: isObj(at(config, path)) ? at(config, path) : { text: at(config, path) } };
   let knob = ROOT;
   for (const key of path ? path.split(".") : []) knob = Object.assign({}, ...knob.rows)[key];
   return { knob, value: at(config, path) };
@@ -226,6 +266,7 @@ const foreign = (look, key) => ["rows", "ink", "layout"].includes(key) ? look?.[
 /** The keys a block could have besides those it has: [{ path, key, start }]. */
 export function missing(config, path, ctx) {
   const { knob, value } = blockAt(config, path), own = { ...ctx, config };
+  if (value === undefined) return [];
   return knob.rows.flatMap((row) => Object.entries(row)).flatMap(([key, k]) => {
     const to = path ? `${path}.${key}` : key;
     if (k.kind === "options") {
@@ -245,13 +286,12 @@ const BESIDE = { x: 0, fill: 0.5 }, ACROSS = { x: 0.5, fill: 0.84 };
 const FINE = { cells: "shape", fontSize: 8, rowPitch: 9.5, fps: 8, loopSeconds: 8 }; // the cells the scenes are drawn for, which they do not ask for by themselves
 
 /** The preset whose options are at `path`. */
-function presetOf(config, path, knob, { presets }) {
-  return presets[knob.of][at(config, `${path.slice(0, path.lastIndexOf("."))}.preset`)] ?? { options: {}, takes: {} };
-}
+const presetOf = (config, path, knob, { presets }) => presets[knob.of][at(config, `${path.slice(0, path.lastIndexOf("."))}.preset`)] ?? { options: {}, takes: {} };
+const PRESETS = [["field", "fields"], ["tagline.field", "fields"], ["reveal", "reveals"], ["reveal.exit", "exits"]]; // where a config names one, and its kind
 
-/** Writes out the options of the presets a config names, and the whole of a depth. */
+/** Writes out the options of the presets a config names, and the whole of a depth if any letters have one. */
 export function complete(config, { presets }) {
-  for (const [path, kind] of [["field", "fields"], ["tagline.field", "fields"], ["reveal", "reveals"], ["reveal.exit", "exits"]]) {
+  for (const [path, kind] of PRESETS) {
     const v = at(config, path);
     if (!v) continue;
     const all = presets[kind][v.preset]?.options ?? {};
@@ -259,10 +299,34 @@ export function complete(config, { presets }) {
     if (own.length) v.options = Object.fromEntries(own);
     else delete v.options;
   }
-  const depth = config.tagline.depth;
-  config.tagline.depth = depth?.size || depth > 0 ? { ...presets.defaults.tagline.depth, ...(isObj(depth) ? depth : { size: depth }) } : { size: 0 };
+  const { depth } = config.tagline;
+  config.tagline.depth = depth?.size > 0 || anyLine(config, (line) => line.depth > 0) ? { ...presets.defaults.tagline.depth, ...depth } : { size: 0 };
   return config;
 }
+
+/**
+ * Another preset at `path`, "field" or "reveal.exit", with the options it had when it was left:
+ * `ctx.tuned` remembers them, by path and name, if the page has given it as an object.
+ */
+function change(config, path, value, { tuned }) {
+  const v = at(config, path);
+  if (v.preset === value) return;
+  if (tuned && v.options) tuned[`${path} ${v.preset}`] = v.options;
+  delete v.options;
+  v.preset = value;
+  const own = tuned?.[`${path} ${value}`];
+  if (own) v.options = structuredClone(own);
+}
+/** The text beside a scene, or across the banner again, where it was. */
+function place(config, beside, { tuned = {} }) {
+  const { x, fill } = config.tagline;
+  tuned[beside ? "across" : "beside"] = { x, fill };
+  Object.assign(config.tagline, beside ? tuned.beside ?? BESIDE : tuned.across ?? ACROSS);
+}
+
+const PLAIN = "plain";
+/** The look of a line that stands under a name: smaller than it. */
+export const smaller = (config, { presets }) => (presets.fonts[config.tagline.font].kind === "outline" ? { rows: 4 } : { font: PLAIN });
 
 /** Puts a value that was picked or typed in its place, with all that goes with it. */
 export function choose(config, path, value, ctx) {
@@ -272,18 +336,21 @@ export function choose(config, path, value, ctx) {
     delete config.accent;
     config[value.startsWith("#") ? "accent" : "palette"] = value;
   } else if (path === "field.preset") {
-    const scene = SCENES.includes(value), was = config.field;
-    const kept = Object.fromEntries(Object.entries(was).filter(([key, v]) => key !== "preset" && key !== "options" && FINE[key] !== v));
-    config.field = { preset: value, ...(scene && FINE), ...kept };
-    if (scene !== (config.tagline.fill === BESIDE.fill)) Object.assign(config.tagline, scene ? BESIDE : ACROSS);
+    const scene = SCENES.includes(value), was = SCENES.includes(config.field.preset);
+    change(config, "field", value, ctx);
+    const kept = Object.fromEntries(Object.entries(config.field).filter(([key, v]) => FINE[key] !== v));
+    config.field = { ...(scene && FINE), ...kept };
+    if (scene !== was) place(config, scene, ctx);
   } else {
-    put(config, path, value);
-    if (/\bpreset$/.test(path)) delete at(config, path.slice(0, -".preset".length)).options;
+    if (path.endsWith(".preset")) change(config, path.slice(0, -".preset".length), value, ctx);
+    else put(config, path, value);
     if (path === "reveal.preset" && value === NONE) config.reveal.exit = { preset: NONE }; // nothing moves; an exit can be picked again
     if (path === "reveal.exit.preset") config.reveal.exit = value === NONE ? { preset: NONE } : { seconds: presets.defaults.reveal.exit.seconds, ...config.reveal.exit };
     if (/\bfont$/.test(path)) {
       const above = path.slice(0, path.lastIndexOf("."));
       for (const key of Object.keys(at(config, above))) if (foreign(presets.fonts[value], key)) drop(config, `${above}.${key}`);
+      if (above === "tagline" && foreign(presets.fonts[value], "rows")) // the smaller lines stay smaller
+        for (const line of config.taglines.flatMap(linesOf)) if (isObj(line) && line.rows !== undefined && line.font === undefined) { delete line.rows; line.font = PLAIN; }
     }
   }
   return complete(config, ctx);
@@ -291,42 +358,55 @@ export function choose(config, path, value, ctx) {
 
 /**
  * What a build that failed with `error` wants gone for the value just picked at `path` to
- * work: takes it out → its path, or null if that is no matter of another key.
+ * work: { path, without(config) } or null if that is no matter of another key.
  */
 export function mend(config, error, path, ctx) {
-  const wrong = /^([\w.[\]]+): /.exec(error)?.[1].replace(/\[(\d+)\]/g, ".$1");
+  const wrong = pathIn(error);
   if (!wrong || wrong === path) return null;
-  if (/^tagline\.depth\b/.test(wrong) && config.tagline.depth.size) {
-    choose(config, "tagline.depth.size", 0, ctx);
-    return "tagline.depth";
-  }
+  if (/^tagline\.depth\b/.test(wrong) && config.tagline.depth.size) return { path: "tagline.depth", without: (c) => choose(c, "tagline.depth.size", 0, ctx) };
   const own = print(config, ctx).flatMap(({ parts }) => parts).some((p) => p.drop === wrong);
-  if (own) drop(config, wrong);
-  return own ? wrong : null;
+  return own ? { path: wrong, without(c) { if (at(c, wrong) !== undefined) drop(c, wrong); return complete(c, ctx); } } : null;
 }
 
-/** Of a config from somewhere else only what the page knows: names no file, brings no code. */
+const MANY = 24; // texts, and lines of one, a link may bring
+/** Of a config from somewhere else only what the page knows, within its limits: names no file, brings no code. */
 export function known(config, ctx) {
-  const scalar = (v) => ["string", "number", "boolean"].includes(typeof v);
-  const plain = (v) => (Array.isArray(v) ? v.every(plain) : isObj(v) ? Object.values(v).every(plain) : scalar(v));
+  const { presets } = ctx;
+  if (!isObj(config)) return null;
   const of = (knob, v) => {
     if (knob.kind === "block") {
       if (!isObj(v)) return undefined;
-      const kept = Object.entries(Object.assign({}, ...knob.rows)).map(([key, k]) => [key, v[key] === undefined ? undefined : of(k, v[key])]).filter(([, x]) => x !== undefined);
+      const kept = Object.entries(Object.assign({}, ...knob.rows)).map(([key, k]) => [key, Object.hasOwn(v, key) ? of(k, v[key]) : undefined]).filter(([, x]) => x !== undefined);
       return kept.length ? Object.fromEntries(kept) : undefined;
     }
-    if (knob.kind === "options") return isObj(v) && plain(v) ? v : undefined;
-    if (knob.kind === "colours") return Array.isArray(v) && v.every((x) => typeof x === "string") ? v : undefined;
-    return scalar(v) ? v : undefined;
+    if (knob.kind === "options") return isObj(v) ? v : undefined; // looked through below, once its preset is known
+    if (knob.kind === "name") return valuesOf(knob, presets).includes(v) || (knob.free && typeof v === "string" && v.length <= LONGEST) ? v : undefined;
+    if (knob.kind === "colours") {
+      const all = Array.isArray(v) ? v.slice(0, knob.max).map((x) => allowed(colour(), x)) : [];
+      return all.length >= knob.min && !all.includes(undefined) ? all : undefined;
+    }
+    return allowed(knob, v);
   };
-  if (!isObj(config)) return null;
-  const taglines = (Array.isArray(config.taglines) ? config.taglines : []).map((l) => (typeof l === "string" ? l : of(LINE, l))).filter((l) => typeof l === "string" || typeof l?.text === "string");
-  const depth = config.tagline?.depth, mine = of(ROOT, { ...config, taglines: undefined, palette: undefined, tagline: { ...config.tagline, depth: typeof depth === "number" ? { size: depth } : depth } }) ?? {};
-  const start = structuredClone(START), hue = asHex(String(config.accent ?? "")), named = Object.hasOwn(ctx.presets.palettes, config.palette ?? "");
-  for (const key of ["tagline", "field", "reveal"]) Object.assign(start[key], mine[key]);
-  if (mine.size) start.size = mine.size;
-  if (hue && !named) { delete start.palette; start.accent = hue; } else if (named) start.palette = config.palette;
-  return complete({ ...start, taglines: taglines.length ? taglines : start.taglines }, ctx);
+  const lineOf = (v) => (isObj(v) ? of(LINE, v) : allowed(text, v)), isLine = (v) => typeof textOf(v) === "string";
+  const taglines = (Array.isArray(config.taglines) ? config.taglines : []).slice(0, MANY).map((t) => linesOf(t).slice(0, MANY).map(lineOf).filter(isLine)).filter((lines) => lines.length);
+
+  const c = structuredClone(START), { depth } = config.tagline ?? {};
+  const { palette: _, taglines: __, ...mine } = of(ROOT, { ...config, palette: undefined, taglines: undefined, tagline: { ...config.tagline, depth: typeof depth === "number" ? { size: depth } : depth } }) ?? {};
+  if (mine.size) c.size = { width: 880, height: 240, ...mine.size };
+  for (const key of ["tagline", "field", "reveal"]) Object.assign(c[key], mine[key]);
+  c.tagline.depth = { size: 0, ...c.tagline.depth };
+  if (taglines.length) c.taglines = taglines.map((lines) => (lines.length > 1 ? lines : lines[0]));
+  const hue = allowed(colour(), config.accent);
+  if (typeof config.palette === "string" && Object.hasOwn(presets.palettes, config.palette)) c.palette = config.palette;
+  else if (hue) { delete c.palette; c.accent = hue; }
+  for (const [path, kind] of PRESETS) {
+    const v = at(c, path);
+    if (!v) continue;
+    v.preset ??= NONE;
+    const { options = {}, takes = {} } = presets[kind][v.preset] ?? {};
+    v.options = Object.fromEntries(Object.entries(options).filter(([key]) => Object.hasOwn(v.options ?? {}, key)).map(([key, d]) => [key, optionLike(key, v.options[key], d, takes[key] ?? {})]));
+  }
+  return complete(c, ctx);
 }
 
 export const START = {
@@ -339,13 +419,13 @@ export const START = {
 
 /** A config at random, of parts that go together. */
 export function shuffled(config, ctx, random = Math.random) {
-  const { presets } = ctx, c = structuredClone(config);
+  const { presets } = ctx, c = structuredClone(config), fresh = { presets }; // nothing of what was tuned before
   const any = (names, now) => { const other = names.filter((n) => n !== now && n !== NONE && n !== "infall"); return other[Math.floor(random() * other.length)]; };
   c.field = { preset: c.field.preset };
-  choose(c, "field.preset", any(Object.keys(presets.fields), c.field.preset), ctx);
-  choose(c, "palette", any(Object.keys(presets.palettes), c.palette), ctx);
+  choose(c, "field.preset", any(Object.keys(presets.fields), c.field.preset), fresh);
+  choose(c, "palette", any(Object.keys(presets.palettes), c.palette), fresh);
   c.tagline = { ...c.tagline, font: any(Object.keys(presets.fonts).filter((n) => presets.fonts[n].kind === "outline"), c.tagline.font), depth: { size: random() < 0.3 ? 3 : 0 } };
   for (const key of ["rows", "ink", "shadow", "layout", "color", "gradient", "shadowColor", "field"]) delete c.tagline[key];
-  choose(c, "reveal.preset", any(Object.keys(presets.reveals), c.reveal.preset), ctx);
-  return choose(c, "reveal.exit.preset", any(Object.keys(presets.exits), c.reveal.exit.preset), ctx);
+  choose(c, "reveal.preset", any(Object.keys(presets.reveals), c.reveal.preset), fresh);
+  return choose(c, "reveal.exit.preset", any(Object.keys(presets.exits), c.reveal.exit.preset), fresh);
 }

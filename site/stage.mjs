@@ -18,6 +18,8 @@ export function show({ svg, stats }, { seconds, hold, exit }, from) {
   for (const face of letters) document.fonts.add(face);
   const [w, h] = stats.size.split("x").map(Number);
   $("banner").style.cssText = `aspect-ratio:${w}/${h};width:min(100%, ${w}px, ${(TALLEST * 100 * w) / h}vh)`;
+  // Safari takes seconds to take thousands of rows down from the first to the last, and no time the other way round.
+  for (const row of [...root.querySelectorAll("text")].reverse()) row.remove();
   root.innerHTML = `<style>svg{display:block;width:100%;height:auto}${EVEN}</style>${svg}`;
   const slot = (seconds + hold) * 1000, come = seconds * 1000, into = clock % slot;
   const ms = from === "start" ? 0 : from === "exit" ? Math.max(0, slot - (exit.seconds ?? 0) * 1000 - LEAD)

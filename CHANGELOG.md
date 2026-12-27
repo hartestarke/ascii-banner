@@ -9,6 +9,7 @@ Notable changes per version, newest first. Versions are git tags `vX.Y.Z` and fo
 - The same config gives the same bytes in every browser and version of Node. Until now the last bit of a sine could decide between two blocks that fit a cell equally well, so banners with `infall`, `burn`, `wind` or a scene in shape cells change by a few characters.
 - `ascii-banner presets --json` says what each option takes: whole numbers, ranges and lists of names.
 - Fixed: in Safari the live preview drew letters with a gradient in one flat colour. The banner itself was right all along.
+- Two errors say what is wrong: a `depth` out of its range names the number it got, and a `field.fontSize` too small for `cells: "half"` or `"shape"` no longer asks for a `rowPitch` that does not exist.
 
 ## [0.5.0] - 2026-12-27
 

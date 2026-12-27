@@ -182,6 +182,9 @@ test("a loop of any length gets a rate that makes it whole frames, and is the on
   assert.equal(resolve({ preset: "waves", loopSeconds: 2.25 }).field.fps, 8);
   assert.throws(() => resolve({ preset: "waves", loopSeconds: 4.13 }), /^ConfigError: field\.loopSeconds: fps × loopSeconds must be a whole frame count, got 10 × 4\.13/);
   assert.throws(() => resolve({ preset: "waves", fps: 7, loopSeconds: 4.1 }), /^ConfigError: field\.fps: /);
+  // blocks too small for any row pitch at all
+  assert.throws(() => resolve({ preset: "waves", cells: "half", fontSize: 3, rowPitch: 3 }), /^ConfigError: field\.fontSize: must be at least 3\.04 .*got 3$/);
+  assert.doesNotThrow(() => resolve({ preset: "waves", cells: "half", fontSize: 3.04, rowPitch: 3.01 }));
 });
 
 test("a card that comes and goes over a pattern stays long enough to be read", () => {

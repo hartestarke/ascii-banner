@@ -11,6 +11,7 @@
 <style>
 /* B is the family a banner names its own font: drawn in the page, it finds it here. */
 @font-face { font-family: B; src: url(fonts/jetbrains-mono.woff2) format("woff2") }
+@font-face { font-family: B; src: url(fonts/letters/punctuation.woff2) format("woff2"); unicode-range: U+D7 }
 :root { --accent: #3b82f6; --ink: #e6e6e6; --dim: #8c8c8c; --on: #2e2e2e; --bad: #f85149; --light: #ffffff; --dark: #0d1117; --gap: 24px }
 * { box-sizing: border-box; margin: 0; min-width: 0 }
 [hidden] { display: none !important }
@@ -37,16 +38,16 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px }
 .whole { white-space: pre }
 .v { color: var(--accent); display: inline-block; cursor: pointer }
 .v input { text-overflow: clip; cursor: inherit; max-width: 100% }
-.v input::selection { background: #000; color: var(--accent) }
-.v:hover, .v.open, .v.held, .v:focus-within { background: var(--accent); color: #000 }
+.v input::selection { background: var(--accent); color: #000 }
+.v:hover, .v.open, .v.held { background: var(--accent); color: #000 }
+.v:focus-within { background: var(--ink); color: #000; outline: 1px solid var(--ink) }
 .v input:focus { outline: 0; cursor: text; caret-color: #000 }
-.v.open:not(:focus-within, :hover) { background: none; color: var(--accent); box-shadow: 0 1px var(--accent) }
+.v.open:not(:focus-within, :hover, .held) { background: none; color: var(--accent); box-shadow: 0 1px var(--accent) }
 .number { cursor: ew-resize; user-select: none; touch-action: pan-y }
 .text { color: var(--ink); white-space: pre }
 .text input { background: var(--on); padding: 0 1ch; box-sizing: content-box }
-.text:hover, .text:focus-within { background: none; color: var(--ink) }
+.text:hover, .text:focus-within { background: none; color: var(--ink); outline: 0 }
 .text input:focus { background: var(--ink); color: #000 }
-.text input::selection { background: var(--accent); color: #000 }
 .v.bad, .v.bad:hover { background: var(--bad); color: #000 }
 .v input[type=color] { appearance: none; width: 1ch; height: 1ch; margin-right: 1ch; vertical-align: baseline; cursor: pointer; outline: 1px solid #000 }
 .v input[type=color]::-webkit-color-swatch-wrapper { padding: 0 }
@@ -54,13 +55,14 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px }
 #config button { color: var(--dim) }
 #config button:hover, #config button.open { color: #000; background: var(--accent) }
 .drop { padding: 0 .5ch; margin: 0 -.5ch }
+.ruler { position: absolute; top: 0; visibility: hidden; white-space: pre }
 
 /* Everything one value can be, on the banner as it is now. */
 #shelf { padding: 20px var(--gap) 20px 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px 12px; align-content: start }
 .tile { display: grid; gap: 2px; color: var(--dim) }
 .tile span { justify-self: start }
 .tile div { background: var(--dark); aspect-ratio: var(--ratio); display: grid; place-items: center; overflow: hidden }
-.tile img { width: 100%; display: block }
+.tile img { width: 100%; height: 100%; object-fit: contain; display: block }
 .tile:hover { color: var(--ink) }
 .tile:hover div { outline: 1px solid var(--dim) }
 .tile[aria-pressed=true] span { background: var(--accent); color: #000 }
@@ -75,7 +77,7 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px }
 #bar button:disabled { color: var(--dim); cursor: default }
 #say { margin-inline: auto; color: var(--dim); overflow-wrap: anywhere; max-width: 60ch }
 #say.news { color: var(--ink) }
-#say.bad { background: var(--bad); color: #000; padding: 0 1ch }
+#say.bad { background: var(--bad); color: #000; padding: 0 1ch; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden }
 
 @media (max-width: 900px) {
   :root { --gap: 16px }
@@ -88,7 +90,7 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px }
   .tile { scroll-snap-align: start; scroll-margin-left: var(--gap) }
   #bar { gap: 0 1.5ch; font-size: 14px }
   #say { order: -1; width: 100%; max-width: none; margin: 0 }
-  #say.size { display: none }
+  #say.size, #redo { display: none }
 }
 </style>
 
@@ -106,6 +108,7 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px }
   <a href="https://github.com/hartestarke/ascii-banner">ascii-banner</a>
   <button id="shuffle" type="button">shuffle</button>
   <button id="undo" type="button" disabled>undo</button>
+  <button id="redo" type="button" disabled>redo</button>
   <button id="reset" type="button">reset</button>
   <output id="say"></output>
   <button id="copy" type="button">copy config</button>

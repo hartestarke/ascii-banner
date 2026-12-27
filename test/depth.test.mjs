@@ -188,7 +188,7 @@ test("what depth takes is checked", () => {
   assert.throws(() => resolveConfig({ tagline: { depth: { size: 2, ...front } } }), /^ConfigError: tagline\.depth: none of it shows/);
   assert.throws(() => resolveConfig({ taglines: [{ text: "HI", depth: 2 }], tagline: { depth: front } }), /tagline\.depth: none of it shows/);
   resolveConfig({ tagline: { depth: front } });
-  assert.throws(() => resolveConfig({ taglines: [{ text: "HI", depth: 0.5 }] }), /^ConfigError: taglines\[0\]\.depth: must be 0/);
+  assert.throws(() => resolveConfig({ taglines: [{ text: "HI", depth: 0.5 }] }), /^ConfigError: taglines\[0\]\.depth: must be 0 .*, got 0\.5$/);
 });
 
 test("a number is short for the size", () => {

@@ -575,6 +575,7 @@ export function resolveConfig(user = {}, { baseDir = cwd() } = {}) {
     positive(c.font.blockHeight, "font.blockHeight");
     const block = f.fontSize * c.font.blockHeight;
     const lo = block * (1 - BLOCK_OVERLAP_MAX), hi = block - BLOCK_OVERLAP_MIN;
+    check(hi >= lo - 1e-9, "field.fontSize", `must be at least ${Math.ceil((100 * BLOCK_OVERLAP_MIN) / BLOCK_OVERLAP_MAX / c.font.blockHeight) / 100} with field.cells "${f.cells}", whose rows of blocks overlap by a px or more; got ${f.fontSize}`);
     check(f.rowPitch >= lo - 1e-9 && f.rowPitch <= hi + 1e-9, "field.rowPitch",
       `must be within [${+lo.toFixed(2)}, ${+hi.toFixed(2)}] with field.cells "${f.cells}" (blocks are ` +
       `fontSize × font.blockHeight = ${+block.toFixed(2)} px tall, and rows overlap by 1 px to a quarter of that); got ${f.rowPitch}`);
@@ -730,7 +731,7 @@ function applyPalette(c, { palettes, fields }) {
   else t.field.colors ??= [...inside];
 }
 
-const depthSize = (v, path) => check(v === 0 || (v >= 1 && v <= MAX_DEPTH), path, `must be 0 (flat) or from 1 to ${MAX_DEPTH} columns, got ${describe(v)}`);
+const depthSize = (v, path) => check(v === 0 || (v >= 1 && v <= MAX_DEPTH), path, `must be 0 (flat) or from 1 to ${MAX_DEPTH} columns, got ${typeof v === "number" ? v : describe(v)}`);
 
 /** tagline.depth, checked. */
 function checkDepth(d) {

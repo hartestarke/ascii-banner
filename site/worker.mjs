@@ -6,14 +6,23 @@
 // time. `config` is that of a banner.config.mjs as plain data; stats.gzipBytes can be null.
 // Here in site/ its imports lead nowhere: tools/site.mjs puts src/ and fonts/ next to it.
 import { PLAIN } from "./src/fonts.mjs";
-import { assetPaths, buildBanner, resolveConfig } from "./src/index.mjs";
+import { HEADER_HEIGHT } from "./src/config.mjs";
+import { NO_FIELD, assetPaths, buildBanner, resolveConfig } from "./src/index.mjs";
 import { GLYPH_LISTS, letterFiles } from "./src/letters.mjs";
 import { linesOf } from "./src/lines.mjs";
 import { forgetFailures, load, loadAsked } from "./src/platform.mjs";
 import { listAll } from "./src/presets.mjs";
 
+const MOST = 4e6; // cells of a field over all its frames: some seconds, and more than any README image can hold
+function limit({ size: { width, height }, tagline, field: { preset, fontSize, rowPitch, fps, loopSeconds }, font }) {
+  if (preset === NO_FIELD) return;
+  const cells = Math.ceil(width / (fontSize * font.advance)) * Math.ceil((typeof height === "number" ? height : tagline.height ?? HEADER_HEIGHT) / rowPitch), frames = Math.max(1, fps * loopSeconds);
+  if (cells * frames > MOST) throw new Error(`${frames} frames of ${cells} cells are too many: take larger cells, a lower fps or a shorter loop`);
+}
+
 async function build(config) {
   const cfg = resolveConfig(config), { font, faces } = assetPaths(cfg);
+  limit(cfg);
   forgetFailures();
   await load([...GLYPH_LISTS, font, ...Object.values(faces)]);
   // Which subsets a banner takes shows only once it is drawn, but it is the text in "plain" that brings nearly all of them.

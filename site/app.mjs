@@ -1,8 +1,9 @@
 // The sandbox: a config that is its own panel, the banner it makes, and for the
 // value that is picked everything it can be, drawn on that banner.
-import { at, built, drop, pack, unpack } from "./config.mjs";
+import { at, below, built, drop, lineIn, linesOf, pack, textOf, unpack } from "./config.mjs";
+import { editor } from "./editor.mjs";
 import { generator } from "./generator.mjs";
-import { KINDS, START, choose, complete, isNumeric, known, mend, print, shuffled, sourceOf } from "./knobs.mjs";
+import { KINDS, START, choose, complete, isNumeric, known, mend, print, shuffled, smaller, sourceOf, wrongWith } from "./knobs.mjs";
 import { panel } from "./panel.mjs";
 import { shelfOf } from "./shelves.mjs";
 import { show } from "./stage.mjs";
@@ -15,192 +16,182 @@ const make = (tag, props = {}, ...children) => {
 };
 
 // --- What the bar says. ---
-let size = "", news;
-/** Nothing = the size of the file. An error stays while it is one (`stay`), news goes by itself; `more` = a button after it. */
+const NEWS = 5000; // ms
+let size = "", news = null;
+/** Nothing = the size of the file. News goes by itself, and nothing does not end it; what `stay`s goes when something else is said. `more` = a button after it. */
 function say(words = "", { bad = false, stay = false, more = null } = {}) {
+  if (!words && news !== null) return;
   clearTimeout(news);
+  news = null;
   $("say").replaceChildren(words || size, ...(more ? [" ", more] : []));
   $("say").className = words ? (bad ? "bad" : "news") : "size";
-  if (words && !stay) news = setTimeout(say, 4000);
+  $("say").title = words;
+  if (words && !stay) news = setTimeout(() => { news = null; say(); }, NEWS);
 }
 say("loading", { stay: true });
 
 const lost = () => say("the generator did not load: reload the page", { bad: true, stay: true });
 const banner = generator(lost), tiles = generator(lost); // one for the banner, one for the shelf: neither waits for the other
-
-// --- The config: `good` = the last that built, `past` and `future` = what undo and redo go back to, as text. ---
 const { presets, error } = await banner({ ask: "presets" });
 if (error) say(error, { bad: true, stay: true });
-const ctx = { presets }, KEPT = "ascii-banner sandbox";
-const start = () => complete(structuredClone(START), ctx);
-let config = start(), good = config, past = [], future = [], broken = false;
 
-const TOGETHER = 1000; // ms: changes of one value in a row are one step to undo
-let last = { group: null, at: 0 };
-/** `edit` changes the config or returns another; `how` = what draw() takes, and `group` = the value it is about. */
-function change(edit, { group = null, ...how } = {}) {
-  const before = JSON.stringify(config), now = performance.now();
-  config = edit(config) ?? config;
-  if (JSON.stringify(config) === before) return;
-  if (!group || group !== last.group || now - last.at > TOGETHER) past.push(before);
-  last = { group, at: now };
-  future = [];
-  draw(how);
-}
-function back(from, to) {
-  if (!from.length) return;
-  to.push(JSON.stringify(config));
-  config = JSON.parse(from.pop());
-  last = { group: null, at: 0 };
-  settle();
-  draw();
-}
+// --- The config, and what is on show of it. `ctx` = what choose() and the shelf know besides: options as they were tuned, and the last reveal that moved. ---
+const ctx = { presets, tuned: {}, moving: null };
+const start = () => complete(structuredClone(START), ctx);
+const SLOW = 600; // ms, a build one may wonder about
+let slow;
+const wonder = () => { slow = setTimeout(() => { say("building", { stay: true }); $("save").disabled = true; }, SLOW); };
+const edit = editor({
+  build: (c) => banner({ config: built(c) }),
+  hurry: () => banner.hurry(),
+  mend: (c, wrong, path) => mend(c, wrong, path, ctx),
+  start,
+  on: {
+    print: () => reprint(),
+    busy(is) {
+      clearTimeout(slow);
+      if (is) wonder();
+      else $("save").disabled = false;
+      $("stage").ariaBusy = String(is);
+    },
+    show(made, c, from) {
+      clearTimeout(slow);
+      wonder(); // the next one is being built, if there is one: or else busy() ends it at once
+      size = `${Math.round(made.stats.rawBytes / 1024)} KB`;
+      show(made, c.reveal, from);
+      lit(c);
+      if (c.reveal.preset !== "none") ctx.moving = c.reveal;
+    },
+    said(words, how) {
+      const [warning] = edit.made?.warnings ?? [];
+      if (words || !warning) say(words, how);
+      else say(warning, { stay: true });
+    },
+    kept(c) {
+      keep(c);
+      clean();
+    },
+  },
+});
 /** From where on a change is seen: a reveal from its start, an exit from just before it. */
 const partOf = (path) => (path.startsWith("reveal.exit") ? "exit" : /^reveal\.(?!hold)/.test(path) ? "start" : null);
-const set = (path, value, how) => change((c) => choose(c, path, value, ctx), { group: path, from: partOf(path), ...how });
-
-let busy = false, wanted = null;
-/** Builds the config as it is by then. `from` = see show(); `bound` = a value that cannot be is let go of; `picked` = the path of one for which others make room. */
-async function draw({ from = null, bound = false, picked = null } = {}) {
-  reprint();
-  wanted = { from: from ?? wanted?.from, bound, picked };
-  if (busy) return;
-  busy = true;
-  $("stage").ariaBusy = "true";
-  while (wanted) {
-    const { from: part, bound: lets, picked: path } = wanted, c = structuredClone(config);
-    wanted = null;
-    const slow = setTimeout(() => say("building", { stay: true }), 600);
-    let made = await banner({ config: built(c) }), gone = [];
-    for (let out; !made.ok && path && (out = mend(c, made.error, path, ctx));) {
-      gone.push(out);
-      made = await banner({ config: built(c) });
-    }
-    clearTimeout(slow);
-    broken = !made.ok;
-    if (made.ok) {
-      if (gone.length && !wanted) config = structuredClone(c);
-      good = c;
-      size = `${Math.round(made.stats.rawBytes / 1024)} KB`;
-      svg = made.svg;
-      show(made, c.reveal, part);
-      keep(c);
-      lit(c);
-      if (gone.length) say(`${gone.join(", ")} went: not with this ${path.split(".").pop()}`);
-      else if (made.warnings.length) say(made.warnings[0], { stay: true });
-      else say();
-      if (gone.length) reprint();
-    } else if (lets || !typing()) {
-      if (!wanted) letGo();
-      say(made.error, { bad: true });
-    } else say(made.error, { bad: true, stay: true });
-  }
-  busy = false;
-  $("stage").ariaBusy = "false";
-}
-let svg = null;
-/** Back to the last config that built. */
-function letGo() {
-  config = structuredClone(good);
-  broken = false;
-  if (past.at(-1) === JSON.stringify(good)) past.pop();
-  reprint();
-}
-const typing = () => $("config").contains(document.activeElement) && document.activeElement.type === "text";
+const set = (path, value, how) => edit.change((c) => choose(c, path, value, ctx), { path, from: partOf(path), ...how });
 
 /** The page takes the banner's accent, light enough for text on black. */
-const accentOf = (c) => c.accent ?? presets.palettes[c.palette]?.accent;
+const accentOf = (c) => c.accent ?? presets.palettes[c.palette].accent;
 const lit = (c) => document.documentElement.style.setProperty("--accent", `oklch(from ${accentOf(c)} max(l, .72) c h)`);
 
 // --- The panel. ---
 let knobs = new Map(); // path → its knob, for every value on the panel
-let lines = [];
 function reprint() {
-  lines = print(config, ctx);
+  const lines = print(edit.config, ctx);
   knobs = new Map(lines.flatMap(({ parts }) => parts).filter((p) => p.path !== undefined).map((p) => [p.path, p.knob]));
-  ui.print(lines, accentOf(config));
-  $("undo").disabled = !past.length;
-  if (!open.endsWith("+") && !knobs.has(open)) open = "field.preset";
-  ui.pressed(open);
+  ui.print(lines, accentOf(edit.config));
+  $("undo").disabled = !edit.canUndo;
+  $("redo").disabled = !edit.canRedo;
   stock();
 }
-const settle = () => ui.settle();
-const valueAt = (path) => (path === "palette" ? config.palette ?? config.accent : at(config, path));
+const valueAt = (path) => (path === "palette" ? edit.config.palette ?? edit.config.accent : at(edit.config, path));
+/** The texts of the banner, in order: the path of each. */
+const texts = () => [...knobs.keys()].filter((path) => lineIn(path) && knobs.get(path).kind === "text");
+const COARSE = matchMedia("(pointer: coarse)"); // a finger: a field in focus brings the keyboard over the page
 
-let hand = { path: null, value: null, at: 0 }; // where the wheel or a drag is, which can lie beyond what builds
 const ui = panel($("config"), {
-  open(path) { if (knobs.get(path)?.kind !== "text") reveal(path); },
+  open(path) {
+    edit.enter(path);
+    if (knobs.get(path)?.kind !== "text") reveal(path);
+  },
   type(path, text) {
-    const knob = knobs.get(path), value = KINDS[knob.kind].read(text, knob, presets);
+    const knob = knobs.get(path);
+    if (!knob) return true;
+    const value = KINDS[knob.kind].read(text, knob, presets);
     if (["name", "palette"].includes(knob.kind)) sift(text);
-    if (value !== undefined && value !== valueAt(path)) set(path, value, { picked: knob.kind === "name" ? path : null });
+    if (value !== undefined && value !== valueAt(path)) set(path, value, { typed: true, picked: knob.kind === "name" ? path : null });
     return value !== undefined;
   },
   step(path, n, scale) {
-    const knob = knobs.get(path), now = performance.now(), from = hand.path === path && now - hand.at < TOGETHER ? hand.value : valueAt(path);
-    const value = KINDS[knob.kind].step(from, n, knob, presets, scale);
-    hand = { path, value, at: now };
-    settle();
-    set(path, value, { bound: true, picked: isNumeric(knob) ? null : path });
+    const knob = knobs.get(path);
+    if (!knob) return;
+    ui.settle();
+    sift("");
+    set(path, KINDS[knob.kind].step(valueAt(path), n, knob, presets, scale), { picked: isNumeric(knob) ? null : path });
   },
-  set(path, value) { set(path, value); },
-  enter(path) {
-    const line = /^taglines\.(\d+)/.exec(path), found = line ? null : shelf.tiles.filter((t) => !t.el.hidden && t.name.startsWith(sifted));
-    if (line) {
-      change((c) => { c.taglines.splice(Number(line[1]) + 1, 0, ""); });
-      ui.focus(`taglines.${Number(line[1]) + 1}`);
-    } else if (found?.length && sifted && !["number", "text"].includes(knobs.get(path).kind)) pick(found[0]);
-    reprint();
+  set,
+  enter(path, wrong) {
+    const knob = knobs.get(path);
+    if (knob?.kind === "text" && lineIn(path)) return under(path);
+    // What is no value may be the beginning of one.
+    const found = wrong && sifted && shelf.tiles.find((t) => !t.el.hidden && t.name.startsWith(sifted));
+    if (found) pick(found);
+    else leave(path, wrong);
+    edit.enter(path);
     document.activeElement.select?.();
   },
-  leave() {
-    sift("");
-    settle();
-    if (broken && !busy) { letGo(); say(); } else reprint();
-  },
+  leave,
+  cancel(path) { edit.leave(path, { wrong: true }); sift(""); reprint(); },
   empty(path) {
-    const i = Number(path.split(".")[1]);
-    if (config.taglines.length < 2) return;
-    change((c) => { c.taglines.splice(i, 1); });
-    const to = `taglines.${Math.max(0, i - 1)}`;
-    ui.focus(to) || ui.focus(`${to}.text`);
+    const line = lineIn(path), all = texts(), i = all.indexOf(path);
+    if (!line || all.length < 2) return;
+    edit.change((c) => { drop(c, line); });
+    ui.focus(texts()[Math.max(0, i - 1)], { end: true });
   },
   add(path) {
-    const keys = shelfOf(`${path}+`, null, config, ctx).tiles;
-    if (keys.length > 1) return reveal(`${path}+`);
-    open = `${path}+`;
-    pick(keys[0]);
+    const to = `${path}+`, keys = shelfOf(to, null, edit.config, ctx).tiles;
+    if (keys.length === 1) { open = to; return pick(keys[0]); }
+    reveal(to);
+    if (!COARSE.matches) shelf.tiles[0]?.el.focus({ preventScroll: true });
   },
   more(path) {
     if (path === "taglines") {
-      change((c) => { c.taglines.push(""); });
-      return ui.focus(`taglines.${config.taglines.length - 1}`);
+      edit.change((c) => { c.taglines.push(""); });
+      return ui.focus(texts().at(-1));
     }
-    change((c) => { at(c, path).push(at(c, path).at(-1)); });
-    reveal(`${path}.${at(config, path).length - 1}`);
+    edit.change((c) => { at(c, path).push(at(c, path).at(-1)); });
+    reveal(`${path}.${at(edit.config, path).length - 1}`);
   },
-  drop(path) { change((c) => { drop(c, path); complete(c, ctx); }, { picked: path }); },
+  below: (path) => under(path),
+  drop(path) { edit.change((c) => { drop(c, path); complete(c, ctx); }, { picked: path }); },
 });
+/** `wrong` = what stands in the field and is no value. */
+function leave(path, wrong) {
+  const knob = knobs.get(path);
+  sift("");
+  edit.leave(path, { wrong: wrong !== null });
+  if (wrong !== null && knob) say(wrongWith(path, wrong, knob, presets), { bad: true });
+  reprint();
+}
+function under(path) {
+  let to;
+  edit.change((c) => { to = below(c, path, smaller(c, ctx)); });
+  ui.focus(to);
+}
 
 // --- The shelf: `open` = the path whose values are on it, or that of a block with a "+" after it, for the keys it could have. ---
 let open = "field.preset", shelf = { key: null, tiles: [] }, sifted = "";
+const stockOf = (path) => (path.endsWith("+") || knobs.has(path) ? shelfOf(path, knobs.get(path), edit.config, ctx) : null);
 /** Puts the values of a path on the shelf, if they are anything to look at. */
 function reveal(path) {
-  if (!shelfOf(path, knobs.get(path), config, ctx)?.tiles.length) return;
+  if (!stockOf(path)?.tiles.length) return;
   open = path;
-  ui.pressed(open);
   stock();
 }
 function pick({ pick: choice, opens }) {
-  const path = open;
-  settle();
-  change((c) => { choice(c); }, { from: partOf(opens ?? path), picked: opens ?? path });
-  if (opens) reveal([...knobs.keys()].find((p) => p === opens || p.startsWith(`${opens}.`)) ?? path);
+  const path = opens ?? open;
+  ui.settle();
+  sift("");
+  edit.change((c) => { choice(c); }, { path, from: partOf(path), picked: path, apart: true });
+  if (!opens) return;
+  const added = [...knobs.keys()].find((p) => p === opens || p.startsWith(`${opens}.`));
+  if (added && (COARSE.matches || !ui.focus(added))) reveal(added);
 }
 function stock() {
-  const { size: s, tiles: all } = shelfOf(open, knobs.get(open), config, ctx), key = JSON.stringify([open, all.map((t) => t.name)]);
+  let found = stockOf(open);
+  if (!found?.tiles.length) found = stockOf(open = "field.preset"); // what was open is gone
+  ui.mark(open);
+  const { size: s, tiles: all } = found, key = JSON.stringify([open, all.map((t) => t.name)]);
   if (shelf.key !== key) {
     for (const t of shelf.tiles) { seen.unobserve(t.el); URL.revokeObjectURL(t.url); }
+    sifted = "";
     shelf = { key, tiles: all.map(({ name }) => {
       const box = make("div"), t = { name, box, want: null, has: null, seen: false, url: "" };
       t.el = make("button", { type: "button", className: "tile", onclick: () => pick(t) }, box, make("span", { textContent: name }));
@@ -248,16 +239,36 @@ async function paint() {
   }
   painting = false;
 }
+$("shelf").addEventListener("keydown", (e) => {
+  const tile = e.target.closest(".tile"), all = shelf.tiles.map((t) => t.el).filter((el) => el.checkVisibility()), i = all.indexOf(tile);
+  if (i < 0) return;
+  if (e.key === "Escape") document.getElementById(open)?.focus();
+  else {
+    const here = tile.getBoundingClientRect(), middle = (el) => { const r = el.getBoundingClientRect(); return Math.hypot(r.x - here.x, r.y - here.y); };
+    const side = { ArrowDown: (r) => r.top >= here.bottom, ArrowUp: (r) => r.bottom <= here.top }[e.key];
+    const to = side ? all.filter((el) => side(el.getBoundingClientRect())).sort((a, b) => middle(a) - middle(b))[0] : { ArrowRight: all[i + 1], ArrowLeft: all[i - 1] }[e.key];
+    if (!to && !/^Arrow/.test(e.key)) return;
+    to?.focus();
+  }
+  e.preventDefault();
+});
 
 // --- The bar. ---
-$("shuffle").onclick = () => change((c) => shuffled(c, ctx), { from: "start", picked: "tagline.font" });
-$("undo").onclick = () => back(past, future);
-$("reset").onclick = () => change(start, { from: "start" });
+$("shuffle").onclick = () => {
+  const next = shuffled(edit.config, ctx);
+  edit.change(() => structuredClone(next), { from: "start", picked: "tagline.font" });
+};
+$("undo").onclick = () => { ui.settle(); edit.undo(); };
+$("redo").onclick = () => { ui.settle(); edit.redo(); };
+$("reset").onclick = () => {
+  ctx.tuned = {};
+  edit.change(start, { from: "start" });
+};
 addEventListener("keydown", (e) => {
   if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-  const key = e.key.toLowerCase();
-  if (key === "z" && !e.shiftKey) back(past, future);
-  else if (key === "y" || key === "z") back(future, past);
+  const key = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : { KeyZ: "z", KeyY: "y" }[e.code]; // by its place where the layout is not a latin one
+  if (key === "z" && !e.shiftKey) $("undo").onclick();
+  else if (key === "y" || key === "z") $("redo").onclick();
   else return;
   e.preventDefault(); // a field's own undo knows of its letters only
 });
@@ -270,42 +281,45 @@ const clip = async (text, words) => {
     say("the browser keeps its clipboard closed", { bad: true });
   }
 };
-$("copy").onclick = () => clip(sourceOf(print(built(broken ? good : config), ctx)), "banner.config.mjs is in the clipboard");
-$("link").onclick = () => clip(`${location.href.split("#")[0]}#${pack(built(broken ? good : config))}`, "a link to this banner is in the clipboard");
+$("copy").onclick = () => clip(sourceOf(print(built(edit.whole), ctx)), "banner.config.mjs is in the clipboard");
+$("link").onclick = () => clip(`${location.href.split("#")[0]}#${pack(built(edit.whole))}`, "a link to this banner is in the clipboard");
 const framed = self !== top; // a page inside another is seldom let download, and its address is not the one in the bar
 if (framed) {
   $("save").textContent = "copy svg";
   $("link").hidden = true;
 }
 $("save").onclick = () => {
-  if (!svg) return;
+  if (!edit.made) return;
+  const { svg } = edit.made, { taglines, size: { width } = { width: 880 } } = edit.whole;
   if (framed) return clip(svg, "banner.svg is in the clipboard");
   const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
   make("a", { download: "banner.svg", href: url }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  const alt = good.taglines.map((l) => (typeof l === "string" ? l : l.text)).join(", ").replace(/\s+/g, " ").replace(/[&"<>]/g, "");
-  const tag = `<img src="banner.svg" width="${good.size?.width ?? 880}" alt="${alt}">`;
+  const alt = taglines.map((t) => linesOf(t).map(textOf).join(" ")).join(", ").replace(/\s+/g, " ").replace(/[&"<>]/g, "").trim();
+  const tag = `<img src="banner.svg" width="${width}" alt="${alt}">`;
   say(tag, { stay: true, more: make("button", { type: "button", textContent: "copy", onclick: () => clip(tag, "it is in the clipboard, for the README") }) });
 };
 
 // --- What was here before, or came with a link. ---
+const KEPT = "ascii-banner sandbox";
 function keep(c) {
   try { localStorage.setItem(KEPT, JSON.stringify(c)); } catch { /* a private window, or a frame without storage */ }
 }
 function kept() {
   try { return JSON.parse(localStorage.getItem(KEPT)); } catch { return null; }
 }
-/** Takes the config of the address, if it has one: undo goes back to one's own. */
+/** Takes a link's config out of the address, or a reload would bring it back over one's own changes. */
+const clean = () => { if (location.hash) history.replaceState(null, "", location.pathname + location.search); };
+/** Shows the config of the address, if it has one. One's own stays kept until that is changed, and undo goes back to it. */
 function arrive() {
-  const linked = location.hash.length > 1 && known(unpack(location.hash.slice(1)), ctx);
-  if (!linked) return false;
-  history.replaceState(null, "", location.pathname + location.search); // or a reload would bring it back over one's own changes
-  change(() => linked, { from: "start" });
-  return true;
+  if (location.hash.length < 2) return;
+  const linked = known(unpack(location.hash.slice(1)), ctx);
+  if (linked) return edit.open(linked, { visiting: true });
+  clean();
+  say("no banner in this link: it may have been cut off", { bad: true });
 }
-const mine = known(kept(), ctx);
-if (mine) config = mine;
-lit(config);
-if (!arrive()) draw({ from: "start" });
+edit.open(known(kept(), ctx) ?? start());
+arrive();
+lit(edit.config);
 addEventListener("hashchange", arrive);
-if (!framed && matchMedia("(hover: hover)").matches) ui.focus("taglines.0");
+if (!framed && matchMedia("(hover: hover)").matches) ui.focus(texts()[0], { all: true });

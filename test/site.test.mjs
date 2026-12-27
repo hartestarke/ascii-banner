@@ -143,6 +143,7 @@ test("what goes wrong is told, and the next one is built", async () => {
   for (const [message, error] of [
     [{ config: { field: { preset: "honeycom" } } }, /^field\.preset: must be one of .*did you mean "honeycomb"\?$/],
     [{ config: null }, /expected an object/],
+    [{ config: { field: { fontSize: 4, rowPitch: 5, fps: 30, loopSeconds: 60 } } }, /^1800 frames of 17616 cells are too many: /],
     [{ ask: "fonts" }, /knows no ask "fonts"/],
     [{ config: { ...still, tagline: { font: "./my.flf" } } }, /^tagline\.font: cannot read \/my\.flf \(this site has no such file\)$/],
     [{ config: { ...still, tagline: { font: "offline.flf" } } }, /^tagline\.font: cannot read \/offline\.flf \(no connection: fetch failed\)$/],

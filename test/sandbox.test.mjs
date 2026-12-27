@@ -6,8 +6,8 @@ import { test } from "node:test";
 import { DEFAULTS, resolveConfig } from "../src/config.mjs";
 import { buildBanner } from "../src/index.mjs";
 import { listAll } from "../src/presets.mjs";
-import { at, built, drop, pack, put, unpack } from "../site/config.mjs";
-import { KINDS, ROOT, START, choose, complete, known, mend, missing, print, shuffled, sourceOf, stepOf, valuesOf } from "../site/knobs.mjs";
+import { at, below, built, drop, lineIn, linesOf, pack, put, unpack } from "../site/config.mjs";
+import { KINDS, ROOT, START, choose, complete, known, mend, missing, print, shuffled, smaller, sourceOf, stepOf, valuesOf, wrongWith } from "../site/knobs.mjs";
 import { shelfOf, sweep } from "../site/shelves.mjs";
 
 const ctx = { presets: JSON.parse(JSON.stringify(listAll())) }; // as it comes from the worker, without functions
@@ -24,7 +24,7 @@ function crowded(config = start()) {
 }
 
 test("what the panel prints is the config, whatever is in it", async () => {
-  for (const config of [start(), crowded(), choose(start(), "field.preset", "solid", ctx), choose(start(), "field.preset", "waves", ctx), { ...start(), taglines: ['"quoted"\n\\', { text: "b", font: "plain" }] }]) {
+  for (const config of [start(), crowded(), choose(start(), "field.preset", "solid", ctx), choose(start(), "field.preset", "waves", ctx), { ...start(), taglines: ['"quoted"\n\\', { text: "b", font: "plain" }] }, { ...start(), taglines: [["a", { text: "b", font: "plain" }, "c"], "d"] }]) {
     assert.deepEqual(await read(sourceOf(print(config, ctx))), config);
     assert.deepEqual(unpack(pack(config)), config);
   }
@@ -102,15 +102,20 @@ test("a pick makes room for itself", async () => {
   choose(c, "tagline.depth.size", 3, ctx);
   const failed = () => { try { resolveConfig(c); return ""; } catch (e) { return e.message; } };
   const { message } = await assert.rejects(buildBanner(c)).then(() => buildBanner(c)).catch((e) => e);
-  assert.equal(mend(c, message, "tagline.font", ctx), "tagline.depth", "letters of thin strokes have no sides");
+  const out = mend(c, message, "tagline.font", ctx);
+  assert.equal(out.path, "tagline.depth", "letters of thin strokes have no sides");
+  out.without(c);
   await buildBanner(c);
   choose(c, "tagline.depth.size", 3, ctx);
   choose(c, "tagline.font", "plain", ctx);
   assert.deepEqual(c.tagline.depth, { size: 0 });
   choose(c, "field.dither", 4, ctx);
   choose(c, "field.cells", "shape", ctx);
-  assert.equal(mend(c, failed(), "field.cells", ctx), "field.dither");
-  assert.equal(failed(), "");
+  const { path, without } = mend(c, failed(), "field.cells", ctx);
+  assert.equal(path, "field.dither");
+  without(c);
+  without(c);
+  assert.equal(failed(), "", "it can be said twice");
   assert.equal(mend(c, "field.preset: no", "field.cells", ctx), null, "what is always there stays");
 
   choose(c, "field.fps", 5, ctx);
@@ -122,8 +127,11 @@ test("a pick makes room for itself", async () => {
 
 test("a value is typed, and goes up and down", () => {
   const { number, name, palette, colour, text } = KINDS, knob = { step: 0.05, min: 0, max: 1 };
-  assert.deepEqual(["0,5", " .25 ", "", "x", "1e999"].map((t) => number.read(t)), [0.5, 0.25, undefined, undefined, undefined]);
+  assert.deepEqual(["0,5", " .25 ", "", "x", "1e999"].map((t) => number.read(t, {})), [0.5, 0.25, undefined, undefined, undefined]);
   assert.deepEqual([number.step(0.3, 1, knob), number.step(0.98, 1, knob), number.step(0.3, 1, knob, null, 0.1), number.step(3, -9, { step: 1, integer: true, min: 0 }), number.step(8, 1, { step: 1, integer: true }, null, 0.1)], [0.35, 1, 0.305, 0, 9]);
+  const rows = { kind: "number", step: 1, min: 3, max: 24, integer: true }, most = { kind: "number", step: 0.1, min: 0, most: 60 }, speed = { kind: "number", step: 1, most: 100, integer: true };
+  assert.deepEqual([number.read("2", rows), number.read("5.5", rows), number.read("24", rows), number.read("61", most), number.step(59.9, 5, most), number.read("-7", speed), number.read("-101", speed)], [undefined, undefined, 24, undefined, 60, -7, undefined]);
+  assert.deepEqual([wrongWith("tagline.rows", "99", rows, ctx.presets), wrongWith("a", " ", most, ctx.presets), wrongWith("b", "x", speed, ctx.presets)], ["tagline.rows: must be a whole number from 3 to 24, got 99", "a: must be a number from 0 to 60, got nothing", "b: must be a whole number between -100 and 100, got x"]);
   const fonts = { kind: "name", values: "fonts" };
   assert.deepEqual([name.read(" Sans", fonts, ctx.presets), name.read("san", fonts, ctx.presets), name.read("false", { values: [true, false] }), name.read(". : #", { values: "glyphSets", free: true }, ctx.presets)], ["sans", undefined, false, ". : #"]);
   assert.equal(name.step(valuesOf(fonts, ctx.presets).at(-1), 1, fonts, ctx.presets), valuesOf(fonts, ctx.presets)[0]);
@@ -145,6 +153,87 @@ test("a line gets a look of its own and loses it", () => {
   c.taglines.push("  ");
   assert.deepEqual(built(c).taglines, ["your project"], "a line nobody has written yet is not built");
   assert.equal(at(c, "taglines.1"), "  ");
+});
+
+test("a small line stands under the name", async () => {
+  const c = start(), under = below(c, "taglines.0", { font: "plain" });
+  assert.equal(under, "taglines.0.1.text");
+  assert.deepEqual(built(c).taglines, ["your project"], "not before it is written");
+  put(c, under, "a line about it");
+  assert.deepEqual(c.taglines, [["your project", { text: "a line about it", font: "plain" }]]);
+  assert.match((await buildBanner(c)).svg, /a line about it/);
+  put(c, below(c, "taglines.0.0", {}), "between");
+  put(c, "taglines.0.0.depth", 3);
+  assert.deepEqual(c.taglines[0].map((l) => l.text), ["your project", "between", "a line about it"]);
+  assert.deepEqual([...values(c).map((p) => p.path).filter(lineIn), ...buttons(c, "below"), ...buttons(c, "drop").filter(lineIn)],
+    ["taglines.0.0.text", "taglines.0.0.depth", "taglines.0.1.text", "taglines.0.2.text", "taglines.0.2.font", "taglines.0.2", "taglines.0.0.depth", "taglines.0.0", "taglines.0.1", "taglines.0.2.font", "taglines.0.2"]);
+  assert.deepEqual(known(unpack(pack(c)), ctx).taglines, c.taglines);
+  put(c, below(c, "taglines.0.2", smaller(c, ctx)), "small");
+  assert.deepEqual(c.taglines[0].at(-1), { text: "small", rows: 4 });
+  choose(c, "tagline.font", "block", ctx);
+  assert.deepEqual([c.taglines[0].at(-1), smaller(c, ctx)], [{ text: "small", font: "plain" }, { font: "plain" }], "and in a font without rows");
+  for (const path of ["taglines.0.1", "taglines.0.0.depth", "taglines.0.1", "taglines.0.1"]) drop(c, path);
+  assert.deepEqual(c.taglines, ["your project"], "one line is no list");
+  assert.deepEqual([missing(c, "taglines.0", ctx).some(({ key }) => key === "depth"), missing({ ...c, taglines: [["a", { text: "b", font: "plain" }]] }, "taglines.0.1", ctx).some(({ key }) => key === "depth")], [true, false], "plain text has no sides");
+});
+
+test("a line of its own depth has the same looks", async () => {
+  const c = start(), shelf = () => shelfOf("taglines.0.depth", { kind: "number" }, c, ctx).tiles;
+  choose(c, "taglines.0.depth", 3, ctx);
+  assert.deepEqual([c.tagline.depth.size, c.tagline.depth.sway], [0, 0.6], "how it stands is said for all letters");
+  assert.equal(shelf().find((t) => t.now).name, "sways");
+  shelf().find((t) => t.name === "from the left").pick(c);
+  assert.deepEqual([c.taglines[0].depth, c.tagline.depth.size, c.tagline.depth.turn], [3, 0, -1]);
+  assert.equal(shelf().find((t) => t.now).name, "from the left");
+  await buildSmall(c);
+  drop(c, "taglines.0.depth");
+  assert.deepEqual(complete(c, ctx).tagline.depth, { size: 0 });
+});
+
+test("a look that moves again brings back the reveal the still one took", () => {
+  const c = start(), own = { ...ctx, moving: structuredClone(c.reveal) }, pick = (name) => shelfOf("tagline.depth.size", { kind: "number" }, c, own).tiles.find((t) => t.name === name).pick(c);
+  pick("still, no reveal");
+  assert.equal(c.reveal.preset, "none");
+  pick("sways");
+  assert.deepEqual(c.reveal, own.moving);
+  choose(c, "reveal.preset", "none", own);
+  choose(c, "tagline.depth.size", 0, own);
+  pick("still");
+  assert.equal(c.reveal.preset, "none", "but not one that was taken out by itself");
+});
+
+test("a preset comes back as it was tuned, and the text to where it stood", () => {
+  const own = { ...ctx, tuned: {} }, c = start(), { options } = c.field;
+  choose(c, "field.options.size", 0.08, own);
+  choose(c, "tagline.fill", 0.7, own);
+  choose(c, "field.preset", "eye", own);
+  choose(c, "field.preset", "honeycomb", own);
+  assert.deepEqual([c.field.options, c.tagline.fill, c.tagline.x], [{ ...options, size: 0.08 }, 0.7, 0.5]);
+  choose(c, "reveal.options.lanes", 5, own);
+  choose(c, "reveal.preset", "wipe", own);
+  assert.deepEqual(c.reveal.options, ctx.presets.reveals.wipe.options);
+  choose(c, "reveal.preset", "decrypt", own);
+  assert.equal(c.reveal.options.lanes, 5);
+});
+
+test("a banner's size is picked from the common ones", async () => {
+  const c = start();
+  choose(c, "size", { width: 700, height: 200 }, ctx);
+  const { tiles } = shelfOf("size.width", { kind: "number" }, c, ctx);
+  assert.deepEqual([tiles[0].name, tiles[0].now, tiles.at(-1).name], ["700 x 200", true, "1280 x 640, social preview"]);
+  tiles.at(-1).pick(c);
+  assert.deepEqual(c.size, { width: 1280, height: 640 });
+  assert.equal((await buildBanner(tiles[1].config)).stats.size, "880x240");
+});
+
+test("a stranger's numbers stay within what a browser bears", () => {
+  const c = known({ size: { width: 1e9, height: 5 }, taglines: ["x".repeat(5000), ...Array(500).fill("y"), Array(500).fill("z")], field: { preset: "waves", fps: 1e9, fontSize: 0.001, loopSeconds: "9", options: { drive: 1e12, waves: [{ fx: 1e99, fy: "a", k: 1 }, 5] } },
+    tagline: { font: "toString", rows: 1e6 }, reveal: { preset: "scramble", options: { noiseFrames: 99999, burst: -4, lead: NaN } } }, ctx);
+  assert.deepEqual(c.size, { width: 2000, height: 40 });
+  assert.ok(c.taglines.length <= 24 && c.taglines[0].length === 400 && c.taglines.every((t) => linesOf(t).length <= 24));
+  assert.deepEqual([c.field.fps, c.field.fontSize, c.field.loopSeconds, c.tagline.font, c.tagline.rows], [30, 4, undefined, "sans", 24]);
+  assert.deepEqual([c.field.options.drive, c.field.options.waves], [48, [{ fx: 100, fy: 0.55, k: 1 }, { fx: -0.35, fy: 0.95, k: -1 }]]);
+  assert.deepEqual([c.reveal.options.noiseFrames, c.reveal.options.burst, c.reveal.options.lead], [120, 0, 16]);
 });
 
 test("of a stranger's config only values come through", async () => {
