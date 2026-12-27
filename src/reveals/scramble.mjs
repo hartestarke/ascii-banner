@@ -30,7 +30,7 @@ export default {
   },
 
   render(ctx) {
-    const { o, cfg, layout, figs, pool, H, CUT, esc, num, num2, fill, jitter, runs, wrap, delays } = ctx;
+    const { o, cfg, layout, figs, pool, H, CUT, esc, num, num2, tint, jitter, runs, wrap, delays } = ctx;
     const { TROWS, maxCols, TFONT, TPX, TPY, rowY, TDUR, NT } = layout;
 
     // Geometry in whole tagline columns, so a window never slices a glyph.
@@ -97,7 +97,7 @@ export default {
           strip += `<text class="tg nz" y="${num(rowY(i) + k * STRIP)}">${esc(noise)}</text>`;
         }
         lines.push(
-          win(i, `n${i}`, `<g class="st">${strip}</g>`) +
+          win(i, `n${i}`, `<g class="st"${tint.attr(i)}>${strip}</g>`) +
           win(i, "s", `<text class="tg tx" y="${num(rowY(i))}">${runs(row)}</text>`),
         );
         cutLines.push(win(i, `m${i}`, `<text class="tg" y="${num(rowY(i))}">${esc(row)}</text>`));
@@ -125,7 +125,7 @@ export default {
     return {
       defs: clips,
       css:
-        `.nz{${fill(o.noiseAlpha)}}\n${frontCss}\n${delays("d")}\n` +
+        `.nz{${tint.css(o.noiseAlpha)}}\n${frontCss}\n${delays("d")}\n` +
         `.st{animation:nk ${num2(o.noiseFrames / cfg.reveal.fps)}s steps(${o.noiseFrames}) infinite}\n` +
         `@keyframes nk{to{transform:translateY(${-o.noiseFrames * STRIP}px)}}`,
       overlay: overlay.join("\n"),

@@ -35,7 +35,7 @@ export default {
   },
 
   render(ctx) {
-    const { o, cfg, layout, figs, pool, H, CUT, esc, num, num2, fill, jitter, runs, wrap, textRows, knockRows, delays, pct } = ctx;
+    const { o, cfg, layout, figs, pool, H, CUT, esc, num, num2, tint, jitter, runs, wrap, textRows, knockRows, delays, pct } = ctx;
     if (!figs.length) return EMPTY;
     const { maxCols, TFONT, TPX, TPY, rowY, SLOT_T, TDUR, NT, tickT } = layout;
     const S = cfg.reveal.seconds;
@@ -101,7 +101,7 @@ export default {
             strip += `<text class="tg dcz" y="${num(rowY(i) + k * STRIP)}">${esc(noise)}</text>`;
           }
           body += win(j, p, "dcl", `<text class="tg tx" y="${num(rowY(i))}">${runs(part)}</text>`) +
-            win(j, p, `dcr${i}`, `<g class="dcn">${strip}</g>`);
+            win(j, p, `dcr${i}`, `<g class="dcn"${tint.attr(i)}>${strip}</g>`);
         }
       });
       overlay.push(wrap(p, `${body}<g class="dcs dcd${p}">${textRows(p)}</g>`));
@@ -128,7 +128,7 @@ export default {
       return animate(`dcf${j}`, TDUR) + keyframes(`dcf${j}`, slide) + animate(`dcb${j}`, TDUR) + keyframes(`dcb${j}`, back);
     }).join("\n");
     const css =
-      `\n.dcw,.dcs,.dck{${HIDE}}.dcz{${fill(o.noiseAlpha)}}\n${laneCss}\n` +
+      `\n.dcw,.dcs,.dck{${HIDE}}.dcz{${tint.css(o.noiseAlpha)}}\n${laneCss}\n` +
       animate("dcs", TDUR) + keyframes("dcs", [["0", HIDE], [pct(S), "transform:none"], [pct(SLOT_T), HIDE], ["100", HIDE]]) +
       animate("dck", TDUR) + keyframes("dck", [["0", "transform:none"], [pct(SLOT_T), HIDE], ["100", HIDE]]) +
       `\n${delays("dcd")}\n` +

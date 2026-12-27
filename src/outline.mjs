@@ -14,6 +14,10 @@ const ACROSS = SX * FINE, DOWN = SY * FINE;
 const PARTS = SX * SY;
 // A text cell is 0.6 em wide on a 1.2 em pitch.
 const COLS_PER_ROW = 2;
+// Characters that are meant to draw nothing: spaces and format marks.
+const INVISIBLE = /[\s\p{Cf}]/u;
+// A letter wider or taller than this many capitals is a damaged font's, or its H is.
+const MAX_REACH = 40;
 // The least a space takes, as a share of a capital's height: in cells this coarse a
 // narrow one closes up.
 const SPACE = 0.5;
@@ -21,17 +25,17 @@ const SPACE = 0.5;
 /** A face (face.mjs) from the TrueType file at `path`: `rows` text rows to a capital, drawn in the glyphs of `ink`. */
 export function outlineFace(path, name, { rows, ink }) {
   const font = loadTrueType(path, name);
-  const outline = (ch) => font.contours(font.gid(ch.codePointAt(0)));
-  const capital = Math.max(0, ...outline("H").flat().map(([, y]) => y));
-  if (!capital) throw new ConfigError(`tagline.font: ${name} has no letter H to measure its capitals by`);
+  const gid = (ch) => font.gid(ch.codePointAt(0));
+  const capital = gid("H") ? extent(font.contours(gid("H")), 1)[1] : font.capHeight;
+  if (!(capital > 0)) throw new ConfigError(`tagline.font: ${name} has no letter H to measure its capitals by`);
   const unit = capital / rows; // font units per row
   const pick = shapePicker([...INKS[ink]], { variety: 0 });
 
-  const blank = new Set(); // letters too fine to ink a single cell at this size
+  const blank = new Set(), fine = new Set();
   const cache = new Map();
   const letter = (g) => {
     if (!cache.has(g)) {
-      const drawn = raster(font.contours(g), unit);
+      const drawn = raster(font.contours(g), unit, rows, name);
       const advance = Math.max(font.advance(g) / unit, drawn.cells ? 0 : rows * SPACE);
       cache.set(g, { advance: Math.max(1, Math.round(advance * COLS_PER_ROW)), ...drawn });
     }
@@ -46,23 +50,29 @@ export function outlineFace(path, name, { rows, ink }) {
   return {
     name,
     blank,
+    fine,
+    fallback: gid("?") ? '"?"' : "missing-character",
     lay(text, missing, label) {
       const letters = [...text].map((ch) => {
-        const g = font.gid(ch.codePointAt(0));
+        const g = gid(ch);
         if (g) {
           const l = letter(g);
-          if (l.cells && !inks(l)) blank.add(ch);
+          if (!l.cells && !INVISIBLE.test(ch)) blank.add(ch);
+          if (l.cells && !inks(l)) fine.add(ch);
           return l;
         }
         missing.add(ch);
-        return letter(font.gid("?".codePointAt(0)));
+        return letter(gid("?"));
       });
       let x = 0;
       const starts = letters.map((l) => (x += l.advance) - l.advance);
       // Swashes and slants reach out of a letter's own width, at the line's ends too.
       const inked = letters.flatMap((l, i) => (l.cells ? [{ ...l, at: starts[i] + l.from }] : []));
       if (!inked.length) throw new ConfigError(`${label} renders blank in ${name}`);
-      const left = Math.min(...inked.map((l) => l.at)), cols = Math.max(...inked.map((l) => l.at + l.cols)) - left;
+      // Spaces before the first letter and after the last stay, as a figlet font keeps them.
+      const first = letters.findIndex((l) => l.cells), last = letters.findLastIndex((l) => l.cells);
+      const left = Math.min(...inked.map((l) => l.at)) - starts[first];
+      const cols = Math.max(...inked.map((l) => l.at + l.cols)) - left + x - starts[last] - letters[last].advance;
       const top = Math.max(...inked.map((l) => l.top)), height = top - Math.min(...inked.map((l) => l.top - l.height));
       const parts = new Float64Array(height * cols * PARTS);
       for (const l of inked)
@@ -73,13 +83,24 @@ export function outlineFace(path, name, { rows, ink }) {
         });
       const out = Array.from({ length: height }, (_, r) =>
         Array.from({ length: cols }, (_, c) => pick(parts.subarray((r * cols + c) * PARTS, (r * cols + c + 1) * PARTS), 0)).join(""));
-      const first = out.findIndex((r) => r.trim()), last = out.findLastIndex((r) => r.trim());
-      if (first < 0) throw new ConfigError(`${label} renders blank in ${name}`);
+      const from = out.findIndex((r) => r.trim()), to = out.findLastIndex((r) => r.trim());
+      if (from < 0) throw new ConfigError(`${label} renders blank in ${name}`);
       // The spans tile the line: a reveal that cuts it at them leaves nothing out.
       const edge = (i) => (i === 0 ? 0 : i === letters.length ? cols : Math.min(cols, Math.max(0, starts[i] - left)));
-      return { rows: out.slice(first, last + 1), rise: top - first, spans: letters.map((_, i) => [edge(i), edge(i + 1)]) };
+      return { rows: out.slice(from, to + 1), rise: top - from, spans: letters.map((_, i) => [edge(i), edge(i + 1)]) };
     },
   };
+}
+
+/** The least and the greatest x (axis 0) or y (axis 1) of some contours. */
+function extent(contours, axis) {
+  let low = Infinity, high = -Infinity;
+  for (const c of contours)
+    for (const p of c) {
+      low = Math.min(low, p[axis]);
+      high = Math.max(high, p[axis]);
+    }
+  return [low, high];
 }
 
 /**
@@ -87,14 +108,16 @@ export function outlineFace(path, name, { rows, ink }) {
  * many, the rows above the baseline and how many, and the ink in every part of
  * every cell, [0, 1]; {} for a blank.
  */
-function raster(contours, unit) {
+function raster(contours, unit, rows, name) {
   if (!contours.length) return {};
   const lines = contours.map((c) => c.map(([x, y]) => [(x / unit) * COLS_PER_ROW * ACROSS, (-y / unit) * DOWN]));
   const reach = (i, size) => {
-    const vs = lines.flat().map((p) => p[i]), low = Math.floor(Math.min(...vs) / size);
-    return [low, Math.max(1, Math.ceil(Math.max(...vs) / size) - low)];
+    const [a, b] = extent(lines, i), low = Math.floor(a / size);
+    return [low, Math.max(1, Math.ceil(b / size) - low)];
   };
   const [from, cols] = reach(0, ACROSS), [above, height] = reach(1, DOWN);
+  if (height > MAX_REACH * rows || cols > MAX_REACH * rows * COLS_PER_ROW)
+    throw new ConfigError(`tagline.font: ${name} has a letter over ${MAX_REACH} times as large as its H; the font is damaged`);
   const width = cols * ACROSS;
   const cells = new Float64Array(height * cols * PARTS);
   for (let row = 0; row < height * DOWN; row++) {

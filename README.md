@@ -407,14 +407,14 @@ export default {
 | --- | --- | --- |
 | `size.width`, `size.height` | `880`, `"auto"` | viewBox in px; the `<img>` scales it. `"auto"` = as tall as the taglines and the cards need (240 without cards); px = a fixed canvas they must fit into. Raw file size grows with width × height |
 | `accent` | `"#E62D42"` | the base hue: field, taglines and shadows default to this colour at different alphas, so the banner reads on every theme. `tagline.color` / `gradient` / `shadowColor` and `field.colors` / `gradient` override it per part |
-| `taglines` | `["hello world", "ascii banner", "make it yours"]` | lines revealed one after another; `[]` = pure field. `"\n"` breaks one into lines. A character the font lacks renders as its `?`, one it has no shape for (`+`, `=` and quotes in `ansi-shadow`) as nothing, and the build warns of both |
+| `taglines` | `["hello world", "ascii banner", "make it yours"]` | lines revealed one after another; `[]` = pure field. `"\n"` breaks one into lines. A character the font lacks renders as its `?`, one it has an empty shape for as nothing, and the build warns of both |
 
 ### `tagline`
 
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `tagline.fill` | `0.92` | the widest tagline spans at most this fraction of the width... |
-| `tagline.maxHeight` | `0.34` | ...and the letters at most this fraction of the height |
+| `tagline.maxHeight` | `null` | ...and the letters at most this fraction of the height; `null` = 0.34, or 0.55 for an outline font |
 | `tagline.x` | `0.5` | centre of each tagline as a fraction of the width; a line that would cross an edge stops `margin` columns short of it. Also where the narrower lines of a tagline sit in it: `0` = left, `1` = right. A scene with one subject moves to the side the text leaves free ([docs/fields.md](docs/fields.md#placement)) |
 | `tagline.y` | `0.5` | where the taglines sit in the height: `0` = top, `1` = bottom |
 | `tagline.margin` | `1` | columns a tagline moved aside with `x` or `y` keeps clear of the edge |
@@ -425,7 +425,7 @@ export default {
 | `tagline.shadowColor` | `null` | `#rrggbb` of the shadow glyphs, still at `shadowAlpha`; `null` = as the letters |
 | `tagline.knockout` | `6` | px of field cleared around the letters; `0` = off |
 | `tagline.font` | `"ansi-shadow"` | a bundled font (`ascii-banner fonts` lists them) or a path to any `.flf` or `.ttf`, relative to the config file; an unknown name fails with the list. `ansi-shadow`, the block faces, `marquee`, `speed`, `neon` and `horror` are caps only |
-| `tagline.shadow` | `null` | a shadow cast down and to the right by a font that has none drawn in: `"line"` (`═║╔╗╚╝`, as ANSI Shadow has it), `"shade"` (`░`) or `"none"`; `null` = the font's default, `"line"` for `marquee`, else `"none"` |
+| `tagline.shadow` | `null` | the letters' shadow, down and to the right, in place of the font's own: `"line"` (`═║╔╗╚╝`, as ANSI Shadow has it), `"shade"` (`░`) or `"none"`; `null` = the font's own (`ansi-shadow`, `blocks-shadow`, `blocks-3d` and `marquee` have one) |
 | `tagline.rows` | `null` | outline fonts: text rows of a capital, 3 to 24; more = finer letters in smaller type; `null` = the font's default, 6 to 9 |
 | `tagline.ink` | `null` | outline fonts: what the letters are drawn with: `"blocks"` (quarter blocks), `"solid"` (whole `█` cells) or `"ascii"`; `null` = `"blocks"` |
 | `tagline.layout` | `null` | figlet fonts: glyph spacing: `"full"` (butted), `"fit"` (moved until they touch), `"smush"` (merged where they touch), `"header"` (as the `.flf` says); `null` = the font's default: `"full"` for `ansi-shadow` and the block faces, `"header"` for the FIGlet fonts and paths |

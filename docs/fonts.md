@@ -49,8 +49,8 @@ lines of all taglines share one baseline.
 
 Text rows of a capital, 3 to 24; `null` = the font's default from the table, 7
 for a font of your own. More rows draw finer letters, in smaller type: the line
-still has to fit `tagline.fill` and `tagline.maxHeight`. Below 6 px of type the
-build warns. Thin strokes (`neon`, handwriting) want 8 or more. A character too
+still has to fit `tagline.fill` and `tagline.maxHeight` (0.55 of the height for
+outline fonts unless you set it). Below 6 px of type the build warns. Thin strokes (`neon`, handwriting) want 8 or more. A character too
 fine to show at the chosen size is named in a warning.
 
 ### `tagline.ink`
@@ -62,15 +62,16 @@ fine to show at the chosen size is named in a warning.
 
 ## `tagline.shadow`
 
-A shadow cast one column right and one row down, by an outline font or a figlet
-one that has none drawn in:
+The letters' shadow, one column right and one row down, for any font. It takes the
+place of one the font has drawn in:
 
 - `"line"`: box-drawing strokes along the right and lower edges, as in ANSI Shadow.
 - `"shade"`: a soft `░`.
-- `"none"`; `null` = the font's default, `"line"` for `marquee` and `"none"` for the others.
+- `"none"`: the letters alone; `ansi-shadow` then is plain solid blocks.
+- `null` (the default): the font's own. `ansi-shadow`, `blocks-shadow` and
+  `blocks-3d` have one drawn in, `marquee` casts a `"line"`, the others have none.
 
-It is drawn at `tagline.shadowAlpha` in `tagline.shadowColor`. `ansi-shadow`,
-`blocks-shadow` and `blocks-3d` have their own and take no other.
+It is drawn at `tagline.shadowAlpha` in `tagline.shadowColor`.
 
 ## `tagline.gradient`
 

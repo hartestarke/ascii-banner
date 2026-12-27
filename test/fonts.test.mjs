@@ -8,6 +8,7 @@ import { loadFace, layTaglines } from "../src/face.mjs";
 import { BUNDLED_FONTS, OUTLINE_DEFAULTS, isOutlineFont, packagePath } from "../src/fonts.mjs";
 import { BUNDLED_GLYPHS, ConfigError, assetPaths, resolveConfig } from "../src/config.mjs";
 import { buildBanner } from "../src/index.mjs";
+import { stackLines } from "../src/layout.mjs";
 import { REVEAL_PRESETS } from "../src/reveals/index.mjs";
 import { NO_SHADOW, castShadow } from "../src/shadow.mjs";
 import { loadTrueType } from "../src/truetype.mjs";
@@ -129,12 +130,67 @@ test("settings of the other kind of font, and values out of range, are config er
   rejects({ font: "sans", rows: 7.5 }, /tagline\.rows/);
   rejects({ font: "sans", ink: "oil" }, /tagline\.ink: must be one of/);
   rejects({ font: "sans", shadow: "long" }, /tagline\.shadow: must be one of/);
-  rejects({ font: "ansi-shadow", shadow: "line" }, /has a shadow drawn in/);
   rejects({ gradient: ["#ffffff"] }, /tagline\.gradient/);
   rejects({ color: "#ffffff", gradient: ["#ffffff", "#000000"] }, /not both/);
   const t = resolveConfig({ tagline: { font: "./My.TTF" } }).tagline;
-  assert.deepEqual([t.rows, t.ink, t.shadow], [OUTLINE_DEFAULTS.rows, OUTLINE_DEFAULTS.ink, NO_SHADOW]);
-  assert.equal(resolveConfig({ tagline: { font: "marquee", shadow: "none" } }).tagline.shadowGlyphs, "");
+  assert.deepEqual([t.rows, t.ink, t.shadow], [OUTLINE_DEFAULTS.rows, OUTLINE_DEFAULTS.ink, null]);
+});
+
+test("a shadow asked for takes the place of the one drawn in", () => {
+  const rows = (own) => {
+    const { tagline } = resolveConfig({ tagline: { font: "ansi-shadow", ...own } });
+    return layTaglines(face("ansi-shadow"), ["L"], tagline)[0][0].rows;
+  };
+  assert.deepEqual(rows({}).slice(-2), ["███████╗", "╚══════╝"]);
+  assert.deepEqual(rows({ shadow: "none" }).slice(-2).map((r) => r.trimEnd()), ["██", "███████"]);
+  assert.match(rows({ shadow: "shade" }).join(""), /^[ █░]+$/);
+});
+
+test("lines keep apart when the shadow between them is taken away", async () => {
+  const { svg } = await buildBanner({ taglines: ["Joy\nFull"], tagline: { font: "ansi-shadow", shadow: "none" }, field: { preset: "none" }, reveal: { preset: "none" } });
+  const ys = [...svg.matchAll(/<text class="tg tx" y="([\d.]+)"/g)].map((m) => +m[1]);
+  assert.equal(ys.length, 10); // five rows a line, and a wider step between the two
+  assert.ok(ys[5] - ys[4] > 1.5 * (ys[4] - ys[3]));
+});
+
+test("spaces round a line keep their width", () => {
+  const f = face("sans"), plain = lay(f, "you").rows[0].length;
+  const [before, after] = [lay(f, "  you"), lay(f, "you  ")];
+  assert.ok(before.rows.every((r) => !r.slice(0, 6).trim()) && before.rows[0].length > plain + 6);
+  assert.equal(before.rows[0].length, after.rows[0].length);
+});
+
+test("a character with an empty glyph, or too fine a one, is told apart from one that is missing", () => {
+  const neon = face("neon", { rows: 3 }), missing = new Set();
+  neon.lay("§1 .語", missing, "");
+  assert.deepEqual([[...neon.blank], [...neon.fine], [...missing]], [["§"], ["."], ["語"]]);
+});
+
+// sans.ttf with the glyph of `ch` overwritten by a composite of `parts`.
+function patched(name, ch, parts) {
+  const bytes = Buffer.from(readFileSync(SANS));
+  const tables = {};
+  for (let i = 0; i < bytes.readUInt16BE(4); i++) tables[bytes.toString("latin1", 12 + i * 16, 16 + i * 16)] = bytes.readUInt32BE(20 + i * 16);
+  const gid = (c) => loadTrueType(SANS).gid(c.codePointAt(0));
+  const long = bytes.readInt16BE(tables.head + 50) === 1, at = tables.loca + gid(ch) * (long ? 4 : 2);
+  let o = tables.glyf + (long ? bytes.readUInt32BE(at) : bytes.readUInt16BE(at) * 2);
+  bytes.writeInt16BE(-1, o);
+  o += 10;
+  parts.forEach(({ of, scale }, i) => {
+    const more = i < parts.length - 1 ? 0x20 : 0;
+    o = bytes.writeUInt16BE(0x02 | more | (scale ? 0x08 : 0), o);
+    o = bytes.writeUInt16BE(gid(of), o);
+    o = bytes.writeUInt16BE(0, o);
+    if (scale) o = bytes.writeInt16BE(scale * 16384, o);
+  });
+  return file(name, bytes);
+}
+
+test("a glyph made of itself, or far larger than the capitals, ends in an error and not in a hang", () => {
+  const loop = patched("loop.ttf", "g", Array(8).fill({ of: "g" }));
+  assert.throws(() => lay(face(loop), "go"), (e) => e instanceof ConfigError && /damaged: a glyph of more than/.test(e.message));
+  const tiny = patched("tiny.ttf", "H", [{ of: "I", scale: 0.005 }]);
+  assert.throws(() => lay(face(tiny), "go"), (e) => e instanceof ConfigError && /over 40 times as large as its H/.test(e.message));
 });
 
 test("a cast shadow walks round the letter's right and lower edges", () => {
@@ -147,7 +203,7 @@ test("a cast shadow walks round the letter's right and lower edges", () => {
 
 test("lines share one baseline, with no more room above than the tallest needs", () => {
   const f = face("sans");
-  const laid = (...taglines) => layTaglines(f, taglines, { shadow: NO_SHADOW, missing: new Set() }).map(([l]) => l.rows);
+  const laid = (...taglines) => layTaglines(f, taglines, { shadow: null, shadowGlyphs: "" }).map(([l]) => l.rows);
   const [low, high] = laid("no", "do");
   assert.equal(low.length, high.length);
   assert.ok(!low[0].trim() && high[0].trim());
@@ -155,15 +211,33 @@ test("lines share one baseline, with no more room above than the tallest needs",
 });
 
 test("lines of one tagline never touch", () => {
-  const rows = (shadow) => layTaglines(face("slab"), ["Burn\nafter"], { shadow, missing: new Set() })[0][0].rows;
-  assert.equal(rows(NO_SHADOW).at(-1).trim(), "");
-  assert.match(rows("line").at(-1), /═/);
+  const stacked = (font, text) => stackLines(layTaglines(face(font), [text], { shadow: null, shadowGlyphs: "" }), 0, true)[0];
+  for (const [font, text] of [["slab", "Burn\nafter"], ["poster", "Joy\nFull"], ["slab", "Joy\nBill"]]) {
+    const { rows, lines } = stacked(font, text);
+    const below = lines[1].from, [over, under] = [rows[below - 1], rows[below]];
+    assert.ok([...over].every((c, i) => c === " " || !under.slice(Math.max(0, i - 1), i + 2).trim()), `${font} ${text}`);
+  }
+  // Nothing to keep apart: no row is spent.
+  const { rows, lines } = stacked("sans", "Hi\nno");
+  assert.equal(lines[1].from, lines[0].height);
+  assert.ok(rows.length <= 2 * lines[0].height);
 });
 
 test("marks ANSI Shadow lacks are as tall as its letters", () => {
   const f = face("ansi-shadow");
   assert.deepEqual(lay(f, "|").rows, ["██╗", "██║", "██║", "██║", "██║", "╚═╝"]);
   assert.equal(lay(f, "{A}").rows.length, lay(f, "A").rows.length);
+});
+
+test("noise under a gradient has the colour of the row it stands in for", async () => {
+  for (const [preset, cls] of [["scramble", "st"], ["decrypt", "dcn"]]) {
+    const { svg } = await buildBanner({
+      taglines: ["HELLO\nWORLD"], tagline: { font: "sans", gradient: ["#00cc00", "#0000ff"] }, field: { preset: "none" }, reveal: { preset, seconds: 1, hold: 1 },
+    });
+    const fills = [...svg.matchAll(new RegExp(`<g class="${cls}" fill="#00(..)(..)">`, "g"))].map((m) => [parseInt(m[1], 16), parseInt(m[2], 16)]);
+    assert.ok(fills.length > 10 && fills[0][0] > 190 && fills.at(-1)[1] > 230, preset);
+    assert.ok(!/\.(nz|dcz)\{fill:/.test(svg), preset);
+  }
 });
 
 test("a gradient colours the letters in every reveal; without one nothing of it is written", async () => {

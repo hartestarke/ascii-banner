@@ -16,6 +16,7 @@ import { bakeField, cellBrightness, fieldFocus, fieldGrid } from "./field.mjs";
 import { layTaglines, loadFace } from "./face.mjs";
 import { isOutlineFont } from "./fonts.mjs";
 import { layoutTaglines, stackLines } from "./layout.mjs";
+import { dimGlyphs } from "./shadow.mjs";
 import { exitTime, num2, renderReveal, renderSvg } from "./svg.mjs";
 
 export { ConfigError, DEFAULTS, NO_FIELD, PRESET_GAMMA, assetPaths, resolveConfig } from "./config.mjs";
@@ -95,7 +96,8 @@ function trimRow(r, f, holes) {
 /** Resolve, check and render a config; relative paths resolve against `baseDir` (default cwd), the cards' snapshot is `dataPath` (absolute) or the config's `data`. */
 export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
   const t0 = performance.now();
-  const base = resolveConfig(userConfig, { baseDir });
+  const resolved = resolveConfig(userConfig, { baseDir });
+  const base = { ...resolved, tagline: { ...resolved.tagline, shadowGlyphs: dimGlyphs(resolved.tagline) } };
   const paths = assetPaths(base);
   const warnings = [];
   // The font's characters: renderCard turns GitHub text outside them into "?"
@@ -110,12 +112,15 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
   const { W, H, header } = blocks;
   const face = loadFace(paths.tagline, base.tagline.font, base.tagline);
   const missing = new Set();
-  const laid = stackLines(layTaglines(face, base.taglines, { shadow: base.tagline.shadow, missing }), base.tagline.x);
+  const outline = isOutlineFont(base.tagline.font);
+  // A shadow holds the lines apart by itself, and a figlet font has its spacing drawn in, unless its shadow was taken away.
+  const apart = !base.tagline.shadowGlyphs && (outline || base.tagline.shadow !== null);
+  const laid = stackLines(layTaglines(face, base.taglines, resolved.tagline, { missing }), base.tagline.x, apart);
   const figs = laid.map((l) => l.rows);
-  if (missing.size) warnings.push(`tagline font has no glyph for ${show(missing)}; drawn as its "?" glyph`);
+  if (missing.size) warnings.push(`tagline font has no glyph for ${show(missing)}; drawn as its ${face.fallback} glyph`);
   const blank = [...new Set(base.taglines.join(""))].filter((ch) => face.blank.has(ch));
-  if (blank.length) warnings.push(`tagline font ${JSON.stringify(base.tagline.font)} draws nothing for ${show(blank)}; ` +
-    (isOutlineFont(base.tagline.font) ? `they are too fine at tagline.rows ${base.tagline.rows}: raise it` : `pick a font that has it (ascii-banner fonts --sample "...")`));
+  if (blank.length) warnings.push(`tagline font ${JSON.stringify(base.tagline.font)} draws nothing for ${show(blank)}; pick a font that has it (ascii-banner fonts --sample "...")`);
+  if (face.fine.size) warnings.push(`${show(face.fine)} in tagline font ${JSON.stringify(base.tagline.font)} is too fine to show at tagline.rows ${base.tagline.rows}; raise it`);
 
   // The taglines live in the header block, always at the top left.
   const headerCfg = { ...base, size: { width: header.w, height: header.h } };
@@ -236,7 +241,7 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
   }
 
   if (layout.TFONT > 0 && layout.TFONT < MIN_TAGLINE_PX)
-    warnings.push(`tagline font is ${layout.TFONT} px; ${layout.tooTall ? "raise tagline.maxHeight or size.height" : "raise size.width, tagline.fill or shorten taglines"}`);
+    warnings.push(`tagline font is ${layout.TFONT} px; ${layout.tooTall ? "raise tagline.maxHeight or size.height" : "raise size.width, tagline.fill or shorten taglines"}${outline ? ", or lower tagline.rows" : ""}`);
   const svg = renderSvg(cfg, g, field, layout, reveal, fontBytes.toString("base64"), cards);
 
   const raw = Buffer.byteLength(svg);

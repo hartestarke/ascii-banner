@@ -91,26 +91,26 @@ export default {
       let cursor = "";
       let knockCursor = "";
       if (o.cursor) {
-        // It stands on the first line and moves down to the others.
-        const { from: top, height } = typing[0];
-        const go = (l, col) => {
-          const down = (typing[l].from - top) * TPY;
-          return down ? `transform:translate(${num2(col * TPX)}px,${num2(down)}px)` : tx(col * TPX);
-        };
-        const place = (k) => (landed[k] < 0 ? go(0, Math.max(0, typing[0].spans[0][0])) : go(strokes[landed[k]].l, strokes[landed[k]].end));
-        const stops = [["0", `opacity:1;${place(0)}`]];
-        for (let k = 1; k < NT; k++) if (place(k) !== place(k - 1)) stops.push([pct(tickT(k)), place(k)]);
-        stops.push([pct(S), `${several ? place(NT) : tx(cols * TPX)};opacity:${o.blink > 0 ? 1 : 0}`]);
-        if (o.blink > 0)
-          for (let j = 1, t = S + o.blink / 2; t < SLOT_T - 1e-9; j++, t = S + (j * o.blink) / 2)
-            stops.push([pct(t), `opacity:${j % 2 ? 0 : 1}`]);
-        stops.push([pct(SLOT_T), "opacity:0"], ["100", "opacity:0"]);
-        css += animate(`twc${p}`, TDUR) + keyframes(`twc${p}`, stops);
-        // One <text> for the whole height of a line: the x/y lists place a glyph per row.
-        const block = (cls) =>
-          `<g class="twc twc${p} twd${p}"><text class="${cls}" x="${Array(height).fill(0).join(" ")}" y="${Array.from({ length: height }, (_, i) => num(rowY(top + i))).join(" ")}">${esc(o.cursor.repeat(height))}</text></g>`;
-        cursor = block("tg tx");
-        knockCursor = block("tg");
+        // Every line has a cursor of its own, which shows while that line is typed.
+        const spot = (k) => (landed[k] < 0 ? { l: 0, end: Math.max(0, typing[0].spans[0][0]) } : strokes[landed[k]]);
+        typing.forEach(({ from: top, height }, l) => {
+          const id = several ? `${p}_${l}` : `${p}`;
+          const place = (k) => (spot(k).l !== l ? "opacity:0" : `${several ? "opacity:1;" : ""}${tx(spot(k).end * TPX)}`);
+          const stops = [["0", several ? place(0) : `opacity:1;${place(0)}`]];
+          for (let k = 1; k < NT; k++) if (place(k) !== place(k - 1)) stops.push([pct(tickT(k)), place(k)]);
+          const stays = o.blink > 0 && l === typing.length - 1; // once settled, at the end of the last line
+          stops.push([pct(S), `${tx((several ? typing[l].spans.at(-1)[1] : cols) * TPX)};opacity:${stays ? 1 : 0}`]);
+          if (stays)
+            for (let j = 1, t = S + o.blink / 2; t < SLOT_T - 1e-9; j++, t = S + (j * o.blink) / 2)
+              stops.push([pct(t), `opacity:${j % 2 ? 0 : 1}`]);
+          stops.push([pct(SLOT_T), "opacity:0"], ["100", "opacity:0"]);
+          css += animate(`twc${id}`, TDUR) + keyframes(`twc${id}`, stops);
+          // One <text> for the whole height of a line: the x/y lists place a glyph per row.
+          const block = (cls) =>
+            `<g class="twc twc${id} twd${p}"><text class="${cls}" x="${Array(height).fill(0).join(" ")}" y="${Array.from({ length: height }, (_, i) => num(rowY(top + i))).join(" ")}">${esc(o.cursor.repeat(height))}</text></g>`;
+          cursor += block("tg tx");
+          knockCursor += block("tg");
+        });
       }
       overlay.push(wrap(p, windows.map((win) => win(rowText)).join("") + cursor));
       if (CUT > 0) cuts.push(wrap(p, windows.map((win) => win(rowKnock)).join("") + knockCursor));

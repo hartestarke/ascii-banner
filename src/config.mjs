@@ -41,8 +41,8 @@ export const DEFAULTS = {
   taglines: ["hello world", "ascii banner", "make it yours"],
   tagline: {
     fill: 0.92, // the widest tagline spans at most this fraction of the width...
-    maxHeight: 0.34, // ...and the letters at most this fraction of the height — short
-    // lines would otherwise grow until the knockout swallows the field
+    maxHeight: null, // ...and the letters at most this fraction of the height: short lines would otherwise
+    // grow until the knockout swallows the field; null = MAX_HEIGHT of the font's kind
     x: 0.5, // centre of each tagline as a fraction of the width, and where the narrower lines of one sit in it: 0 = left, 1 = right
     y: 0.5, // where the taglines sit in the height: 0 = top, 1 = bottom
     margin: 1, // columns a tagline moved aside with x or y keeps clear of the edge
@@ -53,7 +53,7 @@ export const DEFAULTS = {
     shadowColor: null, // #rrggbb of the shadow strokes, still at shadowAlpha; null = as the letters
     knockout: 6, // stroke px the field is cleared around the letters; 0 = off
     font: "ansi-shadow", // BUNDLED_FONTS name, or a path to any .flf or .ttf
-    shadow: null, // cast on a font that has none drawn in: one of SHADOWS or "none"; null = the font's default
+    shadow: null, // one of SHADOWS or "none", in place of the font's own; null = the font's own, drawn in or its default
     layout: null, // figlet fonts: one of LAYOUTS; null = the font's default
     shadowGlyphs: null, // figlet fonts: glyphs drawn at shadowAlpha; null = the font's default
     rows: null, // outline fonts: text rows of a capital; null = the font's default
@@ -236,6 +236,7 @@ const NULLABLE = {
   "tagline.layout": "string",
   "tagline.shadowGlyphs": "string",
   "tagline.shadow": "string",
+  "tagline.maxHeight": "number",
   "tagline.rows": "number",
   "tagline.ink": "string",
   "tagline.gradient": "array",
@@ -438,7 +439,7 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
 
   const t = c.tagline;
   positive(t.fill, "tagline.fill");
-  positive(t.maxHeight, "tagline.maxHeight");
+  if (t.maxHeight !== null) positive(t.maxHeight, "tagline.maxHeight");
   unit(t.x, "tagline.x");
   unit(t.y, "tagline.y");
   nonNeg(t.margin, "tagline.margin");
@@ -633,6 +634,8 @@ function resolveCard(user, i, field) {
   return k;
 }
 
+// tagline.maxHeight: outline fonts have lowercase, tails and drips to fit as well.
+const MAX_HEIGHT = { figlet: 0.34, outline: 0.55 };
 // tagline.rows: below, a letter is a few dots; above, hundreds of cells of field nobody sees.
 const ROWS = { min: 3, max: 24 };
 
@@ -649,16 +652,15 @@ function resolveFont(t) {
     t.ink ??= own.ink ?? OUTLINE_DEFAULTS.ink;
     oneOf(t.ink, "tagline.ink", Object.keys(INKS));
     t.shadowGlyphs = "";
+    t.maxHeight ??= MAX_HEIGHT.outline;
   } else {
     only("outline (.ttf)", ["rows", "ink"]);
+    t.maxHeight ??= MAX_HEIGHT.figlet;
     t.layout ??= own.layout ?? PATH_FONT_DEFAULTS.layout;
     t.shadowGlyphs ??= own.shadowGlyphs ?? PATH_FONT_DEFAULTS.shadowGlyphs;
   }
-  t.shadow ??= own.shadow ?? NO_SHADOW;
-  oneOf(t.shadow, "tagline.shadow", [NO_SHADOW, ...Object.keys(SHADOWS)]);
-  if (t.shadow === NO_SHADOW) return;
-  check(t.shadowGlyphs === "", "tagline.shadow", `${JSON.stringify(t.font)} has a shadow drawn in (tagline.shadowGlyphs ${JSON.stringify(t.shadowGlyphs)}); pick a font without one`);
-  t.shadowGlyphs = SHADOWS[t.shadow];
+  t.shadow ??= own.shadow ?? null;
+  if (t.shadow !== null) oneOf(t.shadow, "tagline.shadow", [NO_SHADOW, ...Object.keys(SHADOWS)]);
 }
 
 /** Absolute paths of the font files a resolved config draws with. */

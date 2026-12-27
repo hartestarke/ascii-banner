@@ -17,15 +17,19 @@ const TABLES = ["head", "loca", "glyf", "cmap", "hhea", "hmtx"];
 
 // Chords a quadratic curve is cut into: at a dozen rows to a letter more do not show.
 const CHORDS = 6;
-const MAX_DEPTH = 6; // composite glyphs nested deeper are a cycle
+// Composite glyphs nested deeper are a cycle; one glyph of more parts or points is no letter.
+const MAX_DEPTH = 6, MAX_PARTS = 200, MAX_POINTS = 65535;
+// Old symbol fonts keep their characters up here in a map of their own (platform 3, encoding 0).
+const SYMBOLS = 0xf000;
 
 // Glyph flags (glyf table, OpenType spec).
 const ON_CURVE = 1, X_SHORT = 2, Y_SHORT = 4, REPEAT = 8, X_SAME = 16, Y_SAME = 32;
 const WORDS = 1, XY_VALUES = 2, ONE_SCALE = 8, MORE = 32, TWO_SCALES = 64, MATRIX = 128;
 
 /**
- * { unitsPerEm, gid(codePoint) → glyph index or 0, advance(gid), contours(gid) →
- * closed polylines [[x, y], …] in font units, y up }. `name` labels errors.
+ * { capHeight, gid(codePoint) → glyph index or 0, advance(gid), contours(gid) →
+ * closed polylines [[x, y], …] in font units, y up }; capHeight is 0 if the font
+ * does not say. `name` labels errors.
  */
 export function loadTrueType(path, name = path) {
   let buf;
@@ -56,20 +60,28 @@ function parse(buf, name, guard) {
   }
   const lack = TABLES.filter((t) => !(t in at));
   if (lack.length) throw new ConfigError(`tagline.font: ${name} has no ${lack.join(", ")} table`);
+  const tooComplex = () => new ConfigError(`tagline.font: ${name} is damaged: a glyph of more than ${MAX_PARTS} parts or ${MAX_POINTS} points`);
   const longLoca = d.getInt16(at.head + 50) === 1;
   const metrics = d.getUint16(at.hhea + 34); // glyphs past these repeat the last advance
   const glyphAt = (g) => at.glyf + (longLoca ? d.getUint32(at.loca + g * 4) : d.getUint16(at.loca + g * 2) * 2);
 
-  function contours(g, depth = 0) {
+  // `spent` counts over all the parts of one glyph.
+  function contours(g, depth = 0, spent = { parts: 0, points: 0 }) {
     const from = glyphAt(g);
     if (from === glyphAt(g + 1) || depth > MAX_DEPTH) return [];
     const count = d.getInt16(from);
-    if (count >= 0) return simpleContours(d, from + 10, count);
+    if (count >= 0) {
+      const own = simpleContours(d, from + 10, count);
+      spent.points += own.reduce((n, c) => n + c.length, 0);
+      if (spent.points > MAX_POINTS) throw tooComplex();
+      return own;
+    }
     const out = [];
     let o = from + 10, flags;
     do {
       flags = d.getUint16(o);
       const part = d.getUint16(o + 2);
+      if (++spent.parts > MAX_PARTS) throw tooComplex();
       o += 4;
       const int = flags & WORDS ? () => d.getInt16((o += 2) - 2) : () => d.getInt8(o++);
       const [a, b] = [int(), int()];
@@ -79,14 +91,16 @@ function parse(buf, name, guard) {
       if (flags & ONE_SCALE) xx = yy = scale();
       else if (flags & TWO_SCALES) [xx, yy] = [scale(), scale()];
       else if (flags & MATRIX) [xx, xy, yx, yy] = [scale(), scale(), scale(), scale()];
-      for (const c of contours(part, depth + 1)) out.push(c.map(([x, y]) => [x * xx + y * yx + dx, x * xy + y * yy + dy]));
+      for (const c of contours(part, depth + 1, spent)) out.push(c.map(([x, y]) => [x * xx + y * yx + dx, x * xy + y * yy + dy]));
     } while (flags & MORE);
     return out;
   }
 
+  const os2 = at["OS/2"];
+  const code = cmap(d, at.cmap, name);
   return {
-    unitsPerEm: d.getUint16(at.head + 18),
-    gid: guard(cmap(d, at.cmap, name)),
+    capHeight: os2 && d.getUint16(os2) >= 2 ? d.getInt16(os2 + 88) : 0,
+    gid: guard((c) => code(c) || (c < 0x100 ? code(SYMBOLS + c) : 0)),
     advance: guard((g) => d.getUint16(at.hmtx + Math.min(g, metrics - 1) * 4)),
     contours: guard((g) => contours(g)),
   };

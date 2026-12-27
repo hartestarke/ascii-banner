@@ -24,7 +24,9 @@ export default {
 
   tagline: {
     fill: 0.92, // fraction of the width the widest tagline spans at most...
-    maxHeight: 0.34, // ...and fraction of the height the letters span at most
+    // ...and fraction of the height the letters span at most; null = 0.34, or
+    // 0.55 for an outline font.
+    maxHeight: null,
     // Centre of each tagline as a fraction of the width: 0.5 = centred, lower
     // = further left. A line that would cross an edge stops `margin` columns
     // short of it. Also where a tagline's narrower lines sit in it. A field with one subject
@@ -42,8 +44,8 @@ export default {
     // brush, neon, standard, slant, ...) or a path to any .ttf or .flf,
     // relative to this file.
     font: "ansi-shadow",
-    // A shadow for a font that has none drawn in: "line" (box-drawing strokes),
-    // "shade" (░) or "none"; null = the font's default ("line" for marquee).
+    // The letters' shadow, in place of the font's own: "line" (box-drawing
+    // strokes), "shade" (░) or "none"; null = the font's own, if it has one.
     shadow: null,
     // Outline fonts only (.ttf: sans, poster, slab, marquee, stencil, techno,
     // speed, neon, gothic, brush, swash, horror): text rows of a capital, 3 to

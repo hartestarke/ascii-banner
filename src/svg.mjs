@@ -30,6 +30,18 @@ const linearGradient = (id, line, stops) => `<linearGradient id="${id}" gradient
 const letterFill = ({ color, gradient }) => (a) => gradient ? `fill:url(#${LETTERS});fill-opacity:${a.toFixed(2)}` : `fill:${rgbOf(color)(a)}`;
 const LETTERS = "tf"; // the gradient's id
 
+const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+/** What ctx.tint holds: the letters' colour, or the flat one a gradient has at the middle of a row. */
+function rowTint({ color, gradient }, rows) {
+  if (!gradient) return { css: letterFill({ color }), attr: () => "" };
+  const at = (i) => {
+    const t = ((i + 0.5) / rows) * (gradient.length - 1), k = Math.min(gradient.length - 2, Math.floor(t));
+    const [a, b] = [channels(gradient[k]), channels(gradient[k + 1])];
+    return `#${a.map((v, c) => Math.round(v + (b[c] - v) * (t - k)).toString(16).padStart(2, "0")).join("")}`;
+  };
+  return { css: (a) => `fill-opacity:${a.toFixed(2)}`, attr: (i) => ` fill="${at(i)}"` };
+}
+
 /**
  * Figlet row → runs: solid blocks as bare text, shadow strokes in a dim
  * run. Spaces attach to the current run so they never open one of their own.
@@ -69,6 +81,8 @@ function runs(row, isShadow) {
  *   W, H, CUT       viewBox size; knockout stroke px, 0 = no knockout (always 0 with no field)
  *   esc, num, num2  XML text escape; 1 and 2 decimal numbers
  *   fill(a), jitter CSS that fills with the letters' colour or gradient at alpha a; jitter(i) in [0, 1), the only RNG
+ *   tint            { css(a), attr(i) } for what is drawn away from its own row i, where a gradient would give it
+ *                   another row's colour: css(a) for its class, attr(i) for a group around it, "" without a gradient
  *   pct(s)          seconds → keyframe percent of TDUR (3 decimals, no "%")
  *   runs(row)       two-tone markup of a figlet row (bare text + runs of class "s")
  *   left(p), wrap(p, body)          tagline p's left edge; body in a <g> moved there, so text starts at x=0
@@ -100,7 +114,7 @@ export function renderReveal(cfg, layout, figs, pool, lines, { focus = null, can
   const ctx = {
     cfg, o: cfg.reveal.options, layout, figs, lines, pool, focus, canvas, W, H,
     CUT: cfg.field.preset === NO_FIELD ? 0 : cfg.tagline.knockout, // nothing to cut without a field
-    esc, num, num2, fill: letterFill(cfg.tagline), jitter,
+    esc, num, num2, fill: letterFill(cfg.tagline), tint: rowTint(cfg.tagline, layout.TROWS), jitter,
     pct: (s) => ((s / TDUR) * 100).toFixed(3),
     runs: (row) => runs(row, isShadow),
     left,

@@ -101,7 +101,7 @@ What can be done to the letters of a font: a gradient, a cast shadow, another in
 
 | `sample` | preview | bytes |
 | --- | --- | ---: |
-| `gradient`<br>`tagline.gradient: ["#F59E0B", "#E62D42"]` | <img src="letters-gradient.svg" width="440" alt="gradient letters sample"> | 55,416 |
+| `gradient`<br>`tagline.gradient: ["#F59E0B", "#E62D42"]` | <img src="letters-gradient.svg" width="440" alt="gradient letters sample"> | 55,522 |
 | `shadow-line`<br>`tagline.shadow: "line"` | <img src="letters-shadow-line.svg" width="440" alt="shadow-line letters sample"> | 57,763 |
 | `shadow-shade`<br>`tagline.shadow: "shade"` | <img src="letters-shadow-shade.svg" width="440" alt="shadow-shade letters sample"> | 63,430 |
 | `ink-ascii`<br>`tagline.ink: "ascii"` | <img src="letters-ink-ascii.svg" width="440" alt="ink-ascii letters sample"> | 64,063 |

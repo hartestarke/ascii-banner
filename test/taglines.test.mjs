@@ -79,7 +79,7 @@ test("a character the font draws as nothing is named in a warning", async (t) =>
   const warned = async (text, font, own = {}) => (await buildBanner({ taglines: [text], tagline: { font, ...own }, field: { preset: "none" }, reveal: { preset: "none" } })).warnings.join();
   assert.match(await warned("c++ it's", holed), /holed\.flf" draws nothing for "\+" "'"; pick a font/);
   assert.equal(await warned("c++ it's", "ansi-shadow"), "");
-  assert.match(await warned("a_b", "slab", { rows: 3 }), /"slab" draws nothing for "_"; they are too fine at tagline\.rows 3/);
+  assert.match(await warned("a_b", "slab", { rows: 3 }), /"_" in tagline font "slab" is too fine to show at tagline\.rows 3/);
   assert.equal(await warned("c++ it's", "standard"), "");
 });
 
@@ -90,5 +90,9 @@ test("typewriter types one line after another", async () => {
   // stops: 0 %, a keystroke each, then the end of the slot
   assert.deepEqual([first.length, second.length], [5, 5]);
   assert.ok(first[2] < second[1], `${first} | ${second}`);
-  assert.match(svg, /@keyframes twc0\{.*translate\([\d.]+px,[\d.]+px\)/); // the cursor goes down a line
+  // Each line has a cursor, as tall as its letters, and only one of the two shows.
+  const cursor = (name) => [...new RegExp(`@keyframes ${name}\\{(.*?\\})\\}`).exec(svg)[1].matchAll(/([\d.]+)%\{opacity:(\d)/g)].map((m) => [+m[1], m[2]]);
+  const [one, two] = [cursor("twc0_0"), cursor("twc0_1")];
+  assert.equal(one[0][1] + two[0][1], "10");
+  assert.equal(two.find(([, on]) => on === "1")[0], one.find(([, on]) => on === "0")[0]);
 });

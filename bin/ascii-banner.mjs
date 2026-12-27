@@ -16,7 +16,6 @@ import { BUNDLED_FONTS, isBundledFont, isOutlineFont, listFonts } from "../src/f
 import { FIELD_PRESETS } from "../src/fields/index.mjs";
 import { GLYPH_SETS } from "../src/glyphsets.mjs";
 import { REVEAL_PRESETS } from "../src/reveals/index.mjs";
-import { NO_SHADOW } from "../src/shadow.mjs";
 
 const SAMPLE = "Hello"; // `fonts --font` without --sample
 const CONFIG_NAME = "banner.config.mjs";
@@ -40,7 +39,8 @@ Usage:
   ascii-banner fonts [--sample <text>] [--font <name or path>] [--rows <n>]
                                              list the bundled fonts (tagline.font);
                                              --sample sets <text> in each, or in --font
-                                             alone: a bundled one, a .ttf or a .flf
+                                             alone: a bundled one, or a .ttf or .flf from
+                                             the current directory
                                              (--rows: rows of a capital, .ttf only)
   ascii-banner presets [--json]              list the field and reveal presets
                                              (field.preset, reveal.preset) with
@@ -174,9 +174,9 @@ function fonts(argv) {
     const { tagline: t } = config, path = assetPaths(config).tagline;
     const source = isBundledFont(font) ? BUNDLED_FONTS[font].source : path;
     const face = loadFace(path, t.font, t);
-    if (isOutlineFont(font)) return { name: font, face, source, shadow: t.shadow, sets: `${t.rows} rows, ${t.ink}${t.shadow === NO_SHADOW ? "" : `, ${t.shadow} shadow`}` };
+    if (isOutlineFont(font)) return { name: font, face, source, tagline: t, sets: `${t.rows} rows, ${t.ink}${t.shadow ? `, ${t.shadow} shadow` : ""}` };
     const header = describeLayout(loadFlf(path, t.font).headerMode);
-    return { name: font, face, source, shadow: t.shadow, sets: t.layout === "header" ? `header = ${header}` : `${t.layout} (header: ${header})` };
+    return { name: font, face, source, tagline: t, sets: t.layout === "header" ? `header = ${header}` : `${t.layout} (header: ${header})` };
   });
   const width = (key) => Math.max(...list.map((f) => f[key].length));
   const line = (f) => `${f.name.padEnd(width("name"))}  ${f.sets.padEnd(width("sets"))}  ${f.source}`;
@@ -185,17 +185,19 @@ function fonts(argv) {
       const missing = new Set();
       let rows;
       try {
-        [[{ rows }]] = layTaglines(f.face, [flags.sample], { shadow: f.shadow, missing });
+        const [lines] = layTaglines(f.face, [flags.sample], f.tagline, { missing, label: () => "--sample" });
+        rows = lines.flatMap((l) => l.rows);
       } catch (e) {
         // Nothing to draw: a sample of spaces, or a font without these glyphs.
         if (!(e instanceof ConfigError)) throw e;
         console.log(`${line(f)}  [renders blank: ${e.message}]\n`);
         continue;
       }
-      const lacks = missing.size ? `  [no glyph for ${[...missing].map((c) => JSON.stringify(c)).join(" ")}: drawn as "?"]` : "";
+      const lacks = missing.size ? `  [no glyph for ${[...missing].map((c) => JSON.stringify(c)).join(" ")}: drawn as its ${f.face.fallback} glyph]` : "";
       const blank = [...new Set(flags.sample)].filter((c) => f.face.blank.has(c));
       const drops = blank.length ? `  [draws nothing for ${blank.map((c) => JSON.stringify(c)).join(" ")}]` : "";
-      console.log(`${line(f)}${lacks}${drops}\n${rows.map((r) => r.trimEnd()).join("\n")}\n`);
+      const thin = f.face.fine.size ? `  [too fine at this size: ${[...f.face.fine].map((c) => JSON.stringify(c)).join(" ")}]` : "";
+      console.log(`${line(f)}${lacks}${drops}${thin}\n${rows.map((r) => r.trimEnd()).join("\n")}\n`);
     }
     return;
   }

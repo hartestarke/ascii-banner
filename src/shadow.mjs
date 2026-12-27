@@ -1,5 +1,6 @@
-// A drop shadow for any tagline font (`tagline.shadow`): cast one column right
-// and one row down, into the cells the letters leave blank.
+// A drop shadow for any tagline font (`tagline.shadow`), in place of the one it
+// has drawn in: cast one column right and one row down, into the cells the
+// letters leave blank.
 
 /** `tagline.shadow` values, "none" apart, and the glyphs each draws, which `tagline.shadowAlpha` dims. */
 export const NO_SHADOW = "none";
@@ -10,6 +11,17 @@ export const SHADOWS = { line: "═║╔╗╚╝", shade: "░" };
 const lineGlyph = (left, up, corner) =>
   left && up ? "╔" : left ? (corner ? "║" : "╗") : up ? (corner ? "═" : "╚") : corner ? "╝" : " ";
 const shadeGlyph = (left, up, corner) => (corner ? "░" : " ");
+
+/** The glyphs drawn at shadowAlpha: the cast shadow's, or those of the font itself (`shadowGlyphs`) while no other is asked for. */
+export const dimGlyphs = ({ shadow, shadowGlyphs }) => (shadow === null ? shadowGlyphs : SHADOWS[shadow] ?? "");
+
+/** Rows without the glyphs of a drawn-in shadow, and without the blank rows it leaves at the end. */
+export function dropShadow(rows, glyphs) {
+  const own = new Set(glyphs);
+  const out = rows.map((r) => [...r].map((c) => (own.has(c) ? " " : c)).join(""));
+  while (out.length > 1 && !out.at(-1).trim()) out.pop();
+  return out;
+}
 
 /** A laid line { rows, spans } with its shadow; it grows by the column and the row the shadow needs. */
 export function castShadow({ rows, spans }, kind) {
