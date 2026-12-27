@@ -33,7 +33,7 @@ export function cellFrames(ctx, pieces, cls) {
     // Chromium snaps glyphs to fractions of a px: letters stay on theirs only if
     // their text starts where the settled one does. A two-tone row is off by its
     // runs' rounding anyway, less so when placed.
-    if (settled && !runs(figs[p][i]).includes("<")) return whole;
+    if (settled && !runs(figs[p][i] ?? "").includes("<")) return whole; // a cursor may reach under the last row
     return shortest([
       whole,
       `<text x="${x(first)}"${y}>${text(first)}</text>`,

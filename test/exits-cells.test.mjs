@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { EXIT_PRESETS } from "../src/exits/index.mjs";
 import { buildBanner } from "../src/index.mjs";
 
 const PRESETS = ["encrypt", "erase", "dissolve"];
@@ -249,4 +250,15 @@ test("the same config gives the same bytes, and an exit stays light", async () =
     assert.equal(a.svg, b.svg);
     assert.ok(bytes(a) - without < kilobytes * 1000, `${preset}: ${bytes(a) - without} bytes`);
   }
+});
+
+test("every exit takes several lines in every kind of font, the last one short of the others or not", async () => {
+  for (const font of ["sans", "brush", "horror", "ansi-shadow", "standard", "blocks-3d"])
+    for (const preset of Object.keys(EXIT_PRESETS)) {
+      const { svg } = await buildBanner({
+        taglines: ["two\nlines", "- _ -"], tagline: { font }, field: { preset: "none" }, budget: { maxBytes: 0 },
+        reveal: { preset: "none", seconds: 0.5, hold: 1, exit: { preset, seconds: 0.6 } },
+      });
+      assert.doesNotMatch(svg, /NaN|undefined|Infinity/, `${font} ${preset}`);
+    }
 });
