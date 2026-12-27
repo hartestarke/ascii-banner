@@ -45,8 +45,8 @@ export default {
 
 ```sh
 export GITHUB_TOKEN="$(gh auth token)"   # any token; it needs no scopes
-npx --yes github:hartestarke/ascii-banner#v0.5.0 fetch   # writes banner.data.json
-npx --yes github:hartestarke/ascii-banner#v0.5.0 build   # writes banner.svg
+npx --yes github:hartestarke/ascii-banner#v0.6.0 fetch   # writes banner.data.json
+npx --yes github:hartestarke/ascii-banner#v0.6.0 build   # writes banner.svg
 ```
 
 Commit `banner.svg` and `banner.data.json`: with the snapshot in the repository
@@ -291,10 +291,10 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: npx --yes github:hartestarke/ascii-banner#v0.5.0 fetch
+      - run: npx --yes github:hartestarke/ascii-banner#v0.6.0 fetch
         env:
           GITHUB_TOKEN: ${{ github.token }}
-      - run: npx --yes github:hartestarke/ascii-banner#v0.5.0 build
+      - run: npx --yes github:hartestarke/ascii-banner#v0.6.0 build
       - run: |
           git add banner.svg
           git diff --cached --quiet -- banner.svg && exit 0

@@ -4,6 +4,8 @@ Notable changes per version, newest first. Versions are git tags `vX.Y.Z` and fo
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-27
+
 - **The sandbox**, [hartestarke.github.io/ascii-banner](https://hartestarke.github.io/ascii-banner/): the whole tool in a browser, with nothing to install. The config is the panel: type into any value, turn the wheel over it or drag it, and see beside it what else it could be, drawn on your own text. Take away the SVG, the config or a link to it. Info cards and plugins are for the command line.
 - With `reveal: { preset: "none" }` letters with depth stand there in 3D from the start; before, their sides grew out anew at every line. Together with `depth: { size: 3, sway: 0 }` nothing about the text moves.
 - The same config gives the same bytes in every browser and version of Node. Until now the last bit of a sine could decide between two blocks that fit a cell equally well, so banners with `infall`, `burn`, `wind` or a scene in shape cells change by a few characters.
@@ -110,7 +112,8 @@ Upgrading from 0.3: a config made by `init` pins `size.height: 240` and `budget.
 
 - First release: a config-driven generator of animated ASCII-field SVG banners for GitHub READMEs. A travelling wave field precomputed into a CSS frame-flip loop, `ansi-shadow` taglines with a `decode` reveal, one config file, zero dependencies, Node ≥ 20.
 
-[Unreleased]: https://github.com/hartestarke/ascii-banner/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/hartestarke/ascii-banner/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/hartestarke/ascii-banner/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/hartestarke/ascii-banner/compare/v0.4.3...v0.5.0
 [0.4.3]: https://github.com/hartestarke/ascii-banner/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/hartestarke/ascii-banner/compare/v0.4.1...v0.4.2
