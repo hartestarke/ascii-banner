@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ascii-banner sandbox</title>
+<meta name="description" content="Make an animated ASCII banner for your GitHub README in the browser: type a name, pick a moving background, a palette, a font, and take the SVG with you.">
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* B is the family a banner names its own font: drawn in the page, it finds it here. */
+@font-face { font-family: B; src: url(fonts/jetbrains-mono.woff2) format("woff2") }
+:root { --accent: #3b82f6; --ink: #e6e6e6; --dim: #8c8c8c; --on: #2e2e2e; --bad: #f85149; --light: #ffffff; --dark: #0d1117; --gap: 24px }
+* { box-sizing: border-box; margin: 0; min-width: 0 }
+[hidden] { display: none !important }
+html { background: #000; color: var(--ink); font: 15px/24px B, ui-monospace, monospace; font-variant-ligatures: none; scrollbar-color: #555 #000 }
+body { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 40rem) minmax(0, 1fr); height: 100dvh; min-height: 640px }
+button, input { font: inherit; color: inherit; background: none; border: 0; padding: 0; border-radius: 0 }
+button { cursor: pointer; text-align: left }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px }
+:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px }
+
+/* The page the banner stands on: white on one side, dark on the other, dithered where they meet. */
+#stage { grid-column: 1 / -1; position: relative; overflow: hidden; display: grid; place-items: center; padding: 40px var(--gap) }
+#ground { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated }
+#banner { position: relative; width: min(100%, 880px); aspect-ratio: 880 / 240; pointer-events: none }
+#stage input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0 }
+#grip { position: absolute; bottom: 0; transform: translateX(-50%); background: var(--accent); color: #000; padding: 0 1ch; letter-spacing: .5ch; text-indent: .5ch }
+#stage:hover #grip { background: var(--ink) }
+#stage:has(input:focus-visible) { outline: 1px solid var(--accent); outline-offset: -1px }
+
+/* The config is the panel: whatever is lit in it can be changed. */
+#config { padding: 20px var(--gap); overflow: auto; color: var(--dim); white-space: pre-wrap; overflow-wrap: anywhere }
+#config div { padding-left: calc(var(--in) * 2ch + 2ch); text-indent: -2ch }
+#config div > * { text-indent: 0 }
+.whole { white-space: pre }
+.v { color: var(--accent); display: inline-block }
+.v:hover, .v[aria-expanded=true], .v.held { background: var(--accent); color: #000 }
+.num { cursor: ew-resize; user-select: none; touch-action: pan-y }
+.text { color: var(--ink); background: var(--on); padding: 0 1ch; field-sizing: content; min-width: 4ch; max-width: 100% }
+.text:focus { outline: 1px solid var(--accent) }
+.add { color: var(--dim) }
+.add:hover { color: var(--ink) }
+
+/* Everything one value can be, on the banner as it is now. */
+#shelf { padding: 20px var(--gap) 20px 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px 12px; align-content: start }
+.tile { display: grid; gap: 2px; color: var(--dim) }
+.tile span { justify-self: start }
+.tile div { background: var(--dark); aspect-ratio: var(--ratio); display: grid; place-items: center; overflow: hidden }
+.tile img { width: 100%; display: block }
+.tile:hover { color: var(--ink) }
+.tile:hover div { outline: 1px solid var(--dim) }
+.tile[aria-pressed=true] span { background: var(--accent); color: #000 }
+.tile[aria-pressed=true] div { outline: 1px solid var(--accent) }
+
+#bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px var(--gap); background: var(--on); padding: 6px var(--gap) }
+#bar button::before { content: "[" / ""; color: var(--dim) }
+#bar button::after { content: "]" / ""; color: var(--dim) }
+#bar button:hover { color: #fff }
+#bar button:disabled { color: var(--dim); cursor: default }
+#say { margin-inline: auto; color: var(--dim); overflow-wrap: anywhere }
+#say.bad { background: var(--bad); color: #000; padding: 0 1ch }
+
+@media (max-width: 900px) {
+  :root { --gap: 16px }
+  body { display: flex; flex-direction: column; height: auto; min-height: 100dvh }
+  #config { flex: 1; overflow: visible }
+  #stage { position: sticky; top: 0; z-index: 1; padding: 20px 0 }
+  #shelf { position: sticky; bottom: 60px; background: #000; border-top: 1px solid var(--on); grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 180px; padding: 12px var(--gap) 8px; overflow: auto hidden; scroll-snap-type: x proximity }
+  .tile { scroll-snap-align: start; scroll-margin-left: var(--gap) }
+  #bar { position: sticky; bottom: 0; height: 60px; gap: 0 2ch; align-content: center; font-size: 14px }
+  #say { position: absolute; bottom: 100%; left: 0; margin: 0; max-width: 100%; background: var(--on); padding: 0 var(--gap) }
+  #say.size { display: none }
+}
+</style>
+
+<body>
+<main id="stage" aria-label="The banner on a white and on a dark page">
+  <canvas id="ground"></canvas>
+  <div id="banner"></div>
+  <span id="grip" aria-hidden="true">&lt;&gt;</span>
+  <input id="split" type="range" min="0" max="100" value="50" step="0.5" aria-label="Where the white page ends and the dark one begins">
+</main>
+<section id="config" aria-label="Config"></section>
+<section id="shelf" aria-label="Choices"></section>
+<footer id="bar">
+  <a href="https://github.com/hartestarke/ascii-banner">ascii-banner</a>
+  <button id="shuffle" type="button">shuffle</button>
+  <button id="undo" type="button" disabled>undo</button>
+  <output id="say"></output>
+  <button id="copy" type="button">copy config</button>
+  <button id="save" type="button">download svg</button>
+</footer>
+<script type="module" src="app.mjs"></script>
