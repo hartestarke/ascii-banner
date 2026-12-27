@@ -1,14 +1,26 @@
-// Bundled figlet fonts, the names `tagline.font` takes besides a path to any
-// .flf. An entry's layout and shadowGlyphs are what a null `tagline.layout` /
-// `tagline.shadowGlyphs` fall back to; `file` and `notice` (provenance and
-// licence) are relative to the package root.
+// Bundled tagline fonts, the names `tagline.font` takes besides a path to any
+// .flf or .ttf. An entry's other keys are what the null keys of the tagline
+// block fall back to: layout and shadowGlyphs for a figlet font, rows, ink and
+// shadow for an outline one. `file` and `notice` (provenance and licence) are
+// relative to the package root.
 import { fileURLToPath } from "node:url";
+import { ANSI_SHADOW_MARKS } from "./marks.mjs";
 
 /** `tagline.layout` values; figlet.mjs implements them. */
 export const LAYOUTS = ["full", "fit", "smush", "header"];
 
 /** What a null layout / shadowGlyphs means for a `tagline.font` given as a path. */
 export const PATH_FONT_DEFAULTS = { layout: "header", shadowGlyphs: "" };
+
+/** A font of outlines, drawn into cells at any size (outline.mjs), against a figlet one of ready-made rows. The other extensions are web and PostScript fonts, which truetype.mjs refuses by name. */
+export const isOutlineFont = (font) => /\.(ttf|otf|ttc|woff2?)$/i.test(isBundledFont(font) ? BUNDLED_FONTS[font].file : font);
+
+const ascii = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join("");
+/** `tagline.ink` values: the glyphs an outline font's letters are drawn with. */
+export const INKS = { blocks: " ▀▄█▌▐▖▗▘▙▚▛▜▝▞▟", solid: " █", ascii };
+
+/** What a null rows / ink means for an outline font, bundled or given as a path; `rows` = text rows of a capital. */
+export const OUTLINE_DEFAULTS = { rows: 7, ink: "blocks" };
 
 const ANSI_SHADOW = { notice: "fonts/ANSI-SHADOW-NOTICE.md", source: "TheDraw font converted by patorjk.com; no explicit licence" };
 const FIGLET = { notice: "fonts/figlet/NOTICE.md", source: "BSD-3-Clause, official FIGlet distribution (cmatsuoka/figlet)" };
@@ -18,13 +30,18 @@ const BLOCK = { notice: "fonts/block/NOTICE.md", source: "MIT, drawn for this pr
 // there is no shadow-only glyph set to dim.
 const figletFont = (name) => ({ file: `fonts/figlet/${name}.flf`, shadowGlyphs: "", layout: "header", ...FIGLET });
 
+// Subsets of open fonts under names of our own, as the licence asks of a changed font.
+const outlineFont = (name, author, own = {}) => ({
+  file: `fonts/outline/${name}.ttf`, ...OUTLINE_DEFAULTS, ...own, notice: "fonts/outline/NOTICE.md", source: `OFL-1.1, from ${author}`,
+});
+
 // mkfont faces have their spacing drawn in, so they are set at full width.
 const blockFont = (name, shadowGlyphs = "") => ({ file: `fonts/block/${name}.flf`, shadowGlyphs, layout: "full", ...BLOCK });
 
 export const BUNDLED_FONTS = {
   // Full width although its header asks for fitting: the default banner is
   // tuned to it, and layout "fit" gives figlet's own spacing.
-  "ansi-shadow": { file: "fonts/ansi-shadow.flf", shadowGlyphs: "═║╔╗╚╝", layout: "full", ...ANSI_SHADOW },
+  "ansi-shadow": { file: "fonts/ansi-shadow.flf", shadowGlyphs: "═║╔╗╚╝", layout: "full", marks: ANSI_SHADOW_MARKS, ...ANSI_SHADOW },
   standard: figletFont("standard"),
   big: figletFont("big"),
   slant: figletFont("slant"),
@@ -43,6 +60,18 @@ export const BUNDLED_FONTS = {
   "blocks-thin": blockFont("blocks-thin"),
   pixel: blockFont("pixel"),
   "blocks-3d": blockFont("blocks-3d", "▇▉"),
+  sans: outlineFont("sans", "Russo One by Jovanny Lemonad"),
+  poster: outlineFont("poster", "Anton by the Anton Project Authors", { rows: 8 }),
+  slab: outlineFont("slab", "Alfa Slab One by the Alfa Slab One Project Authors"),
+  marquee: outlineFont("marquee", "Bungee by the Bungee Project Authors", { rows: 6, shadow: "line" }),
+  stencil: outlineFont("stencil", "Black Ops One by the Black-Ops Project Authors"),
+  techno: outlineFont("techno", "Audiowide by Astigmatic"),
+  speed: outlineFont("speed", "Faster One by the Faster Project Authors"),
+  neon: outlineFont("neon", "Monoton by Vernon Adams", { rows: 9 }),
+  gothic: outlineFont("gothic", "New Rocker by Pablo Impallari", { rows: 8 }),
+  brush: outlineFont("brush", "Pacifico by the Pacifico Project Authors", { rows: 8 }),
+  swash: outlineFont("swash", "Shrikhand by Jonny Pinhorn"),
+  horror: outlineFont("horror", "Nosifer by Typomondo", { rows: 6 }),
 };
 
 /** Absolute path of a package-relative file. */

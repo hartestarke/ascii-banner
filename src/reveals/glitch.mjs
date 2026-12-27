@@ -23,7 +23,7 @@ export default {
   },
 
   render(ctx) {
-    const { o, layout, figs, pool, H, CUT, esc, num, num2, pct, rgb, jitter, wrap, rowText, rowKnock, delays } = ctx;
+    const { o, layout, figs, pool, H, CUT, esc, num, num2, pct, fill, jitter, wrap, rowText, rowKnock, delays } = ctx;
     if (!figs.length) return EMPTY;
     const { TROWS, TPX, rowY, SLOT_T, TDUR, NT, tickT } = layout;
     const HIDE = offCanvas(H);
@@ -81,7 +81,7 @@ export default {
     });
     return {
       defs: "",
-      css: `.gxz{fill:${rgb(o.noiseAlpha)}}\n[class^=gxf]{${HIDE}}\n${css}\n${delays("gxd")}`,
+      css: `.gxz{${fill(o.noiseAlpha)}}\n[class^=gxf]{${HIDE}}\n${css}\n${delays("gxd")}`,
       overlay: overlay.join("\n"),
       knockout: cuts.join(""),
       reducedMotionCss: { stop: ["[class^=gx]"], settle: ".gx.gxd0,.gxk.gxd0{transform:none}" },

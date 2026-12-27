@@ -8,7 +8,7 @@ export default {
   validate: validateOrbit,
 
   render(ctx) {
-    const { o, cfg, layout, figs, H, CUT, rgb, pct, wrap, textRows, knockRows, delays } = ctx;
+    const { o, cfg, layout, figs, H, CUT, fill, pct, wrap, textRows, knockRows, delays } = ctx;
     if (!figs.length) return EMPTY;
     const { SLOT_T, TDUR, NT } = layout;
     const { seconds } = cfg.reveal;
@@ -22,7 +22,7 @@ export default {
       keyframes(name, [["0", HIDE], [pct(from), "transform:none"], [pct(SLOT_T), HIDE], ["100", HIDE]]);
     return {
       defs: "",
-      css: `\n${matterCss(rgb, "i")}\n${flipCss(ctx, tick, "if")}` +
+      css: `\n${matterCss(fill, "i")}\n${flipCss(ctx, tick, "if")}` +
         `\n.is,.ik{${HIDE}}${show("is", seconds)}${CUT > 0 ? show("ik", seconds * 0.7) : ""}\n${delays("id")}`,
       overlay: figs.map((_, p) => wrap(p, `${way(p)}<g class="is id${p}">${textRows(p)}</g>`)).join("\n"),
       knockout: CUT > 0 ? figs.map((_, p) => wrap(p, `<g class="ik id${p}">${knockRows(p)}</g>`)).join("") : "",

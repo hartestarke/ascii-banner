@@ -13,11 +13,12 @@ import { ConfigError, BUNDLED_GLYPHS, FIELD_REVEALS, NO_FIELD, assetPaths, parse
 import { renderEmerge } from "./emerge.mjs";
 import { NO_EXIT } from "./exits/index.mjs";
 import { bakeField, cellBrightness, fieldFocus, fieldGrid } from "./field.mjs";
-import { figletLaid, loadFlf } from "./figlet.mjs";
+import { layTaglines, loadFace } from "./face.mjs";
+import { isOutlineFont } from "./fonts.mjs";
 import { layoutTaglines, stackLines } from "./layout.mjs";
 import { exitTime, num2, renderReveal, renderSvg } from "./svg.mjs";
 
-export { ConfigError, DEFAULTS, NO_FIELD, PRESET_GAMMA, resolveConfig } from "./config.mjs";
+export { ConfigError, DEFAULTS, NO_FIELD, PRESET_GAMMA, assetPaths, resolveConfig } from "./config.mjs";
 export { cardKey, fetchCards, readCards } from "./card/index.mjs";
 
 // Below this the block letters stop reading as letters at README scale.
@@ -107,16 +108,14 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
   const measured = [];
   const blocks = layoutBlocks(base, (i, width) => (measured[i] = drawCard(base, i, snaps[i], { width, glyphs: have })).height);
   const { W, H, header } = blocks;
-  const flf = loadFlf(paths.flf, base.tagline.font, { layout: base.tagline.layout });
+  const face = loadFace(paths.tagline, base.tagline.font, base.tagline);
   const missing = new Set();
-  const laid = stackLines(
-    base.taglines.map((t, i) => t.split("\n").map((line) => figletLaid(flf, line, missing, `taglines[${i}]`))),
-    base.tagline.x,
-  );
+  const laid = stackLines(layTaglines(face, base.taglines, { shadow: base.tagline.shadow, missing }), base.tagline.x);
   const figs = laid.map((l) => l.rows);
   if (missing.size) warnings.push(`tagline font has no glyph for ${show(missing)}; drawn as its "?" glyph`);
-  const blank = [...new Set(base.taglines.join(""))].filter((ch) => flf.blank.has(ch));
-  if (blank.length) warnings.push(`tagline font ${JSON.stringify(base.tagline.font)} draws nothing for ${show(blank)}; pick a font that has it (ascii-banner fonts --sample "...")`);
+  const blank = [...new Set(base.taglines.join(""))].filter((ch) => face.blank.has(ch));
+  if (blank.length) warnings.push(`tagline font ${JSON.stringify(base.tagline.font)} draws nothing for ${show(blank)}; ` +
+    (isOutlineFont(base.tagline.font) ? `they are too fine at tagline.rows ${base.tagline.rows}: raise it` : `pick a font that has it (ascii-banner fonts --sample "...")`));
 
   // The taglines live in the header block, always at the top left.
   const headerCfg = { ...base, size: { width: header.w, height: header.h } };

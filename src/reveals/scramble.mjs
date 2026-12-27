@@ -30,7 +30,7 @@ export default {
   },
 
   render(ctx) {
-    const { o, cfg, layout, figs, pool, H, CUT, esc, num, num2, rgb, jitter, runs, wrap, delays } = ctx;
+    const { o, cfg, layout, figs, pool, H, CUT, esc, num, num2, fill, jitter, runs, wrap, delays } = ctx;
     const { TROWS, maxCols, TFONT, TPX, TPY, rowY, TDUR, NT } = layout;
 
     // Geometry in whole tagline columns, so a window never slices a glyph.
@@ -125,7 +125,7 @@ export default {
     return {
       defs: clips,
       css:
-        `.nz{fill:${rgb(o.noiseAlpha)}}\n${frontCss}\n${delays("d")}\n` +
+        `.nz{${fill(o.noiseAlpha)}}\n${frontCss}\n${delays("d")}\n` +
         `.st{animation:nk ${num2(o.noiseFrames / cfg.reveal.fps)}s steps(${o.noiseFrames}) infinite}\n` +
         `@keyframes nk{to{transform:translateY(${-o.noiseFrames * STRIP}px)}}`,
       overlay: overlay.join("\n"),

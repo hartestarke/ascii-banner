@@ -1,21 +1,24 @@
 #!/usr/bin/env node
 // ascii-banner CLI: `init` drops a commented config, `build` renders it
 // (cards included, offline from the snapshot), `fetch` snapshots GitHub for
-// every card of the config, `fonts` lists the bundled figlet fonts, `presets`
-// the field and reveal presets.
+// every card of the config, `fonts` lists the bundled fonts and tries one of
+// your own, `presets` lists the field and reveal presets.
 // Exit codes: 0 ok, 1 user/config error (message only), 2 unexpected (stack).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { buildBanner, ConfigError, DEFAULTS, NO_FIELD, PRESET_GAMMA, resolveConfig } from "../src/index.mjs";
+import { assetPaths, buildBanner, ConfigError, DEFAULTS, NO_FIELD, PRESET_GAMMA, resolveConfig } from "../src/index.mjs";
 import { fetchCards } from "../src/card/index.mjs";
-import { describeLayout, figlet, loadFlf } from "../src/figlet.mjs";
+import { layTaglines, loadFace } from "../src/face.mjs";
+import { describeLayout, loadFlf } from "../src/figlet.mjs";
 import { EXIT_PRESETS, NO_EXIT } from "../src/exits/index.mjs";
-import { listFonts } from "../src/fonts.mjs";
+import { BUNDLED_FONTS, isBundledFont, isOutlineFont, listFonts } from "../src/fonts.mjs";
 import { FIELD_PRESETS } from "../src/fields/index.mjs";
 import { GLYPH_SETS } from "../src/glyphsets.mjs";
 import { REVEAL_PRESETS } from "../src/reveals/index.mjs";
+import { NO_SHADOW } from "../src/shadow.mjs";
 
+const SAMPLE = "Hello"; // `fonts --font` without --sample
 const CONFIG_NAME = "banner.config.mjs";
 const OUT_NAME = "banner.svg";
 // `card` built a separate card.svg before cards moved into the banner.
@@ -34,8 +37,11 @@ Usage:
                                              snapshot GitHub for every card (cards[].user
                                              or cards[].repo) to \`data\` (or --out);
                                              needs a token in GITHUB_TOKEN or GH_TOKEN
-  ascii-banner fonts [--sample <text>]       list the bundled figlet fonts (tagline.font);
-                                             --sample renders <text> in each
+  ascii-banner fonts [--sample <text>] [--font <name or path>] [--rows <n>]
+                                             list the bundled fonts (tagline.font);
+                                             --sample sets <text> in each, or in --font
+                                             alone: a bundled one, a .ttf or a .flf
+                                             (--rows: rows of a capital, .ttf only)
   ascii-banner presets [--json]              list the field and reveal presets
                                              (field.preset, reveal.preset) with
                                              their option defaults
@@ -43,7 +49,7 @@ Usage:
 
 --config, --out and --data are relative to the current directory; paths inside
 the config (font.file, tagline.font, data) are relative to the config file.
-tagline.font is a bundled font name or a path to any .flf.
+tagline.font is a bundled font name or a path to any .flf or .ttf.
 Flags also take the --flag=value form.
 `;
 
@@ -158,36 +164,43 @@ async function fetchCmd(argv) {
 }
 
 function fonts(argv) {
-  const { pos, flags } = parseArgs(argv, ["--sample"], []);
+  const { pos, flags } = parseArgs(argv, ["--sample", "--font", "--rows"], []);
   if (pos.length) throw new ConfigError(`fonts takes no positional arguments\n\n${USAGE}`);
-  const list = listFonts().map((f) => {
-    const font = loadFlf(f.path, f.name, { layout: f.layout });
-    const header = describeLayout(font.headerMode);
-    return { ...f, font, layout: f.layout === "header" ? `header = ${header}` : `${f.layout} (header: ${header})` };
+  if (flags.rows !== undefined && flags.font === undefined) throw new ConfigError("--rows goes with --font");
+  if (flags.font !== undefined) flags.sample ??= SAMPLE;
+  // What a config naming the font would get, checks included.
+  const list = (flags.font === undefined ? listFonts().map((f) => f.name) : [flags.font]).map((font) => {
+    const config = resolveConfig({ tagline: { font, ...(flags.rows === undefined ? {} : { rows: Number(flags.rows) }) } });
+    const { tagline: t } = config, path = assetPaths(config).tagline;
+    const source = isBundledFont(font) ? BUNDLED_FONTS[font].source : path;
+    const face = loadFace(path, t.font, t);
+    if (isOutlineFont(font)) return { name: font, face, source, shadow: t.shadow, sets: `${t.rows} rows, ${t.ink}${t.shadow === NO_SHADOW ? "" : `, ${t.shadow} shadow`}` };
+    const header = describeLayout(loadFlf(path, t.font).headerMode);
+    return { name: font, face, source, shadow: t.shadow, sets: t.layout === "header" ? `header = ${header}` : `${t.layout} (header: ${header})` };
   });
   const width = (key) => Math.max(...list.map((f) => f[key].length));
-  const line = (f) => `${f.name.padEnd(width("name"))}  ${f.layout.padEnd(width("layout"))}  ${f.source}`;
+  const line = (f) => `${f.name.padEnd(width("name"))}  ${f.sets.padEnd(width("sets"))}  ${f.source}`;
   if (flags.sample !== undefined) {
     for (const f of list) {
       const missing = new Set();
       let rows;
       try {
-        rows = figlet(f.font, flags.sample, missing, "--sample");
+        [[{ rows }]] = layTaglines(f.face, [flags.sample], { shadow: f.shadow, missing });
       } catch (e) {
-        // Every character of the sample is blank in this font (ansi-shadow has no + or =).
+        // Nothing to draw: a sample of spaces, or a font without these glyphs.
         if (!(e instanceof ConfigError)) throw e;
         console.log(`${line(f)}  [renders blank: ${e.message}]\n`);
         continue;
       }
       const lacks = missing.size ? `  [no glyph for ${[...missing].map((c) => JSON.stringify(c)).join(" ")}: drawn as "?"]` : "";
-      const blank = [...new Set(flags.sample)].filter((c) => f.font.blank.has(c));
+      const blank = [...new Set(flags.sample)].filter((c) => f.face.blank.has(c));
       const drops = blank.length ? `  [draws nothing for ${blank.map((c) => JSON.stringify(c)).join(" ")}]` : "";
       console.log(`${line(f)}${lacks}${drops}\n${rows.map((r) => r.trimEnd()).join("\n")}\n`);
     }
     return;
   }
 
-  console.log(`Bundled figlet fonts (tagline.font). Layout = the default a null tagline.layout takes.\n`);
+  console.log(`Bundled fonts (tagline.font). Second column: the default tagline.layout of a figlet font; the default rows, ink and shadow of an outline font.\n`);
   for (const f of list) console.log(`  ${line(f)}`);
   console.log(`\nRender a sample in each: ascii-banner fonts --sample "Hello"`);
 }

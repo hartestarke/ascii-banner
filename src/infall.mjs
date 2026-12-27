@@ -78,7 +78,7 @@ export function validateOrbit(o, v) {
 export const MATTER_GLYPHS = GLYPHS.join("");
 
 /** Fills of the matter's bands, classes `${cls}0`, `${cls}1`, ... */
-export const matterCss = (rgb, cls) => ALPHAS.map((a, b) => `.${cls}${b}{fill:${rgb(a)}}`).join("");
+export const matterCss = (fill, cls) => ALPHAS.map((a, b) => `.${cls}${b}{${fill(a)}}`).join("");
 
 /**
  * The frames of tagline p as SVG rows, in the tagline's own space (ctx.wrap):

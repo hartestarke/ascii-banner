@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { buildBanner } from "../src/index.mjs";
 import { stackLines } from "../src/layout.mjs";
@@ -66,10 +69,17 @@ test("letters too small to read: the warning names what holds them down", async 
   assert.match(await small(["a line much too long for a banner of this width"]), /tagline font is .* raise size\.width/);
 });
 
-test("a character the font draws as nothing is named in a warning", async () => {
-  const warned = async (text, font) => (await buildBanner({ taglines: [text], tagline: { font }, field: { preset: "none" }, reveal: { preset: "none" } })).warnings.join();
-  assert.match(await warned("c++ it's", "ansi-shadow"), /"ansi-shadow" draws nothing for "\+" "'"/);
-  assert.equal(await warned("hello world", "ansi-shadow"), "");
+test("a character the font draws as nothing is named in a warning", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "ascii-banner-blank-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  // One row a glyph, itself but for an empty "+" and "'".
+  const glyphs = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).map((c) => (c === "+" || c === "'" ? " " : c === "@" ? "a" : c) + "@@");
+  const holed = join(dir, "holed.flf");
+  writeFileSync(holed, ["flf2a$ 1 1 5 -1 0", ...glyphs, ""].join("\n"));
+  const warned = async (text, font, own = {}) => (await buildBanner({ taglines: [text], tagline: { font, ...own }, field: { preset: "none" }, reveal: { preset: "none" } })).warnings.join();
+  assert.match(await warned("c++ it's", holed), /holed\.flf" draws nothing for "\+" "'"; pick a font/);
+  assert.equal(await warned("c++ it's", "ansi-shadow"), "");
+  assert.match(await warned("a_b", "slab", { rows: 3 }), /"slab" draws nothing for "_"; they are too fine at tagline\.rows 3/);
   assert.equal(await warned("c++ it's", "standard"), "");
 });
 

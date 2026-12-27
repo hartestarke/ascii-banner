@@ -35,7 +35,7 @@ export default {
   },
 
   render(ctx) {
-    const { o, cfg, layout, figs, pool, H, CUT, esc, num, num2, rgb, jitter, runs, wrap, textRows, knockRows, delays, pct } = ctx;
+    const { o, cfg, layout, figs, pool, H, CUT, esc, num, num2, fill, jitter, runs, wrap, textRows, knockRows, delays, pct } = ctx;
     if (!figs.length) return EMPTY;
     const { maxCols, TFONT, TPX, TPY, rowY, SLOT_T, TDUR, NT, tickT } = layout;
     const S = cfg.reveal.seconds;
@@ -128,7 +128,7 @@ export default {
       return animate(`dcf${j}`, TDUR) + keyframes(`dcf${j}`, slide) + animate(`dcb${j}`, TDUR) + keyframes(`dcb${j}`, back);
     }).join("\n");
     const css =
-      `\n.dcw,.dcs,.dck{${HIDE}}.dcz{fill:${rgb(o.noiseAlpha)}}\n${laneCss}\n` +
+      `\n.dcw,.dcs,.dck{${HIDE}}.dcz{${fill(o.noiseAlpha)}}\n${laneCss}\n` +
       animate("dcs", TDUR) + keyframes("dcs", [["0", HIDE], [pct(S), "transform:none"], [pct(SLOT_T), HIDE], ["100", HIDE]]) +
       animate("dck", TDUR) + keyframes("dck", [["0", "transform:none"], [pct(SLOT_T), HIDE], ["100", HIDE]]) +
       `\n${delays("dcd")}\n` +

@@ -9,12 +9,12 @@ export default {
   validate: validateOrbit,
 
   render(ctx) {
-    const { o, rgb, exitTicks: N, exitSeconds, leaves } = ctx;
+    const { o, fill, exitTicks: N, exitSeconds, leaves } = ctx;
     const tick = exitSeconds / N;
     const times = Array.from({ length: N }, (_, k) => [(k + 1) / (N + 1), k / (N + 1)]);
     return {
       frames: (p) => flipbook(ctx, matterFrames(ctx, o, p, times, 1, "x"), p, leaves, tick, "xf"),
-      css: `\n${matterCss(rgb, "x")}\n${flipCss(ctx, tick, "xf")}`,
+      css: `\n${matterCss(fill, "x")}\n${flipCss(ctx, tick, "xf")}`,
       stop: [".xf"],
       extraGlyphs: MATTER_GLYPHS,
       knockOut: exitSeconds * HOLE_CLOSES,

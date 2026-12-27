@@ -35,16 +35,17 @@ const SALTS = 64; // power of two
 /**
  * (samples, cell) → glyph of `glyphs` closest to the PARTS samples, each in
  * [0, 1] from no ink to the set's fullest, or " " when blank is closest.
- * `cell` is any integer that names the cell, so its choice is stable in time.
+ * `cell` is any integer that names the cell, so its choice is stable in time;
+ * with `variety` 0 it plays no part.
  */
-export function shapePicker(glyphs) {
+export function shapePicker(glyphs, { variety = VARIETY } = {}) {
   const set = [...new Set([" ", ...glyphs])].map((c) => ({ c, v: COVERAGE.get(c) ?? new Array(PARTS).fill(0) }));
   const most = Array.from({ length: PARTS }, (_, i) => Math.max(...set.map((g) => g.v[i])));
   const floor = REACH * Math.max(...most);
   const n = set.length;
   const ink = new Float64Array(n * PARTS);
   set.forEach((g, k) => g.v.forEach((v, i) => (ink[k * PARTS + i] = v / Math.max(most[i], floor))));
-  const salt = Float64Array.from({ length: SALTS }, (_, i) => VARIETY * jitter(i * 7 + 3));
+  const salt = Float64Array.from({ length: SALTS }, (_, i) => variety * jitter(i * 7 + 3));
   const salted = set.map((g) => g.c !== " " && !isBlock(g.c));
   return (samples, cell) => {
     const at = Math.floor(jitter(cell) * SALTS);

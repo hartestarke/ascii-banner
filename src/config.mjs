@@ -3,11 +3,12 @@
 // of rendering something subtly wrong. Preset options (field.options,
 // reveal.options) merge over their preset's defaults, not over DEFAULTS.
 import { isAbsolute, resolve } from "node:path";
-import { BUNDLED_FONTS, LAYOUTS, PATH_FONT_DEFAULTS, isBundledFont, packagePath } from "./fonts.mjs";
+import { BUNDLED_FONTS, INKS, LAYOUTS, OUTLINE_DEFAULTS, PATH_FONT_DEFAULTS, isBundledFont, isOutlineFont, packagePath } from "./fonts.mjs";
 import { EXIT_PRESETS } from "./exits/index.mjs";
 import { FIELD_PRESETS } from "./fields/index.mjs";
 import { GLYPH_SETS, SHAPE_SET } from "./glyphsets.mjs";
 import { REVEAL_PRESETS } from "./reveals/index.mjs";
+import { NO_SHADOW, SHADOWS } from "./shadow.mjs";
 import { hasShape, isBlock } from "./shape.mjs";
 
 /** The embedded JetBrains Mono subset and the characters it covers. */
@@ -48,11 +49,15 @@ export const DEFAULTS = {
     lineHeight: 1.2, // tagline row pitch, em; █ spans -0.3..1.02em so ≤1.32 stays seamless
     shadowAlpha: 0.5, // alpha of the shadow strokes vs solid blocks
     color: null, // #rrggbb of the letters and of whatever the reveal draws with them; null = accent
-    shadowColor: null, // #rrggbb of the shadow strokes, still at shadowAlpha; null = tagline.color
+    gradient: null, // 2–8 #rrggbb stops spread top → bottom over the letters, in place of color
+    shadowColor: null, // #rrggbb of the shadow strokes, still at shadowAlpha; null = as the letters
     knockout: 6, // stroke px the field is cleared around the letters; 0 = off
-    font: "ansi-shadow", // BUNDLED_FONTS name, or a path to any .flf
-    layout: null, // one of LAYOUTS; null = the font's default
-    shadowGlyphs: null, // figlet glyphs drawn at shadowAlpha; null = the font's default
+    font: "ansi-shadow", // BUNDLED_FONTS name, or a path to any .flf or .ttf
+    shadow: null, // cast on a font that has none drawn in: one of SHADOWS or "none"; null = the font's default
+    layout: null, // figlet fonts: one of LAYOUTS; null = the font's default
+    shadowGlyphs: null, // figlet fonts: glyphs drawn at shadowAlpha; null = the font's default
+    rows: null, // outline fonts: text rows of a capital; null = the font's default
+    ink: null, // outline fonts: what the letters are drawn with, one of INKS; null = the font's default
     width: "full", // the header block: "full", "half" or px
     // px; null = HEADER_HEIGHT, or the whole canvas when there are no cards and size.height is px,
     // or 0 (no header) when there are cards and no taglines
@@ -230,6 +235,10 @@ const NULLABLE = {
   "tagline.height": "number",
   "tagline.layout": "string",
   "tagline.shadowGlyphs": "string",
+  "tagline.shadow": "string",
+  "tagline.rows": "number",
+  "tagline.ink": "string",
+  "tagline.gradient": "array",
   "tagline.color": "string",
   "tagline.shadowColor": "string",
   "field.colors": "array",
@@ -436,16 +445,21 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   positive(t.lineHeight, "tagline.lineHeight");
   unit(t.shadowAlpha, "tagline.shadowAlpha");
   nonNeg(t.knockout, "tagline.knockout");
-  check(t.font !== "", "tagline.font", "must name a bundled figlet font or a .flf path");
+  check(t.font !== "", "tagline.font", "must name a bundled font or a .flf or .ttf path");
   // A bare word can only be meant as a bundled name: a path has a slash or a dot.
   check(isBundledFont(t.font) || /[/\\.]/.test(t.font), "tagline.font",
-    `must be one of ${Object.keys(BUNDLED_FONTS).join(", ")}, or a path to a .flf; got ${describe(t.font)}`);
+    `must be one of ${Object.keys(BUNDLED_FONTS).join(", ")}, or a path to a .flf or .ttf; got ${describe(t.font)}`);
   check(t.layout === null || LAYOUTS.includes(t.layout), "tagline.layout",
     `must be one of ${LAYOUTS.map((l) => JSON.stringify(l)).join(", ")} or null, got ${describe(t.layout)}`);
   if (t.color !== null) hexColour(t.color, "tagline.color");
   if (t.shadowColor !== null) hexColour(t.shadowColor, "tagline.shadowColor");
-  t.color ??= c.accent;
-  t.shadowColor ??= t.color;
+  if (t.gradient !== null) {
+    if (t.color !== null) throw new ConfigError("give either tagline.color or tagline.gradient, not both");
+    colourList(t.gradient, "tagline.gradient", 2, 8);
+  }
+  t.color ??= t.gradient?.[0] ?? c.accent;
+  if (t.gradient === null) t.shadowColor ??= t.color;
+  resolveFont(t);
   keywordOrPx(t.width, "tagline.width", BLOCK_WIDTHS, (v) => v > 0 && v <= s.width, `px within (0, size.width = ${s.width}]`);
   // Without cards a px size.height is the pre-cards banner: the header fills it.
   const fixed = typeof s.height === "number";
@@ -549,10 +563,7 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   const abs = (p) => (isAbsolute(p) ? p : resolve(baseDir, p));
   if (c.font.file !== null) c.font.file = abs(c.font.file);
   // A registry name wins over a same-named file.
-  const fontDefaults = isBundledFont(t.font) ? BUNDLED_FONTS[t.font] : PATH_FONT_DEFAULTS;
   if (!isBundledFont(t.font)) t.font = abs(t.font);
-  t.layout ??= fontDefaults.layout;
-  t.shadowGlyphs ??= fontDefaults.shadowGlyphs;
   check(c.data.trim() !== "", "data", "must be a path to the cards' snapshot, relative to the config");
   c.data = abs(c.data);
   c.cards = c.cards.map((card, i) => resolveCard(card, i, f));
@@ -622,9 +633,37 @@ function resolveCard(user, i, field) {
   return k;
 }
 
+// tagline.rows: below, a letter is a few dots; above, hundreds of cells of field nobody sees.
+const ROWS = { min: 3, max: 24 };
+
+/** The tagline block's keys that hang on its font: checked for the kind of font it is, their nulls filled in. */
+function resolveFont(t) {
+  const own = isBundledFont(t.font) ? BUNDLED_FONTS[t.font] : {};
+  const only = (kind, keys) => keys.forEach((k) => check(t[k] === null, `tagline.${k}`,
+    `is for ${kind} fonts, and ${JSON.stringify(t.font)} is not one; delete it`));
+  if (isOutlineFont(t.font)) {
+    only("figlet (.flf)", ["layout", "shadowGlyphs"]);
+    t.rows ??= own.rows ?? OUTLINE_DEFAULTS.rows;
+    check(Number.isInteger(t.rows) && t.rows >= ROWS.min && t.rows <= ROWS.max, "tagline.rows",
+      `must be an integer from ${ROWS.min} to ${ROWS.max}, got ${t.rows}`);
+    t.ink ??= own.ink ?? OUTLINE_DEFAULTS.ink;
+    oneOf(t.ink, "tagline.ink", Object.keys(INKS));
+    t.shadowGlyphs = "";
+  } else {
+    only("outline (.ttf)", ["rows", "ink"]);
+    t.layout ??= own.layout ?? PATH_FONT_DEFAULTS.layout;
+    t.shadowGlyphs ??= own.shadowGlyphs ?? PATH_FONT_DEFAULTS.shadowGlyphs;
+  }
+  t.shadow ??= own.shadow ?? NO_SHADOW;
+  oneOf(t.shadow, "tagline.shadow", [NO_SHADOW, ...Object.keys(SHADOWS)]);
+  if (t.shadow === NO_SHADOW) return;
+  check(t.shadowGlyphs === "", "tagline.shadow", `${JSON.stringify(t.font)} has a shadow drawn in (tagline.shadowGlyphs ${JSON.stringify(t.shadowGlyphs)}); pick a font without one`);
+  t.shadowGlyphs = SHADOWS[t.shadow];
+}
+
 /** Absolute paths of the font files a resolved config draws with. */
 export const assetPaths = (c) => ({
   font: c.font.file ?? BUNDLED_FONT,
   fontBundled: c.font.file === null,
-  flf: isBundledFont(c.tagline.font) ? packagePath(BUNDLED_FONTS[c.tagline.font].file) : c.tagline.font,
+  tagline: isBundledFont(c.tagline.font) ? packagePath(BUNDLED_FONTS[c.tagline.font].file) : c.tagline.font,
 });

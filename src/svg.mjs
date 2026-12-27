@@ -22,6 +22,14 @@ const rgbOf = (hex) => {
   return (a) => `rgb(${c} / ${a.toFixed(2)})`;
 };
 
+/** One linear gradient over the banner, not one per <text> box; `line` = its x1…y2 in user space. */
+const linearGradient = (id, line, stops) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" ${line}>${stops.map(
+  (c, i) => `<stop offset="${+(i / (stops.length - 1)).toFixed(3)}" stop-color="${c}"/>`).join("")}</linearGradient>`;
+
+/** (alpha) → the CSS declarations that fill with what the letters are drawn in. */
+const letterFill = ({ color, gradient }) => (a) => gradient ? `fill:url(#${LETTERS});fill-opacity:${a.toFixed(2)}` : `fill:${rgbOf(color)(a)}`;
+const LETTERS = "tf"; // the gradient's id
+
 /**
  * Figlet row → runs: solid blocks as bare text, shadow strokes in a dim
  * run. Spaces attach to the current run so they never open one of their own.
@@ -60,7 +68,7 @@ function runs(row, isShadow) {
  *                   column span [a, b) of the line's i-th character (stackLines())
  *   W, H, CUT       viewBox size; knockout stroke px, 0 = no knockout (always 0 with no field)
  *   esc, num, num2  XML text escape; 1 and 2 decimal numbers
- *   rgb(a), jitter  tagline.color at alpha a; jitter(i) in [0, 1), the only RNG
+ *   fill(a), jitter CSS that fills with the letters' colour or gradient at alpha a; jitter(i) in [0, 1), the only RNG
  *   pct(s)          seconds → keyframe percent of TDUR (3 decimals, no "%")
  *   runs(row)       two-tone markup of a figlet row (bare text + runs of class "s")
  *   left(p), wrap(p, body)          tagline p's left edge; body in a <g> moved there, so text starts at x=0
@@ -92,7 +100,7 @@ export function renderReveal(cfg, layout, figs, pool, lines, { focus = null, can
   const ctx = {
     cfg, o: cfg.reveal.options, layout, figs, lines, pool, focus, canvas, W, H,
     CUT: cfg.field.preset === NO_FIELD ? 0 : cfg.tagline.knockout, // nothing to cut without a field
-    esc, num, num2, rgb: rgbOf(cfg.tagline.color), jitter,
+    esc, num, num2, fill: letterFill(cfg.tagline), jitter,
     pct: (s) => ((s / TDUR) * 100).toFixed(3),
     runs: (row) => runs(row, isShadow),
     left,
@@ -168,11 +176,10 @@ export function renderSvg(cfg, grid, field, layout, reveal, fontB64, extra = {})
       : `<g class="f">${body}</g>`;
   });
   const bandAlpha = (b) => ALPHA.lo + (ALPHA.hi - ALPHA.lo) * b.a;
-  // userSpaceOnUse: one gradient across the banner, not one per <text> box.
-  const gradient = hasField && GRADIENT
-    ? `<linearGradient id="fg" gradientUnits="userSpaceOnUse" x1="0" x2="${W}">${GRADIENT.map(
-        (c, i) => `<stop offset="${+(i / (GRADIENT.length - 1)).toFixed(3)}" stop-color="${c}"/>`).join("")}</linearGradient>`
-    : "";
+  const { gradient: STOPS } = cfg.tagline;
+  const [top, bottom] = [layout.rowY(0) - layout.TPY / 2, layout.rowY(layout.TROWS - 1) + layout.TPY / 2];
+  const gradient = (hasField && GRADIENT ? linearGradient("fg", `x1="0" x2="${W}"`, GRADIENT) : "") +
+    (STOPS ? linearGradient(LETTERS, `x1="0" x2="0" y1="${num(top)}" y2="${num(bottom)}"`, STOPS) : "");
   const bandFills = field.bands.map((b, i) => GRADIENT
     ? `.b${i}{fill:url(#fg);fill-opacity:${bandAlpha(b).toFixed(2)}}`
     : `.b${i}{fill:${rgbOf(COLORS[Math.min(i, COLORS.length - 1)])(bandAlpha(b))}}`).join("");
@@ -199,7 +206,7 @@ export function renderSvg(cfg, grid, field, layout, reveal, fontB64, extra = {})
       `@keyframes k{0%{visibility:visible}${(100 / NF).toFixed(3)}%{visibility:hidden}100%{visibility:hidden}}`,
     ] : []),
     `.tg{font-size:${TFONT}px}`,
-    `.tx{fill:${TCOLOR}}.s{fill:${rgbOf(SCOLOR)(SHADOW_A)}}${reveal.css}${css}`,
+    `.tx{fill:${STOPS ? `url(#${LETTERS})` : TCOLOR}}.s{${SCOLOR ? `fill:${rgbOf(SCOLOR)(SHADOW_A)}` : letterFill(cfg.tagline)(SHADOW_A)}}${reveal.css}${css}`,
     ...(hasField ? [`mask text{fill:#000;stroke:#000;stroke-width:${CUT};stroke-linejoin:round}`] : []),
     ...(reduced ? [`@media (prefers-reduced-motion:reduce){${reduced}}`] : []),
   ];

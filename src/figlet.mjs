@@ -82,9 +82,10 @@ export function describeLayout(mode) {
  * printable ASCII glyphs (32..126) as `height` lines each. Glyphs keep their
  * hardblanks (spaces that block smushing) until figlet() lays them out.
  * `blank` holds the characters but the space that the font draws as nothing.
- * `name` labels errors; `layout` is a `tagline.layout` value other than null.
+ * `name` labels errors; `layout` is a `tagline.layout` value other than null;
+ * `marks` (character → rows) stand in for the glyphs the font leaves empty.
  */
-export function loadFlf(path, name = path, { layout = "full" } = {}) {
+export function loadFlf(path, name = path, { layout = "full", marks = {} } = {}) {
   let text;
   try {
     text = readFileSync(path, "utf8");
@@ -100,6 +101,10 @@ export function loadFlf(path, name = path, { layout = "full" } = {}) {
     chars.set(String.fromCharCode(code), lines.slice(i, i + height).map(stripEndmark));
   if (!chars.has("?")) throw new ConfigError(`tagline.font: ${path} has too few glyphs (needs at least ' ' through '?')`);
   const drawn = (rows) => rows.join("").replaceAll(hardblank, " ").trim() !== "";
+  for (const [ch, rows] of Object.entries(marks)) {
+    const fits = Array.from({ length: height }, (_, r) => rows[r] ?? " ".repeat(rows[0].length));
+    if (!drawn(chars.get(ch) ?? [])) chars.set(ch, fits);
+  }
   const blank = new Set([...chars].filter(([ch, rows]) => ch !== " " && !drawn(rows)).map(([ch]) => ch));
   const headerMode = headerSmushMode(header);
   return { name, height, chars, blank, hardblank, header, headerMode, smushMode: layoutSmushMode(layout, headerMode) };
