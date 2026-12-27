@@ -149,7 +149,9 @@ included), the field's gradient, the letters' gradient and the colours of a
 
 It fills only what the config leaves open, so any colour of your own wins over it:
 `palette: "lagoon", field: { colors: ["#64748B"] }` keeps the letters of the palette over
-a grey field. Accents, letters and fields have a contrast of at least 2.8 to 1 on white and on
+a grey field, `tagline: { color: "#E62D42" }` puts red letters over its field. `accent` beside
+a palette colours what has one colour, the cards. A scene (`blackhole`, `eye`, `tornado`,
+`jellyfish`, `fire`, `solid`) takes three of the palette's colours by brightness, not the gradient. Accents, letters and fields have a contrast of at least 2.8 to 1 on white and on
 GitHub dark; the colours inside letters run from dark to bright, so their ends are fainter on
 one of the two. The [gallery](gallery/README.md#palettes) shows all twelve.
 
@@ -160,7 +162,7 @@ one of the two. The [gallery](gallery/README.md#palettes) shows all twelve.
 | layout | config |
 | --- | --- |
 | the scene alone, in the middle | `taglines: []` |
-| text at the left, the scene at the right | `tagline: { x: 0 }` |
+| text at the left, the scene at the right | `tagline: { x: 0 }`; text wider than about half the banner runs into the scene: break it with `"\n"` or lower `tagline.fill` to 0.5 |
 | text at the right, the scene at the left | `tagline: { x: 1 }` |
 | text along the bottom or the top, the scene above or below it | `tagline: { y: 1 }` or `{ y: 0 }`; give it room with a taller `size.height` or a smaller `tagline.maxHeight` |
 | anywhere you like | `field.options.x` and `y`, the centre as fractions of the banner (`tornado` and `fire` stand on the ground, so they have only `x`) |

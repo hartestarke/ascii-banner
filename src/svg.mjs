@@ -92,7 +92,7 @@ function runs(row, isShadow, run) {
  *   run             the element of those runs, for bandedRow()
  *   left(p), wrap(p, body)          tagline p's left edge; body in a <g> moved there, so text starts at x=0
  *   loose(p, body)  what has left the letters of tagline p, inside wrap(): in the colours of its biggest line, whichever it crosses
- *   rowText(p, i), rowKnock(p, i)   settled row as <text class="tg tx"> / its mask copy, "" if blank
+ *   rowText(p, i), rowKnock(p, i)   settled row as <text class="tg tx"> / its mask copy, "" if blank; a whole strip under plain text
  *   textRows(p), knockRows(p)       every row of tagline p
  *   delays(cls)     `.${cls}${p}{animation-delay:…}` for p ≥ 1; goes after the
  *                   `animation` shorthands, which reset the delay
@@ -103,7 +103,7 @@ function runs(row, isShadow, run) {
  * reveal draws beyond the taglines, pool noise included, which the build
  * checks against the embedded font.
  */
-export function renderReveal(cfg, layout, figs, pool, lines, { focus = null, canvas = cfg.size, dim = [], paint = null } = {}) {
+export function renderReveal(cfg, layout, figs, pool, lines, { focus = null, canvas = cfg.size, dim = [], paint = null, deep = figs.map(() => []), text = [] } = {}) {
   const { width: W, height: H } = cfg.size;
   const { TDUR, SLOT_T, rowY } = layout;
   const isShadow = (p, i, c) => dim[p][i]?.has(c) ?? false;
@@ -116,7 +116,7 @@ export function renderReveal(cfg, layout, figs, pool, lines, { focus = null, can
     return row ? `<text class="tg tx" y="${num(rowY(i))}">${twoTone(row, p, i)}</text>` : "";
   };
   const rowKnock = (p, i) => {
-    const row = figs[p][i].trimEnd();
+    const row = text[p]?.[i] ? strip(figs[p][i]) : figs[p][i].trimEnd();
     return row ? `<text class="tg" y="${num(rowY(i))}">${esc(row)}</text>` : "";
   };
   const ctx = {
@@ -138,7 +138,7 @@ export function renderReveal(cfg, layout, figs, pool, lines, { focus = null, can
   const { exitSeconds, exitTicks } = exitTime(cfg.reveal);
   const exits = exit !== NO_EXIT && figs.length > 0 && exitTicks > 0, leaves = SLOT_T - exitSeconds;
   const reveal = exits ? withExit(ctx, render, EXIT_PRESETS[exit], { o: options, exitSeconds, exitTicks, leaves }) : render(ctx);
-  const depth = renderDepth({ ...ctx, sideFill: sides(cfg.tagline, paint) }, exits ? leaves : null);
+  const depth = renderDepth({ ...ctx, deep, sideFill: sides(cfg.tagline, paint) }, exits ? leaves : null);
   if (!depth) return reveal;
   const rm = reveal.reducedMotionCss;
   return {
@@ -150,6 +150,9 @@ export function renderReveal(cfg, layout, figs, pool, lines, { focus = null, can
     reducedMotionCss: { stop: [...rm.stop, ...depth.stop], settle: rm.settle + depth.settle },
   };
 }
+
+/** The strip a row of plain text is read on: whole cells from its first letter to its last. */
+const strip = (row) => row.trimEnd().replace(/\S.*/u, (words) => "█".repeat([...words].length));
 
 /** What the sides of letters with depth are painted in: tone(alpha) = the CSS of a tone, line(p, l) = the fill of a line whose colours are its own. */
 function sides(tagline, paint) {
@@ -197,10 +200,11 @@ function withExit(ctx, render, exit, timing) {
  * css after the reveal's, reducedMotion inside the reduced-motion block,
  * fieldMask in the field's mask after the taglines' knockout, overlay on top
  * of the reveal's, inside = renderInside()'s paint, which makes the reveal's
- * overlay its mask, and paint = linePaint()'s. Without them the output is what it was before they existed.
+ * overlay its mask, paint = linePaint()'s, and letters = further subsets of the font, base64. Without them the
+ * output is what it was before they existed.
  */
 export function renderSvg(cfg, grid, field, layout, reveal, fontB64, extra = {}) {
-  const { defs = "", css = "", reducedMotion = "", fieldMask = "", overlay = "", inside = null, paint = null } = extra;
+  const { defs = "", css = "", reducedMotion = "", fieldMask = "", overlay = "", inside = null, paint = null, letters: subsets = [] } = extra;
   const { width: W, height: H } = cfg.size;
   const { fontSize: FONT, fps: FPS, loopSeconds: DUR, alpha: ALPHA, colors: COLORS, gradient: GRADIENT } = cfg.field;
   const { shadowAlpha: SHADOW_A, knockout: CUT, color: TCOLOR, shadowColor: SCOLOR } = cfg.tagline;
@@ -246,7 +250,8 @@ export function renderSvg(cfg, grid, field, layout, reveal, fontB64, extra = {})
     (flips ? ".f-still{visibility:visible}" : "") + rm.settle + (inside?.settle ?? "") + reducedMotion;
   const style = [
     `@font-face{font-family:B;src:url(data:font/woff2;base64,${fontB64}) format('woff2')}`,
-    "text{font-family:B,monospace;text-rendering:optimizeSpeed;font-variant-ligatures:none;white-space:pre;dominant-baseline:central}",
+    ...subsets.map((b64, i) => `@font-face{font-family:B${i};src:url(data:font/woff2;base64,${b64}) format('woff2')}`),
+    `text{font-family:B,${subsets.map((_, i) => `B${i},`).join("")}monospace;text-rendering:optimizeSpeed;font-variant-ligatures:none;white-space:pre;dominant-baseline:central}`,
     ...(hasField ? [`.f text{font-size:${FONT}px}`, bandFills] : []),
     ...(flips ? [
       `.f{visibility:hidden;animation:k ${DUR}s step-end infinite}`,

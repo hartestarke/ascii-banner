@@ -1,6 +1,5 @@
 // Tagline layout shared by every reveal preset: row count, font size, row
 // positions and the slot timeline. Pure numbers; the preset turns them into markup.
-import { depthRows } from "./depth.mjs";
 import { num } from "./svg.mjs";
 
 /**
@@ -11,9 +10,9 @@ import { num } from "./svg.mjs";
  * the others sits half way down among theirs, and its narrower lines sit at
  * fraction `x` of the room left. A blank row goes between lines that look
  * different, and between all of one look whose letters would touch in any two;
- * `more` rows between any two on top of that.
+ * more(p, l) rows on top of that between line l of tagline p and the next one.
  */
-export function stackLines(taglines, x, more = 0) {
+export function stackLines(taglines, x, more = () => 0) {
   const tall = new Map();
   for (const l of taglines.flat()) tall.set(l.look, Math.max(tall.get(l.look) ?? 0, l.rows.length));
   const lead = (l, lines) => Math.round((Math.max(...lines.map((k) => k.rows[0].length)) - l.rows[0].length) * x);
@@ -24,15 +23,15 @@ export function stackLines(taglines, x, more = 0) {
   });
   const loose = new Set(taglines.flatMap((lines) => lines.slice(1).flatMap((l, i) =>
     (lines[i].apart && lines[i].look === l.look && touch(lines[i], l, lines) ? [l.look] : []))));
-  const gap = (a, b) => (a.look !== b.look || loose.has(a.look) ? 1 : 0) + more;
-  const place = (lines) => { // the row each line starts at, and the one after the last
+  const gap = (a, b) => (a.look !== b.look || loose.has(a.look) ? 1 : 0);
+  const place = (lines, p) => { // the row each line starts at, and the one after the last
     let at = 0;
-    return [...lines.map((l, i) => (at += i ? tall.get(lines[i - 1].look) + gap(lines[i - 1], l) : 0)), at + tall.get(lines.at(-1).look)];
+    return [...lines.map((l, i) => (at += i ? tall.get(lines[i - 1].look) + gap(lines[i - 1], l) + more(p, i - 1) : 0)), at + tall.get(lines.at(-1).look)];
   };
-  const most = Math.max(0, ...taglines.map((lines) => place(lines).at(-1)));
-  return taglines.map((lines) => {
+  const most = Math.max(0, ...taglines.map((lines, p) => place(lines, p).at(-1)));
+  return taglines.map((lines, p) => {
     const cols = Math.max(...lines.map((l) => l.rows[0].length));
-    const starts = place(lines), above = Math.floor((most - starts.at(-1)) / 2);
+    const starts = place(lines, p), above = Math.floor((most - starts.at(-1)) / 2);
     const rows = [];
     const laid = lines.map((l, i) => {
       const indent = lead(l, lines);
@@ -44,8 +43,13 @@ export function stackLines(taglines, x, more = 0) {
   });
 }
 
-/** Side effect: pads every tagline in figs, in place, to the same row count. */
-export function layoutTaglines(cfg, figs) {
+const NO_ROOM = { left: 0, right: 0, up: 0, down: 0 };
+
+/**
+ * `around` = what the letters have beside them that has to fit in too: columns to the left and right, rows above and below.
+ * Side effect: pads every tagline in figs, in place, to the same row count.
+ */
+export function layoutTaglines(cfg, figs, around = NO_ROOM) {
   const { width: W, height: H } = cfg.size;
   const t = cfg.tagline;
   const r = cfg.reveal;
@@ -58,19 +62,19 @@ export function layoutTaglines(cfg, figs) {
   // Font size: fit the widest line, capped by the height budget; rounded to
   // 0.1px because that is what the SVG carries, and the pitch derives from it.
   // No taglines → 0, so the unused tagline CSS stays finite.
-  const deep = depthRows(t.depth);
-  const across = (W * t.fill) / maxCols / adv, down = (H * t.maxHeight) / ((TROWS + deep) * t.lineHeight);
+  const beside = around.left + around.right, ROWS = TROWS + around.up + around.down;
+  const across = (W * t.fill) / (maxCols + beside) / adv, down = (H * t.maxHeight) / (ROWS * t.lineHeight);
   const TFONT = !TROWS ? 0 : +num(Math.min(across, down));
   const TPX = TFONT * adv;
   const TPY = TFONT * t.lineHeight;
   // Centred on tagline.y, and no closer to the edge than tagline.margin columns, as svg.mjs does across.
-  const cap = Math.max(0, (H - TROWS * TPY) / 2 - t.margin * TPX);
-  const middle = H / 2 + Math.min(cap, Math.max(-cap, (t.y - 0.5) * H)) - (Math.sign(t.depth.tilt) * deep * TPY) / 2;
+  const cap = Math.max(0, (H - ROWS * TPY) / 2 - t.margin * TPX);
+  const middle = H / 2 + Math.min(cap, Math.max(-cap, (t.y - 0.5) * H)) + ((around.up - around.down) * TPY) / 2;
   // How far a line `cols` wide sits right of the header's middle: centred on
   // tagline.x, and no closer to the edge than tagline.margin columns.
   const aside = (cols) => {
-    const room = Math.max(0, (W - cols * TPX) / 2 - t.margin * TPX);
-    return Math.min(room, Math.max(-room, (t.x - 0.5) * W));
+    const room = Math.max(0, (W - (cols + beside) * TPX) / 2 - t.margin * TPX);
+    return Math.min(room, Math.max(-room, (t.x - 0.5) * W)) + ((around.left - around.right) * TPX) / 2;
   };
   /** Left edge of a tagline `cols` wide, as the SVG carries it. */
   const left = (cols) => num((W - cols * TPX) / 2 + aside(cols));

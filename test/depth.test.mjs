@@ -64,6 +64,34 @@ test("the layout leaves room for the depth, and between lines", async () => {
   assert.ok(Math.max(...gaps) >= 3, "two rows of depth between the lines");
 });
 
+test("the sides fit into the banner and count for its middle", async () => {
+  const W = 880, H = 240;
+  for (const [depth, tagline] of [[{ size: 8, turn: 1 }, {}], [{ size: 8, turn: -1, sway: 0.5 }, {}], [{ size: 6, turn: 1, tilt: 1 }, { x: 1, y: 1 }], [{ size: 6, turn: -1, tilt: -1 }, { x: 0, y: 0 }]]) {
+    const svg = await deep(depth, { taglines: ["KRAFTWERK"], tagline: { fill: 1, maxHeight: 1, margin: 0, ...tagline } });
+    const left = +/<g transform="translate\(([-\d.]+)\)"><g class="zg"/.exec(svg)[1];
+    const [, dx, dy, sx, sy, body] = /<g class="zg" transform="translate\(([-\d.]+) ([-\d.]+)\) scale\(([\d.]+) ([\d.]+)\)">\n([\s\S]*?)\n<\/g>/.exec(svg);
+    const xs = [], ys = [];
+    for (const [, d] of body.matchAll(/ d="([^"]+)"/g)) {
+      let x = 0, y = 0;
+      for (const [, op, a, b, w] of d.matchAll(/([Mm])([-\d]+) ([-\d]+)h(\d+)/g)) {
+        [x, y] = op === "M" ? [+a, +b] : [x + +a, y];
+        xs.push(x, x += +w), ys.push(y);
+      }
+    }
+    const px = (x) => left + +dx + x * sx, py = (y) => +dy + (y + 0.5) * sy;
+    assert.ok(px(Math.min(...xs)) >= -1 && px(Math.max(...xs)) <= W + 1, `${JSON.stringify(depth)}: ${px(Math.min(...xs))} to ${px(Math.max(...xs))}`);
+    assert.ok(py(Math.min(...ys)) >= -1 && py(Math.max(...ys)) <= H + 1, `${JSON.stringify(depth)}: ${py(Math.min(...ys))} to ${py(Math.max(...ys))}`);
+  }
+});
+
+test("a line of plain text at the end leaves no room for a depth it has not", async () => {
+  const y = (svg) => [...svg.matchAll(/<text class="tg tx" y="([\d.]+)"/g)].map((m) => +m[1]);
+  const taglines = [[{ text: "HI" }, { text: "plain", font: "plain" }]];
+  const [low, flat] = [y(await deep({ tilt: 1, size: 4 }, { taglines })), y(await svgOf({ taglines, tagline: { font: "blocks" } }))];
+  assert.ok(Math.abs(low[0] + low.at(-1) - 240) < 2, `${low[0]} and ${low.at(-1)}`);
+  assert.ok(low.at(-1) > flat.at(-1), "two more rows between them");
+});
+
 test("the depth is out while the line stands, one frame at a time, and gone before the exit", async () => {
   const svg = await deep({ size: 3, sway: 0.8, seconds: 1.5 }, { reveal: { preset: "wipe", seconds: 1, hold: 4, exit: { preset: "wind", seconds: 1 } } });
   const all = frames(svg).flatMap((name) => windows(svg, name)).sort((a, b) => a[0] - b[0]);
@@ -120,8 +148,29 @@ test("a flat depth changes nothing, and the config resolves to itself", async ()
 test("what depth takes is checked", () => {
   for (const [depth, key] of [[{ size: 0.4 }, "size"], [{ size: 9 }, "size"], [{ size: 2, turn: 1.2 }, "turn"], [{ size: 2, tilt: -2 }, "tilt"],
     [{ size: 2, perspective: -0.1 }, "perspective"], [{ size: 2, sway: 2 }, "sway"], [{ size: 2, seconds: 0 }, "seconds"],
-    [{ size: 2, turn: 0, tilt: 0, perspective: 0, sway: 0 }, "size"], [{ size: "2" }, "size"], [{ deep: 1 }, "deep"]])
+    [{ size: "2" }, "size"], [{ deep: 1 }, "deep"], [9, "size"]])
     assert.throws(() => resolveConfig({ tagline: { depth } }), (e) => e instanceof ConfigError && e.message.includes(`depth.${key}`), JSON.stringify(depth));
+  const front = { turn: 0, tilt: 0, perspective: 0, sway: 0 };
+  assert.throws(() => resolveConfig({ tagline: { depth: { size: 2, ...front } } }), /^ConfigError: tagline\.depth: none of it shows/);
+  assert.throws(() => resolveConfig({ taglines: [{ text: "HI", depth: 2 }], tagline: { depth: front } }), /tagline\.depth: none of it shows/);
+  resolveConfig({ tagline: { depth: front } });
+  assert.throws(() => resolveConfig({ taglines: [{ text: "HI", depth: 0.5 }] }), /^ConfigError: taglines\[0\]\.depth: must be 0/);
+});
+
+test("a number is short for the size", () => {
+  assert.deepEqual(resolveConfig({ tagline: { depth: 3 } }), resolveConfig({ tagline: { depth: { size: 3 } } }));
+  const user = { tagline: { depth: 3 } };
+  resolveConfig(user);
+  assert.deepEqual(user, { tagline: { depth: 3 } });
+});
+
+test("a line much lower than the one beside it is flat, unless it says otherwise", async () => {
+  const strokes = async (small) => (await deep({ turn: 1, size: 3 }, { taglines: [[{ text: "HI", font: "sans" }, { text: "low", font: "sans", rows: 3, color: "#00aa00", ...small }]] })).match(/<g stroke="#00aa00">/g)?.length ?? 0;
+  assert.equal(await strokes({}), 0);
+  assert.ok(await strokes({ depth: 2 }) > 0);
+  const alone = await svgOf({ taglines: [[{ text: "HI", depth: 3 }, { text: "HO" }]], tagline: { font: "blocks" } });
+  const { dots, rows } = picture(alone);
+  assert.ok(dots.length > 0 && Math.max(...dots.map(([, y]) => y)) < (rows.length / 2 + 2) * SY, "one line can have it on its own");
 });
 
 test("the sides are in the colours of their letters, or in shadowColor", async () => {

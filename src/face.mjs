@@ -27,7 +27,7 @@ const plainFace = {
 
 /**
  * Every line (lines.mjs) of every tagline, taglines[p] = the lines of tagline p,
- * set in the face of faceOf(line) = { face, missing } with the shadow it asks for: { rows, spans, look, dim, apart },
+ * set in the face of faceOf(line) = { face, missing } with the shadow it asks for: { rows, spans, look, dim, apart, depth },
  * look = equal for lines set all the same, which share a baseline; dim = the glyphs
  * drawn at shadowAlpha; apart = nothing in the font keeps the line off the next one.
  * Characters the face lacks go into `missing`; `label(p)` names a tagline in errors.
@@ -39,12 +39,12 @@ export function layTaglines(taglines, faceOf, label = (p) => `taglines[${p}]`) {
     rises.set(look, Math.max(rises.get(look) ?? 0, set.rise));
     return { ...line, ...set, look };
   }));
-  return laid.map((lines) => lines.map(({ rows, rise, spans, look, font, shadow, shadowGlyphs }) => {
+  return laid.map((lines) => lines.map(({ rows, rise, spans, look, font, shadow, shadowGlyphs, depth }) => {
     const own = shadow === null || !shadowGlyphs ? rows : dropShadow(rows, shadowGlyphs);
     const line = { rows: [...Array(rises.get(look) - rise).fill(" ".repeat(rows[0].length)), ...own], spans };
     const dim = dimGlyphs({ shadow, shadowGlyphs });
     return {
-      ...(shadow === null || shadow === NO_SHADOW ? line : castShadow(line, shadow)), look, dim,
+      ...(shadow === null || shadow === NO_SHADOW ? line : castShadow(line, shadow)), look, dim, depth,
       // A shadow holds the lines apart by itself, and a figlet font has its spacing drawn in, unless its shadow was taken away.
       apart: !dim && (isOutlineFont(font) || shadow !== null),
     };

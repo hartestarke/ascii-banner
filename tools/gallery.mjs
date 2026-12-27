@@ -165,8 +165,8 @@ const LETTER_SAMPLES = {
   depth: { accent: "#D97706", setting: "tagline.depth: { size: 3 }", tagline: { font: "sans", depth: { size: 3 } } },
   "depth-turned": { accent: "#E62D42", setting: "tagline.depth: { size: 4, turn: 1, perspective: 0, sway: 0 }", tagline: { font: "slab", depth: { size: 4, turn: 1, perspective: 0, sway: 0 } } },
   lines: {
-    accent: "#6366F1", setting: '[{ text: "Hello", font: "brush" }, { text: "...", font: "plain", color: "#8B949E" }]', tagline: {},
-    taglines: [[{ text: "Hello", font: "brush" }, { text: "a line in a font of its own", font: "plain", color: "#8B949E" }]],
+    accent: "#6366F1", setting: '[{ text: "Hello", font: "brush" }, { text: "...", font: "plain", color: "#7D8590" }]', tagline: {},
+    taglines: [[{ text: "Hello", font: "brush" }, { text: "a line in a font of its own", font: "plain", color: "#7D8590" }]],
   },
   "ink-ascii": { accent: "#2D8CE6", setting: 'tagline.ink: "ascii"', tagline: { font: "sans", ink: "ascii", rows: 9 } },
 };

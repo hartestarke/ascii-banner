@@ -1,6 +1,6 @@
 # Font notice
 
-`jetbrains-mono.woff2` is a subset of **JetBrains Mono Regular, version 2.304**.
+`jetbrains-mono.woff2`, and the files in `letters/`, are subsets of **JetBrains Mono Regular, version 2.304**.
 
 - Source: https://github.com/JetBrains/JetBrainsMono/releases/tag/v2.304
   (asset `JetBrainsMono-2.304.zip`, file `fonts/ttf/JetBrainsMono-Regular.ttf`)
@@ -34,9 +34,24 @@ pyftsubset JetBrainsMono-Regular.ttf --unicodes='U+0020-007E,U+00B0,U+00B7,U+202
 
 `glyphs.txt` lists every code point in the subset as its character, sorted, on one line.
 
+## Further letters
+
+`letters/*.woff2` are subsets of the same file, made the same way by `tools/letters.py`. The tool
+embeds one next to the main subset only when a banner draws a character from it; `letters/glyphs.txt`
+lists what each holds.
+
+| File | Characters | Holds |
+|---|---:|---|
+| `punctuation.woff2` | 39 | dashes, typographic quotes, `… № ™ ©`, currency signs |
+| `latin.woff2` | 251 | Latin-1 and Latin Extended: accented letters, their signs |
+| `vietnamese.woff2` | 97 | Latin Extended Additional |
+| `cyrillic.woff2` | 122 | Cyrillic, with the letters of Uzbek, Kazakh and others the font has |
+| `greek.woff2` | 79 | Greek |
+| `symbols.woff2` | 371 | arrows, mathematical and technical signs, `✓ ✗ ⚡` |
+
 ## Reserved Font Name
 
 The JetBrains Mono copyright notice declares no Reserved Font Name, so the OFL
 renaming requirement does not restrict this Modified Version. It is distributed only as
-the file `jetbrains-mono.woff2` and is used solely as a font embedded in generated SVGs;
+the files `jetbrains-mono.woff2` and `letters/*.woff2` and is used solely as a font embedded in generated SVGs;
 it is not offered as a standalone font.

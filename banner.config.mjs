@@ -16,7 +16,7 @@ export default {
 
   // Or colours that go together, for the field, the letters and the cards: ember,
   // amber, copper, moss, phosphor, lagoon, glacier, aurora, dusk, neon, sakura or
-  // graphite. Any colour given here wins over it, so delete `accent` too.
+  // graphite. Any colour given below wins over it; an accent of your own colours the cards.
   palette: null,
 
   // Lines revealed one after another, in this order; [] = field only. "\n"
@@ -27,7 +27,7 @@ export default {
   // nothing, both with a build warning.
   // A line can have a font, a size (rows) and colours of its own, e.g. a name with
   // a line of plain text under it:
-  //   [{ text: "Ada", font: "poster" }, { text: "builds engines", font: "plain", color: "#8b949e" }],
+  //   [{ text: "Ada", font: "poster" }, { text: "builds engines", font: "plain", color: "#7d8590" }],
   taglines: ["hello world", "ascii banner", "make it yours"],
 
   tagline: {
@@ -63,7 +63,7 @@ export default {
     // Letters in 3D, in any font drawn in blocks and in place of a shadow: the
     // sides grow once the line has settled, sway, and fold up before an exit.
     depth: {
-      size: 0, // columns the letters are deep, 1 to 8 (3 is a good start); 0 = flat
+      size: 0, // columns the letters are deep, 1 to 8 (3 is a good start); 0 = flat; depth: 3 is short for { size: 3 }
       turn: 0, // the side seen: -1 = the left one, 1 = the right one, 0 = neither
       tilt: 0.7, // 1 = the undersides, -1 = the tops
       perspective: 0.8, // how far the far edges run together in the middle; 0 = all letters alike

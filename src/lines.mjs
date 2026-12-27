@@ -3,11 +3,11 @@
 // list of either. A resolved config holds strings, whose lines look as the
 // tagline block says, and lists of lines with every key of their look filled in.
 
-/** What a line can have of its own; null = as the tagline block has it. */
+/** What a line can have of its own; null = as the tagline block has it, but for `depth`, columns: null = tagline.depth.size, unless the line is much lower than another (depth.mjs). */
 export const LINE_DEFAULTS = {
   text: "",
   font: null, layout: null, shadowGlyphs: null, rows: null, ink: null, shadow: null,
-  color: null, gradient: null,
+  color: null, gradient: null, depth: null,
 };
 const FACE = ["font", "layout", "rows", "ink"];
 const SHAPE = [...FACE, "shadowGlyphs", "shadow"];

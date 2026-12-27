@@ -117,10 +117,10 @@ export default {
 export default {
   palette: "aurora",
   taglines: [
-    [{ text: "Walk past", font: "sans" }, { text: "and the letters turn after you", font: "plain" }],
-    [{ text: "Third axis", font: "sans" }, { text: "for any font drawn in blocks", font: "plain" }],
+    [{ text: "Walk past", font: "sans" }, { text: "and the letters turn after you", font: "plain", color: "#7d8590" }],
+    [{ text: "Third axis", font: "sans" }, { text: "for any font drawn in blocks", font: "plain", color: "#7d8590" }],
   ],
-  tagline: { depth: { size: 3.5 }, knockout: 8 },
+  tagline: { depth: 3.5, knockout: 8 },
   field: { preset: "stars", loopSeconds: 12, ramp: "dots", bands: 1, options: { density: 0.08, drift: 2 } },
   reveal: { preset: "fall", seconds: 1.8, hold: 6.2, exit: { preset: "crumble" } },
 };
@@ -489,8 +489,8 @@ export default {
 | --- | --- | --- |
 | `size.width`, `size.height` | `880`, `"auto"` | viewBox in px; the `<img>` scales it. `"auto"` = as tall as the taglines and the cards need (240 without cards); px = a fixed canvas they must fit into. Raw file size grows with width × height |
 | `accent` | `"#E62D42"` | the base hue: field, taglines and shadows default to this colour at different alphas, so the banner reads on every theme. `tagline.color` / `gradient` / `shadowColor` and `field.colors` / `gradient` override it per part |
-| `palette` | `null` | one name for all the colours below left open: `"ember"`, `"amber"`, `"copper"`, `"moss"`, `"phosphor"`, `"lagoon"`, `"glacier"`, `"aurora"`, `"dusk"`, `"neon"`, `"sakura"`, `"graphite"` ([docs/fields.md](docs/fields.md#palettes)) |
-| `taglines` | `["hello world", "ascii banner", "make it yours"]` | lines revealed one after another; `[]` = pure field. `"\n"` breaks one into lines; a list of `{ text, font, rows, ink, layout, shadow, shadowGlyphs, color, gradient }` gives each line a look of its own ([docs/fonts.md](docs/fonts.md#lines-that-differ)). A character the font lacks renders as its `?`, one it has an empty shape for as nothing, and the build warns of both |
+| `palette` | `null` | one name for all the colours left open (`accent` beside it colours the cards alone): `"ember"`, `"amber"`, `"copper"`, `"moss"`, `"phosphor"`, `"lagoon"`, `"glacier"`, `"aurora"`, `"dusk"`, `"neon"`, `"sakura"`, `"graphite"` ([docs/fields.md](docs/fields.md#palettes)) |
+| `taglines` | `["hello world", "ascii banner", "make it yours"]` | lines revealed one after another; `[]` = pure field. `"\n"` breaks one into lines; a list of `{ text, font, rows, ink, layout, shadow, shadowGlyphs, depth, color, gradient }` gives each line a look of its own ([docs/fonts.md](docs/fonts.md#lines-that-differ)). A character the font lacks renders as its `?`, one it has an empty shape for as nothing, and the build warns of both |
 
 ### `tagline`
 
@@ -512,7 +512,7 @@ export default {
 | `tagline.field.fps`, `tagline.field.loopSeconds` | `10`, `4` | its flipbook; the file grows with `fps × loopSeconds`; `fps: 0` = a still picture |
 | `tagline.field.gamma` | `null` | > 1 = darker; `null` = the preset's |
 | `tagline.field.dot`, `tagline.field.dither` | `5`, `4` | px, about the side of its square dots; the Bayer matrix that mixes one colour into the next (`2`, `4`, `8`, or `0` = plain steps) |
-| `tagline.depth.size` | `0` | columns the letters are deep, 1 to 8; `0` = flat. For fonts drawn in blocks, in place of a shadow ([docs/fonts.md](docs/fonts.md#taglinedepth)) |
+| `tagline.depth.size` | `0` | columns the letters are deep, 1 to 8; `0` = flat. `depth: 3` is short for it. For fonts drawn in blocks, in place of a shadow ([docs/fonts.md](docs/fonts.md#taglinedepth)) |
 | `tagline.depth.turn`, `tagline.depth.tilt` | `0`, `0.7` | the side seen, -1 = left to 1 = right, and what is seen above or below, -1 = the tops to 1 = the undersides |
 | `tagline.depth.perspective` | `0.8` | how far the far edges run together in the middle of the line, 0 to 1; `0` = all letters alike |
 | `tagline.depth.sway`, `tagline.depth.seconds` | `0.6`, `5` | how far the view goes to either side of `turn` and back, 0 to 1, and about how long that takes; `sway: 0` = still |
@@ -597,7 +597,7 @@ Run it as `npx --yes github:hartestarke/ascii-banner <command>`, or `node bin/as
 
 - [docs/fields.md](docs/fields.md): every field preset, its options and bytes; glyph sets, colours, no field and a still field; writing a `sample` function or a preset.
 - [docs/reveals.md](docs/reveals.md): the reveal contract, every preset's options and bytes, `tagline.color`, `reveal.pool`; writing a preset.
-- [docs/fonts.md](docs/fonts.md): the bundled fonts, a font of your own, `tagline.rows`, `ink`, `shadow`, `layout` and `shadowGlyphs`.
+- [docs/fonts.md](docs/fonts.md): the bundled fonts, a font of your own, lines that differ, `tagline.depth`, `field`, `gradient`, `rows`, `ink`, `shadow`, `layout` and `shadowGlyphs`.
 - [docs/block-fonts.md](docs/block-fonts.md): the five original block faces, their bitmap format and generator.
 - [docs/card.md](docs/card.md): info cards in the banner: layout, reveals, intro and backdrops, rows, activity, portrait and looks, the daily workflow, what the snapshot keeps, size.
 - [docs/gallery/README.md](docs/gallery/README.md): every field, reveal, font and glyph set rendered small, and samples of what letters and colours can do.
@@ -625,7 +625,7 @@ A reusable field or reveal is a preset: a module in `src/fields/` or `src/reveal
 
 **Another tagline font.** `tagline.font: "./fonts/Lobster.ttf"` (relative to the config file); see it first with `ascii-banner fonts --font ./fonts/Lobster.ttf --sample "Hello"`. Letters beyond ASCII work if the font has them. A figlet font goes the same way, `"./fonts/doom.flf"`: glyphs not in the font render as its `?`; set `tagline.shadowGlyphs` to whatever that font uses for its shadow, or leave it `null` for a single tone.
 
-**Another embedded font.** The bundled subset covers printable ASCII, a few dots, Box Drawing, Block Elements and the Geometric Shapes JetBrains Mono has (303 glyphs, listed in `fonts/NOTICE.md`). For anything else, subset your own monospace font and point `font.file` at it (set `font.advance` if it isn't 0.6 em, and `font.blockHeight` for `cells: "half"` if its `█` isn't 1.32 em tall):
+**Another embedded font.** The bundled JetBrains Mono covers printable ASCII, Box Drawing, Block Elements and its Geometric Shapes in every banner, and Latin with its accents, Cyrillic, Greek, typographic marks, arrows and other signs in subsets of their own, 3 to 20 KB each, that go in only when something is drawn in them (`fonts/NOTICE.md` lists the ranges). For anything else, subset your own monospace font and point `font.file` at it (set `font.advance` if it isn't 0.6 em, and `font.blockHeight` for `cells: "half"` if its `█` isn't 1.32 em tall):
 
 ```sh
 pyftsubset YourMono.ttf --text-file=glyphs.txt --flavor=woff2 \

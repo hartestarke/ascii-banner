@@ -30,7 +30,7 @@ export default {
   },
 
   render(ctx) {
-    const { o, cfg, layout, figs, pool, H, CUT, esc, num, num2, tint, jitter, runs, wrap, delays } = ctx;
+    const { o, cfg, layout, figs, pool, H, CUT, esc, num, num2, tint, jitter, runs, wrap, rowKnock, delays } = ctx;
     const { TROWS, maxCols, TFONT, TPX, TPY, rowY, TDUR, NT } = layout;
 
     // Geometry in whole tagline columns, so a window never slices a glyph.
@@ -100,7 +100,7 @@ export default {
           win(i, `n${i}`, `<g class="st"${tint.attr(p, i)}>${strip}</g>`) +
           win(i, "s", `<text class="tg tx" y="${num(rowY(i))}">${runs(row, p, i)}</text>`),
         );
-        cutLines.push(win(i, `m${i}`, `<text class="tg" y="${num(rowY(i))}">${esc(row)}</text>`));
+        cutLines.push(win(i, `m${i}`, rowKnock(p, i)));
       });
       overlay.push(wrap(p, lines.join("")));
       if (CUT > 0) cuts.push(wrap(p, cutLines.join("")));

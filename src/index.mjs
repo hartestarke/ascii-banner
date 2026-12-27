@@ -9,23 +9,26 @@ import { layoutBlocks } from "./blocks.mjs";
 import { readCards } from "./card/index.mjs";
 import { ImageError } from "./card/image.mjs";
 import { renderCard } from "./card/render.mjs";
-import { ConfigError, BUNDLED_GLYPHS, FIELD_REVEALS, NO_FIELD, assetPaths, parseRamp, resolveConfig } from "./config.mjs";
-import { depthRows } from "./depth.mjs";
+import { ConfigError, FIELD_REVEALS, NO_FIELD, assetPaths, parseRamp, resolveConfig } from "./config.mjs";
+import { depthRoom, depthsOf } from "./depth.mjs";
 import { renderEmerge } from "./emerge.mjs";
 import { NO_EXIT } from "./exits/index.mjs";
 import { bakeField, cellBrightness, fieldFocus, fieldGrid } from "./field.mjs";
 import { layTaglines, loadFace } from "./face.mjs";
+import { PLAIN } from "./fonts.mjs";
 import { renderInside } from "./inside.mjs";
 import { layoutTaglines, stackLines } from "./layout.mjs";
+import { bundledLetters, lettersFor } from "./letters.mjs";
 import { faceKey, linesOf } from "./lines.mjs";
 import { linePaint } from "./paint.mjs";
+import { PALETTES } from "./palettes.mjs";
 import { exitTime, num2, renderReveal, renderSvg } from "./svg.mjs";
 
 export { ConfigError, DEFAULTS, NO_FIELD, PRESET_GAMMA, assetPaths, resolveConfig } from "./config.mjs";
 export { cardKey, fetchCards, readCards } from "./card/index.mjs";
 
 // Below this the block letters stop reading as letters at README scale.
-const MIN_TAGLINE_PX = 6;
+const MIN_TAGLINE_PX = 6, MIN_TEXT_PX = 9; // of letters drawn out of glyphs, and of plain text
 
 // Largest brightness step across the loop wrap (t = loopSeconds vs 0) that
 // reads as continuous motion; beyond it the loop visibly jumps.
@@ -102,9 +105,11 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
   const base = resolved;
   const paths = assetPaths(base);
   const warnings = [];
+  if (base.palette && base.accent !== PALETTES[base.palette].accent && !base.cards.length)
+    warnings.push(`accent colours the cards beside a palette, and there are none; for letters or a field of another colour give tagline.color or field.colors`);
   // The font's characters: renderCard turns GitHub text outside them into "?"
   // and fails on the user's own; a custom font is not checked.
-  const have = paths.fontBundled ? new Set(readFileSync(BUNDLED_GLYPHS, "utf8").replace(/[\r\n]/g, "")) : null;
+  const have = paths.fontBundled ? bundledLetters() : null;
 
   // Blocks: each card is measured at its box width; that render's knock (its
   // silhouette, which does not depend on timing) cuts a "cut" backdrop below.
@@ -120,7 +125,8 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
     faces.get(key).text += line.text;
   }
   const set = layTaglines(lines, (line) => faces.get(faceKey(line)));
-  const laid = stackLines(set, base.tagline.x, Math.round(depthRows(base.tagline.depth)));
+  const deep = depthsOf(set, base.tagline.depth.size), room = depthRoom(base.tagline.depth, deep);
+  const laid = stackLines(set, base.tagline.x, room.between);
   const figs = laid.map((l) => l.rows);
   for (const { face, line, missing, text } of faces.values()) {
     const font = JSON.stringify(line.font);
@@ -134,7 +140,9 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
 
   // The taglines live in the header block, always at the top left.
   const headerCfg = { ...base, size: { width: header.w, height: header.h } };
-  const layout = layoutTaglines(headerCfg, figs);
+  // Rows that are text to read, not letters drawn out of glyphs.
+  const text = figs.map((rows, p) => rows.map((_, i) => lines[p][laid[p].lines.findLastIndex((l) => l.from <= i)]?.font === PLAIN));
+  const layout = layoutTaglines(headerCfg, figs, room.around);
 
   // What the field is drawn around shares the header with the taglines, up to
   // the first card beside them; without cards or taglines it has the banner.
@@ -159,7 +167,7 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
   if (exit.preset !== NO_EXIT && figs.length && exit.seconds > 0 && !exitTicks)
     warnings.push(`no exit: ${exitSeconds} s (reveal.exit.seconds, at most reveal.hold) at ${exit.fps} fps is less than one frame`);
   const paint = linePaint(base.tagline, base.taglines, laid, layout, base.font.blockHeight);
-  const reveal = renderReveal(headerCfg, layout, figs, pool, laid.map((l) => l.lines), { focus: fieldFocus(cfg, g), canvas: cfg.size, dim, paint });
+  const reveal = renderReveal(headerCfg, layout, figs, pool, laid.map((l) => l.lines), { focus: fieldFocus(cfg, g), canvas: cfg.size, dim, paint, deep, text });
 
   // Every character the SVG draws must exist in the embedded font, or the
   // browser falls back to a system monospace with a different advance and the
@@ -251,10 +259,17 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
     throw new ConfigError(`font.file: cannot read ${paths.font} (${e.code ?? e.message})`);
   }
 
-  if (layout.TFONT > 0 && layout.TFONT < MIN_TAGLINE_PX)
-    warnings.push(`tagline font is ${layout.TFONT} px; ${layout.tooTall ? "raise tagline.maxHeight or size.height" : "raise size.width, tagline.fill or shorten taglines"}${lines.flat().some((l) => l.rows) ? ", or lower tagline.rows" : ""}`);
+  const reads = text.flat().includes(true);
+  if (layout.TFONT > 0 && layout.TFONT < (reads ? MIN_TEXT_PX : MIN_TAGLINE_PX)) {
+    const widest = figs.findIndex((rows) => rows[0].length === layout.maxCols);
+    const shorten = figs.length > 1 ? `shorten taglines[${widest}], the widest, which sets the size of all` : "shorten taglines";
+    warnings.push(`tagline font is ${layout.TFONT} px${reads ? `, small for text in "${PLAIN}"` : ""}; ` +
+      `${layout.tooTall ? "raise tagline.maxHeight or size.height" : `raise size.width, tagline.fill or ${shorten}`}${lines.flat().some((l) => l.rows) ? ", or lower tagline.rows" : ""}`);
+  }
   const inside = figs.length && cfg.tagline.field.preset !== NO_FIELD ? renderInside(headerCfg, layout, figs, laid.map((l) => l.lines), cfg.size, paint) : null;
-  const svg = renderSvg(cfg, g, field, layout, reveal, fontBytes.toString("base64"), { ...cards, inside, paint });
+  const svg = renderSvg(cfg, g, field, layout, reveal, fontBytes.toString("base64"), {
+    ...cards, inside, paint, letters: have ? lettersFor(new Set([...drawn, ...layers.overlay.join("")])) : [],
+  });
 
   const raw = Buffer.byteLength(svg);
   const auto = cfg.budget.maxBytes === null;

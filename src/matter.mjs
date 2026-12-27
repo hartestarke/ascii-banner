@@ -72,12 +72,15 @@ export function matterGrid(ctx, p) {
   };
 }
 
+const TEXT = "n"; // about as much ink as any letter of plain text
+
 /**
  * The grains of a cell of tagline p: its glyph's inked parts { cell, x, y, ink }, ink = up to 1,
  * the glyph's fullest part, or what there is of it in a fine line; `dim` = how bright the shadow's are against the letters'.
  */
 export function grainsOf({ isShadow, layout: { TPX, TPY } }, p, cell, dim = 1) {
-  const ink = inkOf(cell.c) ?? new Array(PARTS).fill(1); // a font of the user's own may hold any glyph
+  // Letters beyond the measured ones, and any glyph a font of the user's own may hold.
+  const ink = inkOf(cell.c) ?? (cell.fine ? inkOf(TEXT) : new Array(PARTS).fill(1));
   const most = cell.fine ? 1 : Math.max(...ink), light = isShadow(p, cell.i, cell.c) ? dim : 1;
   return ink.flatMap((v, q) => (v < FAINT * most ? [] : [{
     cell, ink: (light * v) / most,

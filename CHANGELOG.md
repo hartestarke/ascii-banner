@@ -4,10 +4,11 @@ Notable changes per version, newest first. Versions are git tags `vX.Y.Z` and fo
 
 ## [Unreleased]
 
-- **Letters in 3D**: `tagline.depth: { size: 3 }`, for any font drawn in blocks, your own `.ttf` included. Once a line has settled its sides and undersides grow out behind the faces, sway as if one walked past, and fold up before an exit. `turn`, `tilt` and `perspective` set the view, `sway` and `seconds` the motion.
-- **Lines that differ**: a tagline can be a list of `{ text, font, rows, ink, layout, shadow, shadowGlyphs, color, gradient }`, so a name in big letters can have a small line in other colours under it. Every reveal and exit takes them as they are.
+- **Letters in 3D**: `tagline.depth: { size: 3 }`, for any font drawn in blocks, your own `.ttf` included (`depth: 3` for short). Once a line has settled its sides and undersides grow out behind the faces, sway as if one walked past, and fold up before an exit. `turn`, `tilt` and `perspective` set the view, `sway` and `seconds` the motion.
+- **Lines that differ**: a tagline can be a list of `{ text, font, rows, ink, layout, shadow, shadowGlyphs, depth, color, gradient }`, so a name in big letters can have a small line in other colours under it. Every reveal and exit takes them as they are.
 - **`plain`**, a font that is no font: one row of text as you type it. Thirty-two bundled fonts.
 - **Twelve palettes**: `palette: "aurora"` colours the field, the letters, a field inside them and the cards; any colour you give wins. `ember`, `amber`, `copper`, `moss`, `phosphor`, `lagoon`, `glacier`, `aurora`, `dusk`, `neon`, `sakura`, `graphite`. `ascii-banner presets` lists them.
+- Text drawn as text, a `plain` line or a card, can be in Latin with its accents, Cyrillic or Greek, with typographic marks, arrows and other signs: each script is a subset of the embedded font that goes in only when it is used (3 to 20 KB). A card used to show `?` for such a letter in a name from GitHub and to refuse it in a row of your own.
 - README: the `stars` example shows letters with depth over a plain line, in a palette. The gallery shows the palettes, `plain`, depth and lines that differ.
 
 ## [0.4.2] - 2026-12-27

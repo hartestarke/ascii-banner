@@ -283,6 +283,7 @@ const NULLABLE = {
   "taglines[].shadow": "string",
   "taglines[].color": "string",
   "taglines[].gradient": "array",
+  "taglines[].depth": "number",
   "field.colors": "array",
   "field.gradient": "array",
 };
@@ -409,6 +410,10 @@ function splitInside(user) {
   return { rest: { ...user, tagline: { ...user.tagline, field } }, options };
 }
 
+/** tagline.depth: 3 is short for { size: 3 }. */
+const withDepth = (user) => (isObj(user) && isObj(user.tagline) && typeof user.tagline.depth === "number"
+  ? { ...user, tagline: { ...user.tagline, depth: { size: user.tagline.depth } } } : user);
+
 function splitReveal(user) {
   if (!isObj(user)) return { rest: user, path: "reveal.options" };
   const { decode, ...rest } = user;
@@ -472,12 +477,12 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   const field = splitField(user);
   const inside = splitInside(field.rest);
   const reveal = splitReveal(inside.rest);
-  const c = merge(DEFAULTS, reveal.rest, "");
+  const c = merge(DEFAULTS, withDepth(reveal.rest), "");
 
   const s = c.size;
   positive(s.width, "size.width");
   keywordOrPx(s.height, "size.height", [AUTO], (v) => v > 0, "px > 0");
-  if (c.palette !== null) applyPalette(c, isObj(user) && user.accent !== undefined);
+  if (c.palette !== null) applyPalette(c);
   hexColour(c.accent, "accent");
   const t = c.tagline;
   positive(t.fill, "tagline.fill");
@@ -494,11 +499,13 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   resolveInside(t, inside.options, c.accent);
   t.color ??= t.gradient?.[0] ?? c.accent;
   if (t.gradient === null && t.field.preset === NO_FIELD) t.shadowColor ??= t.color;
-  const auto = t.maxHeight === null;
+  const auto = t.maxHeight === null, view = t.depth;
   checkDepth(t.depth);
   resolveFont(t, "tagline", abs, t.depth.size > 0);
   t.maxHeight ??= isOutlineFont(t.font) ? MAX_HEIGHT.outline : MAX_HEIGHT.figlet;
-  c.taglines = c.taglines.map((entry, p) => resolveTagline(entry, `taglines[${p}]`, t, abs));
+  c.taglines = c.taglines.map((entry, p) => resolveTagline(entry, `taglines[${p}]`, t, abs, c.accent));
+  check(view.turn || view.tilt || view.perspective || view.sway || !(view.size || c.taglines.some((entry) => linesOf(entry, t).some((l) => l.depth))),
+    "tagline.depth", "none of it shows straight from the front; give a turn, a tilt, some perspective or a sway");
   if (auto) {
     const sets = c.taglines.map((entry) => linesOf(entry, t));
     if (sets.flat().some((l) => isOutlineFont(l.font))) t.maxHeight = MAX_HEIGHT.outline;
@@ -712,27 +719,38 @@ const MAX_HEIGHT = { figlet: 0.34, outline: 0.55, mixed: 0.75 };
 const ROWS = { min: 3, max: 24 };
 // tagline.depth.size, columns: beyond, the sides hide the letters next to them.
 const MAX_DEPTH = 8;
+// field.colors a palette gives to a scene: from its second darkest on, one per band.
+const SCENE_COLOURS = 3;
 
-/** Fills the colours the config leaves open with those of its palette; `accented` = the accent is the user's own. */
-function applyPalette(c, accented) {
+/**
+ * Fills the colours the config leaves open with those of its palette. The accent the
+ * template comes with counts as left open. A scene stands to one side, where a gradient
+ * across the banner is down to one hue: it gets its colours by brightness.
+ */
+function applyPalette(c) {
   oneOf(c.palette, "palette", Object.keys(PALETTES));
-  const { accent, letters, field, inside } = PALETTES[c.palette], t = c.tagline;
-  if (!accented) c.accent = accent;
-  if (c.field.colors === null && c.field.gradient === null) c.field.gradient = [...field];
+  const { accent, letters, field, inside } = PALETTES[c.palette], t = c.tagline, f = c.field;
+  if (c.accent === DEFAULTS.accent) c.accent = accent;
+  if (f.colors === null && f.gradient === null) {
+    const bands = f.bands ?? FIELD_PRESETS[f.preset]?.bands;
+    if (FIELD_PRESETS[f.preset]?.scene && f.sample === null) f.colors = inside.slice(1, 1 + Math.min(bands, SCENE_COLOURS));
+    else f.gradient = [...field];
+  }
   if (t.color !== null || t.gradient !== null) return;
   if (t.field.preset === NO_FIELD) t.gradient = [...letters];
   else t.field.colors ??= [...inside];
 }
 
+const depthSize = (v, path) => check(v === 0 || (v >= 1 && v <= MAX_DEPTH), path, `must be 0 (flat) or from 1 to ${MAX_DEPTH} columns, got ${describe(v)}`);
+
 /** tagline.depth, checked. */
 function checkDepth(d) {
   const at = (key) => `tagline.depth.${key}`;
-  check(d.size === 0 || (d.size >= 1 && d.size <= MAX_DEPTH), at("size"), `must be 0 (flat) or from 1 to ${MAX_DEPTH} columns, got ${d.size}`);
+  depthSize(d.size, at("size"));
   for (const key of ["turn", "tilt"]) check(Math.abs(d[key]) <= 1, at(key), `must be within [-1, 1], got ${d[key]}`);
   unit(d.perspective, at("perspective"));
   unit(d.sway, at("sway"));
   positive(d.seconds, at("seconds"));
-  check(!d.size || d.turn || d.tilt || d.perspective || d.sway, at("size"), "none of it shows straight from the front; give a turn, a tilt, some perspective or a sway");
 }
 
 /** color and gradient of the tagline block or of a line, at `path`: well formed, and not both. */
@@ -784,17 +802,17 @@ function resolveFont(t, path, abs, deep) {
 }
 
 /** taglines[p]: a string as it is, anything else as a list of lines (lines.mjs) with their looks filled in from the tagline block `t`. */
-function resolveTagline(entry, path, t, abs) {
+function resolveTagline(entry, path, t, abs, accent) {
   const text = (v, at) => {
     const lines = typeof v === "string" ? v.replace(/\r\n?/g, "\n") : "";
     check(lines.split("\n").every((l) => l.trim() !== ""), at, `must be a non-empty string, with no blank line in it, got ${describe(v)}`);
     plainText(lines, at);
-    return lines;
+    return lines.normalize("NFC"); // a letter and its accent as the one character fonts have
   };
   if (typeof entry === "string") return text(entry, path);
   check(isObj(entry) || (Array.isArray(entry) && entry.length > 0), path,
     `must be a string, a line { text, font, color, ... } or a list of lines, got ${Array.isArray(entry) ? "an empty list" : describe(entry)}`);
-  return [entry].flat().flatMap((v, i) => {
+  const lines = [entry].flat().flatMap((v, i) => {
     const at = Array.isArray(entry) ? `${path}[${i}]` : path;
     check(typeof v === "string" || isObj(v), at, `must be a string or a line { text, font, color, ... }, got ${describe(v)}`);
     const line = merge(LINE_DEFAULTS, typeof v === "string" ? { text: v } : v, at);
@@ -802,11 +820,17 @@ function resolveTagline(entry, path, t, abs) {
     letterColours(line, at);
     // A line in the block's font looks like the block, but for what it says itself; one in another font starts from that font's defaults.
     line.font ??= t.font;
+    if (line.depth !== null) depthSize(line.depth, `${at}.depth`);
+    const deep = (line.depth ?? t.depth.size) > 0;
     if ((isBundledFont(line.font) ? line.font : abs(line.font)) === t.font)
-      for (const key of ["layout", "shadowGlyphs", "rows", "ink", "shadow"]) line[key] ??= t[key];
-    resolveFont(line, at, abs, t.depth.size > 0);
+      for (const key of ["layout", "shadowGlyphs", "rows", "ink", ...(deep ? [] : ["shadow"])]) line[key] ??= t[key];
+    resolveFont(line, at, abs, deep);
     return line.text.split("\n").map((one) => ({ ...line, text: one }));
   });
+  // The strokes of plain text show no field, only stray dots of it: beside letters that do, it is in the accent.
+  if (t.field.preset !== NO_FIELD && lines.some((l) => l.font !== PLAIN))
+    for (const l of lines) if (l.font === PLAIN && l.gradient === null) l.color ??= accent;
+  return lines;
 }
 
 const fontPath = (font) => (isBundledFont(font) ? packagePath(BUNDLED_FONTS[font].file) : font);

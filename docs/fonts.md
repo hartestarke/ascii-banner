@@ -12,23 +12,27 @@ what it does in small ones under it.
 
 ```js
 taglines: [
-  [{ text: "Ada", font: "poster" }, { text: "builds analytical engines", font: "plain", color: "#8b949e" }],
+  [{ text: "Ada", font: "poster" }, { text: "builds analytical engines", font: "plain", color: "#7d8590" }],
   "a tagline as before",
 ],
 ```
 
-A line takes `text`, `font`, `rows`, `ink`, `layout`, `shadow`, `shadowGlyphs`, and `color` or
-`gradient`; a plain string in the list, and every key left out, is as the `tagline` block has
+A line takes `text`, `font`, `rows`, `ink`, `layout`, `shadow`, `shadowGlyphs`, `depth` (columns), and
+`color` or `gradient`; a plain string in the list, and every key left out, is as the `tagline` block has
 it. A line in another font than the block's starts from that font's own defaults. One line on its
 own needs no list: `{ text: "Ada", font: "poster" }`.
 
 - **Size.** The whole banner has one size of type, and a letter is as big as the number of
   rows it is drawn in. So `rows` is the size of a line in an outline font, and `plain` is the smallest there is.
-- **`plain`** is one row of text as you type it, in the banner's monospace. Any character of the embedded web font
-  works, box drawing included.
+  The widest tagline sets that one size for all of them: keep the big lines about as long as one another, or the small
+  ones get too small to read. The build warns below 9 px.
+- **`plain`** is one row of text as you type it, in the banner's monospace: Latin with its accents, Cyrillic, Greek,
+  typographic marks, arrows and other signs. The field is cleared in a whole strip under it, so that it can be read.
+  `#7d8590` is a grey that reads on light and dark pages.
 - **Colours.** A line's `gradient` runs from the top of that line to its bottom. A line without
   colours keeps its part of `tagline.gradient`, which runs over the whole tagline. Under
-  `tagline.field` a line with colours of its own keeps them, and the field fills the others.
+  `tagline.field` a line with colours of its own keeps them, and the field fills the others, but
+  for `plain` ones, whose strokes are too thin to show it: they are in the `accent`.
 - Lines of different looks have a blank row between them. `tagline.maxHeight` is 0.75 for such
   a tagline unless you set it.
 - Every reveal and every exit works on them as on any other.
@@ -106,7 +110,7 @@ It is drawn at `tagline.shadowAlpha` in `tagline.shadowColor`.
 Letters with depth: sides and undersides behind the faces, as if they were cut out of a slab.
 
 ```js
-tagline: { font: "sans", depth: { size: 3 } },
+tagline: { font: "sans", depth: { size: 3 } }, // depth: 3 is short for it
 ```
 
 A line comes in flat, whatever the reveal, then its depth grows out, sways as if one walked
@@ -122,11 +126,13 @@ past it, and folds up again before an exit takes the line. The faces never move,
 | `seconds` | `5` | about how long one sway there and back takes: a line stands for a whole number of them |
 
 `{ size: 4, turn: 1, perspective: 0, sway: 0 }` is the plain extruded lettering of an old
-poster. The sides are in darker tones of the letters' colours, their gradient included, or in `tagline.shadowColor`;
+poster. The sides are in fainter tones of the letters' colours, their gradient included, or in `tagline.shadowColor`;
 under `tagline.field` the field goes on over them, dimmer.
 
 It works with every font drawn in blocks: the outline fonts, `ansi-shadow`, the block faces and any `.ttf` of yours in
-`ink: "blocks"` or `"solid"`. Lines of thin strokes (`standard`, `plain`, `ink: "ascii"`) stay flat, and a banner of nothing else is an error. It takes the
+`ink: "blocks"` or `"solid"`. Lines of thin strokes (`standard`, `plain`, `ink: "ascii"`) stay flat, and a banner of nothing else is an error.
+So does a line much lower than the one beside it, whose letters the sides would fill up. A line's own `depth` settles it for that line:
+`{ text: "Ada", depth: 5 }`, or `depth: 0` for a flat one. The sides count for `tagline.fill`, `margin`, `x` and `y`. Depth takes the
 place of a shadow, one drawn into the font included; asking for both is an error.
 
 Every step of the sway is stored once, so size and sway are what it weighs: for one word in `sans`,
@@ -211,9 +217,9 @@ a file.
 
 Of a `.flf` only the printable ASCII glyphs (`' '` to `'~'`) are read. A character outside
 them renders as the font's `?` glyph and the build prints a warning. Every
-character a font draws must also exist in the embedded web font (the bundled
-JetBrains Mono subset covers ASCII, Box Drawing, Block Elements and the
-Geometric Shapes the glyph sets use; `fonts/NOTICE.md` lists the ranges), or the
+character a font draws must also exist in the embedded web font (JetBrains Mono: its main subset covers ASCII,
+Box Drawing, Block Elements and the Geometric Shapes the glyph sets use, further ones
+Latin, Cyrillic, Greek and signs; `fonts/NOTICE.md` lists the ranges), or the
 build stops with an error. All thirteen FIGlet fonts draw plain ASCII only, and
 the block faces only Block Elements.
 ANSI Shadow itself has no shape for `+ = | { } \ ~`, quotes and `` ` ``; those are

@@ -1,10 +1,11 @@
 // Lines with a font, a size and colours of their own, and the palettes.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ConfigError, NO_FIELD, resolveConfig } from "../src/config.mjs";
+import { ConfigError, DEFAULTS, NO_FIELD, resolveConfig } from "../src/config.mjs";
 import { EXIT_PRESETS } from "../src/exits/index.mjs";
 import { buildBanner } from "../src/index.mjs";
 import { stackLines } from "../src/layout.mjs";
+import { bundledLetters } from "../src/letters.mjs";
 import { textOf } from "../src/lines.mjs";
 import { colourAt } from "../src/paint.mjs";
 import { PALETTES } from "../src/palettes.mjs";
@@ -122,7 +123,44 @@ test("lines of one look share a pitch, unlike ones a blank row", () => {
 test("plain is the text as it is typed, and says which characters the font lacks", async () => {
   const svg = await build({ taglines: ["as it is"], tagline: { font: "plain" } });
   assert.deepEqual(rows(svg).map((r) => r.text), ["as it is"]);
-  await assert.rejects(build({ taglines: ["привет"], tagline: { font: "plain" } }), /no glyph for .*tagline font/);
+  await assert.rejects(build({ taglines: ["日本"], tagline: { font: "plain" } }), /no glyph for .*tagline font/);
+});
+
+const subsets = (svg) => [...svg.matchAll(/@font-face\{font-family:(\w+);/g)].map((m) => m[1]);
+
+test("letters beyond the main subset bring their own with them, and only if they are drawn", async () => {
+  const text = "пишу бэкенд — и «порядок» → José";
+  const svg = await build({ taglines: [text], tagline: { font: "plain" } });
+  assert.deepEqual(rows(svg).map((r) => r.text), [text]);
+  assert.deepEqual(subsets(svg), ["B", "B0", "B1", "B2", "B3"]);
+  assert.match(svg, /text\{font-family:B,B0,B1,B2,B3,monospace;/);
+  assert.deepEqual(subsets(await build({ taglines: ["Привет"], tagline: { font: "sans" } })), ["B"], "drawn in blocks, named in the title alone");
+  assert.deepEqual(subsets(await build({})), ["B"]);
+  const every = bundledLetters();
+  for (const c of "№₽€“”…ĞşőЄїўΩ✓≤Ễ") assert.ok(every.has(c), c);
+});
+
+test("an accent typed as a character of its own is part of its letter", async () => {
+  assert.deepEqual(rows(await build({ taglines: ["Jose\u0301 \u0438\u0306"], tagline: { font: "plain" } })).map((r) => r.text), ["José й"]);
+});
+
+test("the field is cleared in a whole strip under plain text, and only under it", async () => {
+  const svg = await build({ taglines: [PAIR] });
+  const cut = [.../<mask id="cut"[\s\S]*?<\/mask>/.exec(svg)[0].matchAll(/<text class="tg" y="[\d.]+">(.*?)<\/text>/g)].map((m) => m[1]);
+  assert.equal(cut.at(-1).trimStart(), "█".repeat("builds engines".length));
+  assert.ok(cut.slice(0, -1).some((row) => /█ +█/.test(row)), "the letters above keep their shape");
+});
+
+test("beside letters with a field inside, plain text is in the accent", () => {
+  const field = { preset: "fire" };
+  const [mixed] = resolveConfig({ palette: "ember", taglines: [[{ text: "Hi", font: "sans" }, { text: "yo", font: "plain" }]], tagline: { field } }).taglines;
+  assert.deepEqual(mixed.map((l) => l.color), [null, PALETTES.ember.accent]);
+  assert.equal(resolveConfig({ taglines: [{ text: "yo", font: "plain" }], tagline: { field } }).taglines[0][0].color, null);
+});
+
+test("a small line of plain text is warned about, with the tagline that made it so", async () => {
+  const { warnings } = await buildBanner({ field: { preset: NO_FIELD }, taglines: [PAIR, "a very long line of big letters"], tagline: { font: "sans" } });
+  assert.ok(warnings.some((w) => /small for text in "plain".*taglines\[1\], the widest/.test(w)), warnings.join());
 });
 
 test("a config with styled lines resolves to itself, and to the same banner", async () => {
@@ -168,6 +206,21 @@ test("a palette fills in the colours left open, and no others", () => {
   const lit = resolveConfig({ palette: "lagoon", tagline: { field: { preset: "rain" } } });
   assert.deepEqual([lit.tagline.field.colors, lit.tagline.gradient], [inside, null]);
   assert.equal(resolveConfig({ palette: "lagoon", field: { preset: NO_FIELD } }).field.preset, NO_FIELD);
+});
+
+test("a palette colours a scene by brightness, not across the banner", () => {
+  const { field } = resolveConfig({ palette: "amber", field: { preset: "blackhole" } });
+  assert.equal(field.gradient, null);
+  assert.deepEqual(field.colors, PALETTES.amber.inside.slice(1, 4));
+  assert.equal(resolveConfig({ palette: "amber", field: { preset: "blackhole", bands: 1 } }).field.colors.length, 1);
+});
+
+test("the template's accent makes way for a palette; another one colours the cards, and is warned about without them", async () => {
+  assert.equal(resolveConfig({ palette: "lagoon", accent: DEFAULTS.accent }).accent, PALETTES.lagoon.accent);
+  const warned = async (config) => (await buildBanner({ field: { preset: NO_FIELD }, ...config })).warnings.some((w) => /^accent /.test(w));
+  assert.equal(await warned({ palette: "lagoon", accent: "#123456" }), true);
+  assert.equal(await warned({ palette: "lagoon" }), false);
+  assert.equal(await warned({ accent: "#123456" }), false);
 });
 
 test("every palette reads on white and on GitHub dark", () => {

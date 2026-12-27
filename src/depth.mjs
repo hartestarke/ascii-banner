@@ -16,18 +16,19 @@ const SOLID = 0.4; // ink from which a part of a glyph is letter
 const TONES = [0.14, 0.27, 0.41, 0.56]; // alphas, dark to bright
 const FLANK = 0.95, UNDER = 0.42, FAR = 0.45; // light on a side and on an underside, and what the far edge has less
 const BAYER = 4;
+const HIGH = 0.6; // of the tallest line's rows, from which a line beside it has depth too
 const GROW = 0.45, FOLD = 0.25; // s it takes to come out and to go in again
 const POP = [0.3, 0.7, 1.15]; // of the depth on the way out, in equal steps
 const FPS = 20; // at which the view is looked at; a frame is stored for every dot it moves by
 const MS = 1000;
 
-/** What of tagline p is letter, line by line, in dots: { X, Y, lines: [Uint8Array | null] }, null for a line of thin strokes. */
-function silhouettes({ figs, lines, isShadow }, p) {
+/** What of tagline p is letter, line by line, in dots: { X, Y, lines: [Uint8Array | null] }, null for a line without depth. */
+function silhouettes({ figs, lines, deep, isShadow }, p) {
   const X = figs[p][0].length * ACROSS, Y = figs[p].length * DOWN;
   return {
     X, Y, lines: lines[p].map(({ from }, l) => {
+      if (!deep[p][l]) return null;
       const to = lines[p][l + 1]?.from ?? figs[p].length, rows = figs[p].slice(from, to);
-      if (!rows.some((row) => [...row].some(isBlock))) return null;
       const on = new Uint8Array(X * Y);
       rows.forEach((row, r) => [...row].forEach((c, col) => {
         if (c === " " || isShadow(p, from + r, c)) return;
@@ -103,8 +104,42 @@ function views({ size, turn, sway, seconds }, from, to, { grows, folds }) {
 /** The dots the depth reaches out of the letters at most, across and down. */
 const reach = ({ size, turn, tilt, perspective, sway }) =>
   Math.ceil(size * Math.max(...POP) * Math.max(Math.abs(turn) + sway + perspective, Math.abs(tilt))) + 1;
-/** Text rows the depth takes over or under the letters, for which the layout leaves room. */
-export const depthRows = ({ size, tilt }) => (size * ACROSS * Math.abs(tilt)) / DOWN;
+/**
+ * How deep each line of each tagline is, in columns: taglines[p] = its lines, set
+ * (layTaglines()). A line of thin strokes is flat, and so is one much lower than the
+ * tallest beside it unless it says otherwise: sides fill up letters that small.
+ */
+export function depthsOf(taglines, size) {
+  const tall = new Map(); // look → the rows of its tallest line
+  for (const { look, rows } of taglines.flat()) tall.set(look, Math.max(tall.get(look) ?? 0, rows.length));
+  const solid = ({ rows }) => rows.some((row) => [...row].some(isBlock));
+  const depths = taglines.map((lines) => {
+    const most = Math.max(...lines.map((l) => tall.get(l.look)));
+    return lines.map((l) => {
+      return solid(l) ? l.depth ?? (tall.get(l.look) >= HIGH * most ? size : 0) : 0;
+    });
+  });
+  if ((size > 0 || taglines.flat().some((l) => l.depth)) && taglines.length && !taglines.flat().some(solid))
+    throw new ConfigError("tagline.depth.size: letters with depth need a font drawn in blocks, and no line is in one; pick another tagline.font or delete it");
+  return depths;
+}
+
+/**
+ * The room the depth of lines takes around their letters: `depths` = depthsOf().
+ * between(p, l) = rows between line l of tagline p and the next one; `around` =
+ * { left, right } in columns and { up, down } in rows, the most any tagline needs.
+ */
+export function depthRoom({ turn, tilt, perspective, sway }, depths) {
+  const most = Math.max(0, ...depths.flat()), pop = Math.max(...POP);
+  // At either end of a line the perspective pulls the depth back in.
+  const out = (to) => most * Math.max(0, pop * (to - perspective), to + sway - perspective);
+  const rows = (deep = 0) => (deep * ACROSS * Math.abs(tilt)) / DOWN;
+  const edge = (l) => Math.max(0, ...depths.map((lines) => rows(lines.at(l))));
+  return {
+    between: (p, l) => Math.round(rows(depths[p][tilt > 0 ? l : l + 1])),
+    around: { left: out(-turn), right: out(turn), up: tilt < 0 ? edge(0) : 0, down: tilt > 0 ? edge(-1) : 0 },
+  };
+}
 
 /** `hole` with every dot of it grown by rx and ry dots to the sides. */
 function grown(hole, rx, ry) {
@@ -114,13 +149,13 @@ function grown(hole, rx, ry) {
 
 /**
  * → { defs, css, overlay, knockout, stop, settle }: a part of what a reveal returns,
- * to go before the reveal's own; null without depth. `leaves` = s into its slot at
+ * to go before the reveal's own; null without depth. ctx.deep = depthsOf(); `leaves` = s into its slot at
  * which an exit takes the line, or null.
  */
 export function renderDepth(ctx, leaves) {
-  const { cfg, layout: { TPX, TPY, SLOT_T, TDUR, rowY }, figs, CUT, num2, pct, wrap, delays, sideFill } = ctx;
-  const { size: columns, ...view } = cfg.tagline.depth, size = columns * ACROSS;
-  if (!size || !figs.length) return null;
+  const { cfg, layout: { TPX, TPY, SLOT_T, TDUR, rowY }, figs, deep, CUT, num2, pct, wrap, delays, sideFill } = ctx;
+  const { size: _, ...view } = cfg.tagline.depth, size = Math.max(0, ...deep.flat()) * ACROSS; // of the deepest line
+  if (!size) return null;
   const still = cfg.reveal.preset === NO_REVEAL;
   const alone = still && figs.length === 1 && leaves === null; // on show all the time: it neither comes nor goes
   const frames = views({ ...view, size }, still ? 0 : cfg.reveal.seconds, leaves ?? SLOT_T, { grows: !alone, folds: leaves !== null });
@@ -139,15 +174,13 @@ export function renderDepth(ctx, leaves) {
   });
   const classes = (own, p) => (moves ? ` class="${own} zd${p}"` : "");
   const cuts = [], overlay = [];
-  let solid = false;
   figs.forEach((_, p) => {
     const { X, Y, lines } = silhouettes(ctx, p);
-    solid ||= lines.some(Boolean);
     const hole = Array.from({ length: Y + 2 * margin }, () => new Uint8Array(X + 2 * margin));
     const drawn = frames.map((f, k) => {
       const body = lines.map((on, l) => {
         if (!on) return "";
-        const rows = shade(on, X, Y, margin, { ...view, size: size * f.share, turn: f.turn });
+        const rows = shade(on, X, Y, margin, { ...view, size: deep[p][l] * ACROSS * f.share, turn: f.turn });
         rows.forEach((row, r) => row.forEach((t, c) => { if (t >= 0) hole[r][c] = 1; }));
         const paths = TONES.map((_, t) => {
           const d = pathData(rows.map((row) => spans(row.length, (c) => row[c] === t)));
@@ -163,8 +196,7 @@ export function renderDepth(ctx, leaves) {
     const cut = grown(hole, Math.round(CUT / 2 / PX), Math.round(CUT / 2 / PY));
     if (CUT > 0) cuts.push(wrap(p, `<g ${place}><path${classes("zc", p)} d="${pathData(cut.map((row) => spans(row.length, (c) => row[c])))}"/></g>`));
   });
-  if (!solid)
-    throw new ConfigError("tagline.depth.size: letters with depth need a font drawn in blocks, and no line is in one; pick another tagline.font or delete it");
+  if (!overlay.length) return null;
 
   const shown = (name, windows) => animate(name, TDUR) + keyframes(name, [
     ...(windows[0][0] ? [["0", "visibility:hidden"]] : []),
