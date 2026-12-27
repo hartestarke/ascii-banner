@@ -48,7 +48,7 @@ const inPiece = ({ x, y, vx, turn }, u, G, s) => {
 function film(ctx, p, times, cls) {
   const { o, layout: { TPX, TPY, TROWS, rowY } } = ctx;
   const grid = matterGrid(ctx, p), kind = grid.solid ? "solid" : "letters";
-  const units = grid.solid ? grid.cells.flatMap((cell) => grainsOf(ctx, cell, SHADOW))
+  const units = grid.solid ? grid.cells.flatMap((cell) => grainsOf(ctx, p, cell, SHADOW))
     : grid.cells.map((cell) => ({ cell, c: cell.c, x: cell.x, y: cell.y, ink: 1 }));
 
   // The floor is the last whole row over the canvas's edge, or over the cards.

@@ -4,6 +4,7 @@
 // in Firefox; only clipPath children ignore them). At `seconds` the groups swap
 // for the shared settled rows, so the settled line is the same whichever
 // preset drew it. The knockout copies ride the same transforms.
+import { textOf } from "../lines.mjs";
 import { EMPTY, animate, keyframes, margins, offCanvas, rowsBox } from "./common.mjs";
 
 const CHUNK_COLS = 6; // "letter" group width for fonts that butt letters together
@@ -79,7 +80,7 @@ export default {
     const overlay = [];
     const cuts = [];
     figs.forEach((rows, p) => {
-      const gs = groups(rows, o.group, cfg.taglines[p]);
+      const gs = groups(rows, o.group, textOf(cfg.taglines[p]));
       let body = "";
       let knock = "";
       gs.forEach(([a, b], j) => {
@@ -99,7 +100,7 @@ export default {
           const lead = seg.length - seg.trimStart().length;
           if (lead === seg.length) return;
           const at = `x="${num2((a + lead) * TPX)}" y="${num(rowY(ri))}"`;
-          spans += `<tspan ${at}>${runs(seg.slice(lead))}</tspan>`;
+          spans += `<tspan ${at}>${runs(seg.slice(lead), p, ri)}</tspan>`;
           kspans += `<tspan ${at}>${esc(seg.slice(lead))}</tspan>`;
         });
         body += `<g class="dp${i} dpd${p}"><text class="tg tx">${spans}</text></g>`;

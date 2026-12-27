@@ -1,7 +1,7 @@
 // Bundled tagline fonts, the names `tagline.font` takes besides a path to any
 // .flf or .ttf. An entry's other keys are what the null keys of the tagline
 // block fall back to: layout and shadowGlyphs for a figlet font, rows, ink and
-// shadow for an outline one. `file` and `notice` (provenance and licence) are
+// shadow for an outline one, none for "plain". `file` and `notice` (provenance and licence) are
 // relative to the package root.
 import { fileURLToPath } from "node:url";
 import { ANSI_SHADOW_MARKS } from "./marks.mjs";
@@ -12,8 +12,11 @@ export const LAYOUTS = ["full", "fit", "smush", "header"];
 /** What a null layout / shadowGlyphs means for a `tagline.font` given as a path. */
 export const PATH_FONT_DEFAULTS = { layout: "header", shadowGlyphs: "" };
 
+/** The font that is none: a line in it is its own characters, one row of them, in the banner's embedded font. */
+export const PLAIN = "plain";
+
 /** A font of outlines, drawn into cells at any size (outline.mjs), against a figlet one of ready-made rows. The other extensions are web and PostScript fonts, which truetype.mjs refuses by name. */
-export const isOutlineFont = (font) => /\.(ttf|otf|ttc|woff2?)$/i.test(isBundledFont(font) ? BUNDLED_FONTS[font].file : font);
+export const isOutlineFont = (font) => font !== PLAIN && /\.(ttf|otf|ttc|woff2?)$/i.test(isBundledFont(font) ? BUNDLED_FONTS[font].file : font);
 
 const ascii = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join("");
 /** `tagline.ink` values: the glyphs an outline font's letters are drawn with. */
@@ -72,6 +75,7 @@ export const BUNDLED_FONTS = {
   brush: outlineFont("brush", "Pacifico by the Pacifico Project Authors", { rows: 8 }),
   swash: outlineFont("swash", "Shrikhand by Jonny Pinhorn"),
   horror: outlineFont("horror", "Nosifer by Typomondo", { rows: 6 }),
+  [PLAIN]: { file: "fonts/jetbrains-mono.woff2", notice: "fonts/NOTICE.md", source: "the text itself, one row tall, in the banner's own monospace font (font.file)" },
 };
 
 /** Absolute path of a package-relative file. */
@@ -79,5 +83,5 @@ export const packagePath = (rel) => fileURLToPath(new URL(`../${rel}`, import.me
 
 export const isBundledFont = (name) => Object.hasOwn(BUNDLED_FONTS, name);
 
-/** Registry entries in listing order, with the absolute .flf path. */
+/** Registry entries in listing order, with the absolute path of the file. */
 export const listFonts = () => Object.entries(BUNDLED_FONTS).map(([name, f]) => ({ name, ...f, path: packagePath(f.file) }));

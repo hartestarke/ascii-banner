@@ -6,27 +6,47 @@
 // the font has an empty glyph for, `fine` those with strokes too thin to show at
 // this size (both filled in by lay() for an outline font).
 import { figletLaid, loadFlf } from "./figlet.mjs";
-import { BUNDLED_FONTS, isBundledFont, isOutlineFont } from "./fonts.mjs";
+import { BUNDLED_FONTS, PLAIN, isBundledFont, isOutlineFont } from "./fonts.mjs";
+import { shapeKey } from "./lines.mjs";
 import { outlineFace } from "./outline.mjs";
-import { NO_SHADOW, castShadow, dropShadow } from "./shadow.mjs";
+import { NO_SHADOW, castShadow, dimGlyphs, dropShadow } from "./shadow.mjs";
 
 /** `name` is a bundled font's or labels errors; layout, rows and ink as in a resolved config's tagline block. */
 export function loadFace(path, name, { layout, rows, ink }) {
+  if (name === PLAIN) return plainFace;
   if (isOutlineFont(path)) return outlineFace(path, name, { rows, ink });
   const flf = loadFlf(path, name, { layout, marks: isBundledFont(name) ? BUNDLED_FONTS[name].marks : {} });
   return { name, blank: flf.blank, fine: new Set(), fallback: '"?"', lay: (text, missing, label) => ({ ...figletLaid(flf, text, missing, label), rise: 0 }) };
 }
 
+// A character the embedded font lacks is the build's to report: it knows the font.
+const plainFace = {
+  name: PLAIN, blank: new Set(), fine: new Set(), fallback: '"?"',
+  lay: (text) => ({ rows: [text], rise: 0, spans: [...text].map((_, i) => [i, i + 1]) }),
+};
+
 /**
- * Every line of every tagline, laid on one baseline, with the shadow the config
- * asks for: taglines[p] = the lines of tagline p. `label(p)` names one in errors.
+ * Every line (lines.mjs) of every tagline, taglines[p] = the lines of tagline p,
+ * set in the face of faceOf(line) = { face, missing } with the shadow it asks for: { rows, spans, look, dim, apart },
+ * look = equal for lines set all the same, which share a baseline; dim = the glyphs
+ * drawn at shadowAlpha; apart = nothing in the font keeps the line off the next one.
+ * Characters the face lacks go into `missing`; `label(p)` names a tagline in errors.
  */
-export function layTaglines(face, taglines, { shadow, shadowGlyphs }, { missing = new Set(), label = (p) => `taglines[${p}]` } = {}) {
-  const laid = taglines.map((t, p) => t.split("\n").map((line) => face.lay(line, missing, label(p))));
-  const most = Math.max(0, ...laid.flat().map((l) => l.rise));
-  return laid.map((lines) => lines.map(({ rows, rise, spans }) => {
+export function layTaglines(taglines, faceOf, label = (p) => `taglines[${p}]`) {
+  const rises = new Map();
+  const laid = taglines.map((lines, p) => lines.map((line) => {
+    const look = shapeKey(line), { face, missing } = faceOf(line), set = face.lay(line.text, missing, label(p));
+    rises.set(look, Math.max(rises.get(look) ?? 0, set.rise));
+    return { ...line, ...set, look };
+  }));
+  return laid.map((lines) => lines.map(({ rows, rise, spans, look, font, shadow, shadowGlyphs }) => {
     const own = shadow === null || !shadowGlyphs ? rows : dropShadow(rows, shadowGlyphs);
-    const line = { rows: [...Array(most - rise).fill(" ".repeat(rows[0].length)), ...own], spans };
-    return shadow === null || shadow === NO_SHADOW ? line : castShadow(line, shadow);
+    const line = { rows: [...Array(rises.get(look) - rise).fill(" ".repeat(rows[0].length)), ...own], spans };
+    const dim = dimGlyphs({ shadow, shadowGlyphs });
+    return {
+      ...(shadow === null || shadow === NO_SHADOW ? line : castShadow(line, shadow)), look, dim,
+      // A shadow holds the lines apart by itself, and a figlet font has its spacing drawn in, unless its shadow was taken away.
+      apart: !dim && (isOutlineFont(font) || shadow !== null),
+    };
   }));
 }

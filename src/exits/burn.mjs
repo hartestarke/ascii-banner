@@ -38,7 +38,7 @@ function light(ctx, o, p, cells) {
   const [a, b] = range(cells, (c) => c.x), width = b - a || 1;
   const tall = range(cells, (c) => c.y - tops.get(c.letter))[1] || 1;
   return cells.flatMap((cell) => {
-    const grains = grainsOf(ctx, cell).map((g) => {
+    const grains = grainsOf(ctx, p, cell).map((g) => {
       const along = clamp((turn ? b - g.x : g.x - a) / width);
       const n = 0.65 * noise(g.x / (BAY * TPX), g.y / (BAY * TPX), seed) + 0.35 * noise(g.x / (2 * TPX), g.y / (2 * TPX), seed + 1);
       const way = clamp(mix(down ? (g.y - tops.get(cell.letter)) / tall : along, smooth(0.15, 0.85, n), RAGGED)) ** SPEEDUP;

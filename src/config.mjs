@@ -3,11 +3,13 @@
 // of rendering something subtly wrong. Preset options (field.options,
 // reveal.options) merge over their preset's defaults, not over DEFAULTS.
 import { isAbsolute, resolve } from "node:path";
-import { BUNDLED_FONTS, INKS, LAYOUTS, OUTLINE_DEFAULTS, PATH_FONT_DEFAULTS, isBundledFont, isOutlineFont, packagePath } from "./fonts.mjs";
+import { BUNDLED_FONTS, INKS, LAYOUTS, OUTLINE_DEFAULTS, PATH_FONT_DEFAULTS, PLAIN, isBundledFont, isOutlineFont, packagePath } from "./fonts.mjs";
 import { EXIT_PRESETS } from "./exits/index.mjs";
 import { FIELD_PRESETS } from "./fields/index.mjs";
 import { GLYPH_SETS, SHAPE_SET } from "./glyphsets.mjs";
+import { PALETTES } from "./palettes.mjs";
 import { REVEAL_PRESETS } from "./reveals/index.mjs";
+import { LINE_DEFAULTS, linesOf, shapeKey } from "./lines.mjs";
 import { NO_SHADOW, SHADOWS } from "./shadow.mjs";
 import { hasShape, isBlock } from "./shape.mjs";
 
@@ -37,12 +39,17 @@ export const DEFAULTS = {
   // the base hue: field, taglines and shadows are all this colour at different
   // alphas unless field.colors / field.gradient / tagline.color say otherwise
   accent: "#E62D42",
-  // rotation order; [] for a pure field. "\n" breaks a tagline into lines.
+  // PALETTES name: colours for the letters, the field and the field inside the letters, in
+  // place of the accent, wherever none are given; null = all in the accent
+  palette: null,
+  // rotation order; [] for a pure field. "\n" breaks a tagline into lines. In place of a
+  // string, { text, ...LINE_DEFAULTS keys } gives a line a font and colours of its own, and a
+  // list of lines makes a tagline of several: [{ text: "Ada", font: "poster" }, { text: "builds engines", font: "plain" }].
   taglines: ["hello world", "ascii banner", "make it yours"],
   tagline: {
     fill: 0.92, // the widest tagline spans at most this fraction of the width...
     maxHeight: null, // ...and the letters at most this fraction of the height: short lines would otherwise
-    // grow until the knockout swallows the field; null = MAX_HEIGHT of the font's kind
+    // grow until the knockout swallows the field; null = MAX_HEIGHT of the font's kind, or for a tagline of unlike lines
     x: 0.5, // centre of each tagline as a fraction of the width, and where the narrower lines of one sit in it: 0 = left, 1 = right
     y: 0.5, // where the taglines sit in the height: 0 = top, 1 = bottom
     margin: 1, // columns a tagline moved aside with x or y keeps clear of the edge
@@ -222,6 +229,7 @@ const NO_FIELD_PRESET = {
 // stands for every card (`cards[0]`, `cards[1]`, ...).
 const NULLABLE = {
   "field.sample": "function",
+  palette: "string",
   "field.ramp": "string",
   "reveal.pool": "string",
   "field.bands": "number",
@@ -257,6 +265,14 @@ const NULLABLE = {
   "tagline.field.options.y": "number",
   "tagline.color": "string",
   "tagline.shadowColor": "string",
+  "taglines[].font": "string",
+  "taglines[].layout": "string",
+  "taglines[].shadowGlyphs": "string",
+  "taglines[].rows": "number",
+  "taglines[].ink": "string",
+  "taglines[].shadow": "string",
+  "taglines[].color": "string",
+  "taglines[].gradient": "array",
   "field.colors": "array",
   "field.gradient": "array",
 };
@@ -313,7 +329,7 @@ function merge(def, user, path) {
     for (const key of Object.keys(def)) out[key] = merge(def[key], user[key], path ? `${path}.${key}` : key);
     return out;
   }
-  const key = path.replace(/\[\d+\]/g, "[]"); // the NULLABLE / KEYWORD_OR_PX name of a card's key
+  const key = path.replace(/(\[\d+\])+/g, "[]"); // the NULLABLE / KEYWORD_OR_PX name of a card's or a line's key
   if (def === null) {
     if (user !== null && kind(user) !== NULLABLE[key])
       throw new ConfigError(`${path}: expected ${NULLABLE[key]} or null, got ${describe(user)}`);
@@ -451,14 +467,8 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   const s = c.size;
   positive(s.width, "size.width");
   keywordOrPx(s.height, "size.height", [AUTO], (v) => v > 0, "px > 0");
+  if (c.palette !== null) applyPalette(c, isObj(user) && user.accent !== undefined);
   hexColour(c.accent, "accent");
-  c.taglines = c.taglines.map((line) => (typeof line === "string" ? line.replace(/\r\n?/g, "\n") : line));
-  c.taglines.forEach((line, i) => {
-    check(typeof line === "string" && line.split("\n").every((l) => l.trim() !== ""), `taglines[${i}]`,
-      `must be a non-empty string, with no blank line in it, got ${describe(line)}`);
-    plainText(line, `taglines[${i}]`);
-  });
-
   const t = c.tagline;
   positive(t.fill, "tagline.fill");
   if (t.maxHeight !== null) positive(t.maxHeight, "tagline.maxHeight");
@@ -468,22 +478,21 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   positive(t.lineHeight, "tagline.lineHeight");
   unit(t.shadowAlpha, "tagline.shadowAlpha");
   nonNeg(t.knockout, "tagline.knockout");
-  check(t.font !== "", "tagline.font", "must name a bundled font or a .flf or .ttf path");
-  // A bare word can only be meant as a bundled name: a path has a slash or a dot.
-  check(isBundledFont(t.font) || /[/\\.]/.test(t.font), "tagline.font",
-    `must be one of ${Object.keys(BUNDLED_FONTS).join(", ")}, or a path to a .flf or .ttf; got ${describe(t.font)}`);
-  check(t.layout === null || LAYOUTS.includes(t.layout), "tagline.layout",
-    `must be one of ${LAYOUTS.map((l) => JSON.stringify(l)).join(", ")} or null, got ${describe(t.layout)}`);
-  if (t.color !== null) hexColour(t.color, "tagline.color");
+  const abs = (p) => (isAbsolute(p) ? p : resolve(baseDir, p));
+  letterColours(t, "tagline");
   if (t.shadowColor !== null) hexColour(t.shadowColor, "tagline.shadowColor");
-  if (t.gradient !== null) {
-    if (t.color !== null && t.color !== t.gradient[0]) throw new ConfigError("give either tagline.color or tagline.gradient, not both");
-    colourList(t.gradient, "tagline.gradient", 2, 8);
-  }
   resolveInside(t, inside.options, c.accent);
   t.color ??= t.gradient?.[0] ?? c.accent;
   if (t.gradient === null && t.field.preset === NO_FIELD) t.shadowColor ??= t.color;
-  resolveFont(t);
+  const auto = t.maxHeight === null;
+  resolveFont(t, "tagline", abs);
+  t.maxHeight ??= isOutlineFont(t.font) ? MAX_HEIGHT.outline : MAX_HEIGHT.figlet;
+  c.taglines = c.taglines.map((entry, p) => resolveTagline(entry, `taglines[${p}]`, t, abs));
+  if (auto) {
+    const sets = c.taglines.map((entry) => linesOf(entry, t));
+    if (sets.flat().some((l) => isOutlineFont(l.font))) t.maxHeight = MAX_HEIGHT.outline;
+    if (sets.some((lines) => new Set(lines.map(shapeKey)).size > 1)) t.maxHeight = MAX_HEIGHT.mixed;
+  }
   keywordOrPx(t.width, "tagline.width", BLOCK_WIDTHS, (v) => v > 0 && v <= s.width, `px within (0, size.width = ${s.width}]`);
   // Without cards a px size.height is the pre-cards banner: the header fills it.
   const fixed = typeof s.height === "number";
@@ -584,10 +593,7 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   positive(c.font.advance, "font.advance");
   if (c.budget.maxBytes !== null) int(c.budget.maxBytes, "budget.maxBytes", 0);
 
-  const abs = (p) => (isAbsolute(p) ? p : resolve(baseDir, p));
   if (c.font.file !== null) c.font.file = abs(c.font.file);
-  // A registry name wins over a same-named file.
-  if (!isBundledFont(t.font)) t.font = abs(t.font);
   check(c.data.trim() !== "", "data", "must be a path to the cards' snapshot, relative to the config");
   c.data = abs(c.data);
   c.cards = c.cards.map((card, i) => resolveCard(card, i, f));
@@ -688,38 +694,104 @@ const INSIDE_OPTIONS = {
   interference: { spacing: 0.05, orbit: 0.3 },
 };
 
-// tagline.maxHeight: outline fonts have lowercase, tails and drips to fit as well.
-const MAX_HEIGHT = { figlet: 0.34, outline: 0.55 };
+// tagline.maxHeight: outline fonts have lowercase, tails and drips to fit as well;
+// a small line under a big one is on the same grid, so both have to be big for it to be read.
+const MAX_HEIGHT = { figlet: 0.34, outline: 0.55, mixed: 0.75 };
 // tagline.rows: below, a letter is a few dots; above, hundreds of cells of field nobody sees.
 const ROWS = { min: 3, max: 24 };
 
-/** The tagline block's keys that hang on its font: checked for the kind of font it is, their nulls filled in. */
-function resolveFont(t) {
+/** Fills the colours the config leaves open with those of its palette; `accented` = the accent is the user's own. */
+function applyPalette(c, accented) {
+  oneOf(c.palette, "palette", Object.keys(PALETTES));
+  const { accent, letters, field, inside } = PALETTES[c.palette], t = c.tagline;
+  if (!accented) c.accent = accent;
+  if (c.field.colors === null && c.field.gradient === null) c.field.gradient = [...field];
+  if (t.color !== null || t.gradient !== null) return;
+  if (t.field.preset === NO_FIELD) t.gradient = [...letters];
+  else t.field.colors ??= [...inside];
+}
+
+/** color and gradient of the tagline block or of a line, at `path`: well formed, and not both. */
+function letterColours({ color, gradient }, path) {
+  if (color !== null) hexColour(color, `${path}.color`);
+  if (gradient === null) return;
+  if (color !== null && color !== gradient[0]) throw new ConfigError(`give either ${path}.color or ${path}.gradient, not both`);
+  colourList(gradient, `${path}.gradient`, 2, 8);
+}
+
+/**
+ * The keys that hang on a font, of the tagline block or of a line at `path`: the font
+ * found, the keys checked for the kind of font it is, their nulls filled in.
+ */
+function resolveFont(t, path, abs) {
+  const at = (key) => `${path}.${key}`;
+  check(t.font !== "", at("font"), "must name a bundled font or a .flf or .ttf path");
+  // A bare word can only be meant as a bundled name: a path has a slash or a dot.
+  check(isBundledFont(t.font) || /[/\\.]/.test(t.font), at("font"),
+    `must be one of ${Object.keys(BUNDLED_FONTS).join(", ")}, or a path to a .flf or .ttf; got ${describe(t.font)}`);
+  check(t.layout === null || LAYOUTS.includes(t.layout), at("layout"),
+    `must be one of ${LAYOUTS.map((l) => JSON.stringify(l)).join(", ")} or null, got ${describe(t.layout)}`);
   const own = isBundledFont(t.font) ? BUNDLED_FONTS[t.font] : {};
-  const only = (kind, keys) => keys.forEach((k) => check(t[k] === null, `tagline.${k}`,
+  const only = (kind, keys) => keys.forEach((k) => check(t[k] === null || t[k] === "", at(k),
     `is for ${kind} fonts, and ${JSON.stringify(t.font)} is not one; delete it`));
-  if (isOutlineFont(t.font)) {
+  const plain = t.font === PLAIN, outline = isOutlineFont(t.font);
+  if (plain || outline) {
     only("figlet (.flf)", ["layout", "shadowGlyphs"]);
+    t.shadowGlyphs = "";
+  }
+  if (!outline) only("outline (.ttf)", ["rows", "ink"]);
+  if (outline) {
     t.rows ??= own.rows ?? OUTLINE_DEFAULTS.rows;
-    check(Number.isInteger(t.rows) && t.rows >= ROWS.min && t.rows <= ROWS.max, "tagline.rows",
+    check(Number.isInteger(t.rows) && t.rows >= ROWS.min && t.rows <= ROWS.max, at("rows"),
       `must be an integer from ${ROWS.min} to ${ROWS.max}, got ${t.rows}`);
     t.ink ??= own.ink ?? OUTLINE_DEFAULTS.ink;
-    oneOf(t.ink, "tagline.ink", Object.keys(INKS));
-    t.shadowGlyphs = "";
-    t.maxHeight ??= MAX_HEIGHT.outline;
-  } else {
-    only("outline (.ttf)", ["rows", "ink"]);
-    t.maxHeight ??= MAX_HEIGHT.figlet;
+    oneOf(t.ink, at("ink"), Object.keys(INKS));
+  } else if (!plain) {
     t.layout ??= own.layout ?? PATH_FONT_DEFAULTS.layout;
     t.shadowGlyphs ??= own.shadowGlyphs ?? PATH_FONT_DEFAULTS.shadowGlyphs;
   }
+  if (plain) check(t.shadow === null, at("shadow"), `has no effect on ${JSON.stringify(PLAIN)} text; delete it`);
   t.shadow ??= own.shadow ?? null;
-  if (t.shadow !== null) oneOf(t.shadow, "tagline.shadow", [NO_SHADOW, ...Object.keys(SHADOWS)]);
+  if (t.shadow !== null) oneOf(t.shadow, at("shadow"), [NO_SHADOW, ...Object.keys(SHADOWS)]);
+  // A registry name wins over a same-named file.
+  if (!isBundledFont(t.font)) t.font = abs(t.font);
 }
 
-/** Absolute paths of the font files a resolved config draws with. */
-export const assetPaths = (c) => ({
-  font: c.font.file ?? BUNDLED_FONT,
-  fontBundled: c.font.file === null,
-  tagline: isBundledFont(c.tagline.font) ? packagePath(BUNDLED_FONTS[c.tagline.font].file) : c.tagline.font,
-});
+/** taglines[p]: a string as it is, anything else as a list of lines (lines.mjs) with their looks filled in from the tagline block `t`. */
+function resolveTagline(entry, path, t, abs) {
+  const text = (v, at) => {
+    const lines = typeof v === "string" ? v.replace(/\r\n?/g, "\n") : "";
+    check(lines.split("\n").every((l) => l.trim() !== ""), at, `must be a non-empty string, with no blank line in it, got ${describe(v)}`);
+    plainText(lines, at);
+    return lines;
+  };
+  if (typeof entry === "string") return text(entry, path);
+  check(isObj(entry) || (Array.isArray(entry) && entry.length > 0), path,
+    `must be a string, a line { text, font, color, ... } or a list of lines, got ${Array.isArray(entry) ? "an empty list" : describe(entry)}`);
+  return [entry].flat().flatMap((v, i) => {
+    const at = Array.isArray(entry) ? `${path}[${i}]` : path;
+    check(typeof v === "string" || isObj(v), at, `must be a string or a line { text, font, color, ... }, got ${describe(v)}`);
+    const line = merge(LINE_DEFAULTS, typeof v === "string" ? { text: v } : v, at);
+    line.text = text(line.text, isObj(v) ? `${at}.text` : at);
+    letterColours(line, at);
+    // A line in the block's font looks like the block, but for what it says itself; one in another font starts from that font's defaults.
+    line.font ??= t.font;
+    if ((isBundledFont(line.font) ? line.font : abs(line.font)) === t.font)
+      for (const key of ["layout", "shadowGlyphs", "rows", "ink", "shadow"]) line[key] ??= t[key];
+    resolveFont(line, at, abs);
+    return line.text.split("\n").map((one) => ({ ...line, text: one }));
+  });
+}
+
+const fontPath = (font) => (isBundledFont(font) ? packagePath(BUNDLED_FONTS[font].file) : font);
+
+/** Absolute paths of the font files a resolved config draws with; faces = those of the taglines, by tagline.font or a line's. */
+export const assetPaths = (c) => {
+  const fonts = [c.tagline, ...c.taglines.flatMap((entry) => linesOf(entry, c.tagline))].map((l) => l.font);
+  return {
+    font: c.font.file ?? BUNDLED_FONT,
+    fontBundled: c.font.file === null,
+    tagline: fontPath(c.tagline.font),
+    faces: Object.fromEntries(fonts.map((f) => [f, fontPath(f)])),
+  };
+};

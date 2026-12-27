@@ -82,8 +82,6 @@ export function matterFrames(ctx, o, p, times, sense, cls) {
     x: (mirrored ? 1 - F.x : F.x) * W, y: F.y * H, radius: F.radius * H,
     squash: F.squash, cos: 1, sin: 0, spin: mirrored ? -1 : 1,
   };
-  const shadow = new Set(cfg.tagline.shadowGlyphs);
-
   const lane = (n) => jitter(p * 1009 + n * 37 + 11);
 
   const grid = matterGrid(ctx, p);
@@ -97,7 +95,7 @@ export function matterFrames(ctx, o, p, times, sense, cls) {
     // Backwards the orbits turn the other way, so matter circles with the disc
     // both ways. On screen, y down, that is against the clock for spin 1.
     cell.path = orbit(cell.x, cell.y, focus, o.turns, -focus.spin * sense);
-    const light = shadow.has(cell.c) ? SHADOW_GRAINS : 1;
+    const light = cell.fine || ctx.isShadow(p, cell.i, cell.c) ? SHADOW_GRAINS : 1;
     cell.start = Infinity;
     for (let q = 0; q < PARTS; q++) {
       const r = (slot) => jitter(p * 7919 + (k * PARTS + q) * 6 + slot);

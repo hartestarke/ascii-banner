@@ -28,12 +28,12 @@ export function cellFrames(ctx, pieces, cls) {
     const first = cells[0].c, x = (c) => num2(c * TPX), y = ` y="${num(rowY(i))}"`;
     const chars = new Array(cells.at(-1).c + 1).fill(" ");
     for (const { c, glyph } of cells) chars[c] = glyph;
-    const text = (from) => (settled ? runs : esc)(chars.slice(from).join(""));
+    const text = (from) => { const s = chars.slice(from).join(""); return settled ? runs(s, p, i) : esc(s); };
     const whole = `<text${y}>${text(0)}</text>`;
     // Chromium snaps glyphs to fractions of a px: letters stay on theirs only if
     // their text starts where the settled one does. A two-tone row is off by its
     // runs' rounding anyway, less so when placed.
-    if (settled && !runs(figs[p][i] ?? "").includes("<")) return whole; // a cursor may reach under the last row
+    if (settled && !runs(figs[p][i] ?? "", p, i).includes("<")) return whole; // a cursor may reach under the last row
     return shortest([
       whole,
       `<text x="${x(first)}"${y}>${text(first)}</text>`,

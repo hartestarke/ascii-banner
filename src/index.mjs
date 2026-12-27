@@ -14,10 +14,10 @@ import { renderEmerge } from "./emerge.mjs";
 import { NO_EXIT } from "./exits/index.mjs";
 import { bakeField, cellBrightness, fieldFocus, fieldGrid } from "./field.mjs";
 import { layTaglines, loadFace } from "./face.mjs";
-import { isOutlineFont } from "./fonts.mjs";
 import { renderInside } from "./inside.mjs";
 import { layoutTaglines, stackLines } from "./layout.mjs";
-import { dimGlyphs } from "./shadow.mjs";
+import { faceKey, linesOf } from "./lines.mjs";
+import { linePaint } from "./paint.mjs";
 import { exitTime, num2, renderReveal, renderSvg } from "./svg.mjs";
 
 export { ConfigError, DEFAULTS, NO_FIELD, PRESET_GAMMA, assetPaths, resolveConfig } from "./config.mjs";
@@ -98,7 +98,7 @@ function trimRow(r, f, holes) {
 export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
   const t0 = performance.now();
   const resolved = resolveConfig(userConfig, { baseDir });
-  const base = { ...resolved, tagline: { ...resolved.tagline, shadowGlyphs: dimGlyphs(resolved.tagline) } };
+  const base = resolved;
   const paths = assetPaths(base);
   const warnings = [];
   // The font's characters: renderCard turns GitHub text outside them into "?"
@@ -111,17 +111,25 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
   const measured = [];
   const blocks = layoutBlocks(base, (i, width) => (measured[i] = drawCard(base, i, snaps[i], { width, glyphs: have })).height);
   const { W, H, header } = blocks;
-  const face = loadFace(paths.tagline, base.tagline.font, base.tagline);
-  const missing = new Set();
-  const outline = isOutlineFont(base.tagline.font);
-  // A shadow holds the lines apart by itself, and a figlet font has its spacing drawn in, unless its shadow was taken away.
-  const apart = !base.tagline.shadowGlyphs && (outline || base.tagline.shadow !== null);
-  const laid = stackLines(layTaglines(face, base.taglines, resolved.tagline, { missing }), base.tagline.x, apart);
+  const lines = base.taglines.map((entry) => linesOf(entry, base.tagline));
+  const faces = new Map(); // faceKey() → { face, line, missing, text }: the first line set in it, the characters it lacks and all it sets
+  for (const line of lines.flat()) {
+    const key = faceKey(line);
+    if (!faces.has(key)) faces.set(key, { face: loadFace(paths.faces[line.font], line.font, line), line, missing: new Set(), text: "" });
+    faces.get(key).text += line.text;
+  }
+  const set = layTaglines(lines, (line) => faces.get(faceKey(line)));
+  const laid = stackLines(set, base.tagline.x);
   const figs = laid.map((l) => l.rows);
-  if (missing.size) warnings.push(`tagline font has no glyph for ${show(missing)}; drawn as its ${face.fallback} glyph`);
-  const blank = [...new Set(base.taglines.join(""))].filter((ch) => face.blank.has(ch));
-  if (blank.length) warnings.push(`tagline font ${JSON.stringify(base.tagline.font)} draws nothing for ${show(blank)}; pick a font that has it (ascii-banner fonts --sample "...")`);
-  if (face.fine.size) warnings.push(`${show(face.fine)} in tagline font ${JSON.stringify(base.tagline.font)} is too fine to show at tagline.rows ${base.tagline.rows}; raise it`);
+  for (const { face, line, missing, text } of faces.values()) {
+    const font = JSON.stringify(line.font);
+    if (missing.size) warnings.push(`tagline font ${font} has no glyph for ${show(missing)}; drawn as its ${face.fallback} glyph`);
+    const blank = [...new Set(text)].filter((ch) => face.blank.has(ch));
+    if (blank.length) warnings.push(`tagline font ${font} draws nothing for ${show(blank)}; pick a font that has it (ascii-banner fonts --sample "...")`);
+    if (face.fine.size) warnings.push(`${show(face.fine)} in tagline font ${font} is too fine to show at tagline.rows ${line.rows}; raise it`);
+  }
+  // Glyphs drawn at shadowAlpha in each row, those of the line it is in.
+  const dim = figs.map((rows, p) => rows.map((_, i) => new Set(set[p][Math.max(0, laid[p].lines.findLastIndex((l) => l.from <= i))].dim)));
 
   // The taglines live in the header block, always at the top left.
   const headerCfg = { ...base, size: { width: header.w, height: header.h } };
@@ -149,7 +157,8 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
   const { exit } = cfg.reveal, { exitSeconds, exitTicks } = exitTime(cfg.reveal);
   if (exit.preset !== NO_EXIT && figs.length && exit.seconds > 0 && !exitTicks)
     warnings.push(`no exit: ${exitSeconds} s (reveal.exit.seconds, at most reveal.hold) at ${exit.fps} fps is less than one frame`);
-  const reveal = renderReveal(headerCfg, layout, figs, pool, laid.map((l) => l.lines), { focus: fieldFocus(cfg, g), canvas: cfg.size });
+  const paint = linePaint(base.tagline, base.taglines, laid, layout, base.font.blockHeight);
+  const reveal = renderReveal(headerCfg, layout, figs, pool, laid.map((l) => l.lines), { focus: fieldFocus(cfg, g), canvas: cfg.size, dim, paint });
 
   // Every character the SVG draws must exist in the embedded font, or the
   // browser falls back to a system monospace with a different advance and the
@@ -227,11 +236,11 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
       const over = holes.filter((h) => r.row >= h.r0 && r.row < h.r1);
       return over.length ? trimRow(r, f, over) : [r];
     }));
-  const lines = (list) => list.filter(Boolean).map((s) => `\n${s}`).join("");
+  const listed = (list) => list.filter(Boolean).map((s) => `\n${s}`).join("");
   const hasField = cfg.field.preset !== NO_FIELD; // no field, nothing to mask
   const cards = {
-    defs: lines(layers.defs), css: lines(layers.css), reducedMotion: layers.reducedMotion.join(""),
-    fieldMask: hasField ? layers.fieldMask.join("") : "", overlay: lines(layers.overlay),
+    defs: listed(layers.defs), css: listed(layers.css), reducedMotion: layers.reducedMotion.join(""),
+    fieldMask: hasField ? layers.fieldMask.join("") : "", overlay: listed(layers.overlay),
   };
 
   let fontBytes;
@@ -242,9 +251,9 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
   }
 
   if (layout.TFONT > 0 && layout.TFONT < MIN_TAGLINE_PX)
-    warnings.push(`tagline font is ${layout.TFONT} px; ${layout.tooTall ? "raise tagline.maxHeight or size.height" : "raise size.width, tagline.fill or shorten taglines"}${outline ? ", or lower tagline.rows" : ""}`);
-  const inside = figs.length && cfg.tagline.field.preset !== NO_FIELD ? renderInside(headerCfg, layout, figs, cfg.size) : null;
-  const svg = renderSvg(cfg, g, field, layout, reveal, fontBytes.toString("base64"), { ...cards, inside });
+    warnings.push(`tagline font is ${layout.TFONT} px; ${layout.tooTall ? "raise tagline.maxHeight or size.height" : "raise size.width, tagline.fill or shorten taglines"}${lines.flat().some((l) => l.rows) ? ", or lower tagline.rows" : ""}`);
+  const inside = figs.length && cfg.tagline.field.preset !== NO_FIELD ? renderInside(headerCfg, layout, figs, laid.map((l) => l.lines), cfg.size, paint) : null;
+  const svg = renderSvg(cfg, g, field, layout, reveal, fontBytes.toString("base64"), { ...cards, inside, paint });
 
   const raw = Buffer.byteLength(svg);
   const auto = cfg.budget.maxBytes === null;

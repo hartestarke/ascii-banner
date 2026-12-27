@@ -3,34 +3,40 @@
 import { num } from "./svg.mjs";
 
 /**
- * Taglines of one or more figlet lines ({ rows, spans } each) → { rows, lines }
- * per tagline, lines = [{ from, height, spans }]: a line's first row, the rows it has
- * room for and its spans. Every line but a tagline's last takes the rows of the tallest
- * line of all, a tagline with fewer lines than the others sits half way down
- * among theirs, and its narrower lines sit at fraction `x` of the room left. With
- * `apart`, a blank row goes between the lines of all if letters would touch in any.
+ * Taglines of one or more set lines ({ rows, spans, look, apart } each, face.mjs)
+ * → { rows, lines } per tagline, lines = [{ from, height, spans }]: a line's first
+ * row, the rows it has room for and its spans. Lines of one look have the rows of
+ * the tallest among them, but for a tagline's last; a tagline with fewer rows than
+ * the others sits half way down among theirs, and its narrower lines sit at
+ * fraction `x` of the room left. A blank row goes between lines that look
+ * different, and between all of one look whose letters would touch in any two.
  */
-export function stackLines(taglines, x, apart = false) {
-  const tall = Math.max(0, ...taglines.flat().map((l) => l.rows.length));
-  const most = Math.max(0, ...taglines.map((lines) => lines.length));
+export function stackLines(taglines, x) {
+  const tall = new Map();
+  for (const l of taglines.flat()) tall.set(l.look, Math.max(tall.get(l.look) ?? 0, l.rows.length));
   const lead = (l, lines) => Math.round((Math.max(...lines.map((k) => k.rows[0].length)) - l.rows[0].length) * x);
   const inked = (row, from, col) => (row[col - from] ?? " ") !== " ";
-  const touch = (a, b, lines) => a.rows.length === tall && [...a.rows.at(-1)].some((c, i) => {
+  const touch = (a, b, lines) => a.rows.length === tall.get(a.look) && [...a.rows.at(-1)].some((c, i) => {
     const col = i + lead(a, lines), from = lead(b, lines);
     return c !== " " && [col - 1, col, col + 1].some((n) => inked(b.rows[0], from, n));
   });
-  const gap = apart && taglines.some((lines) => lines.some((l, i) => i > 0 && touch(lines[i - 1], l, lines))) ? 1 : 0;
+  const loose = new Set(taglines.flatMap((lines) => lines.slice(1).flatMap((l, i) =>
+    (lines[i].apart && lines[i].look === l.look && touch(lines[i], l, lines) ? [l.look] : []))));
+  const gap = (a, b) => (a.look !== b.look || loose.has(a.look) ? 1 : 0);
+  const place = (lines) => { // the row each line starts at, and the one after the last
+    let at = 0;
+    return [...lines.map((l, i) => (at += i ? tall.get(lines[i - 1].look) + gap(lines[i - 1], l) : 0)), at + tall.get(lines.at(-1).look)];
+  };
+  const most = Math.max(0, ...taglines.map((lines) => place(lines).at(-1)));
   return taglines.map((lines) => {
-    if (most === 1) return { rows: lines[0].rows, lines: [{ from: 0, height: tall, spans: lines[0].spans }] };
     const cols = Math.max(...lines.map((l) => l.rows[0].length));
-    const blank = " ".repeat(cols);
-    const rows = Array.from({ length: Math.floor(((most - lines.length) * (tall + gap)) / 2) }, () => blank);
-    const laid = [];
-    lines.forEach((l, i) => {
+    const starts = place(lines), above = Math.floor((most - starts.at(-1)) / 2);
+    const rows = [];
+    const laid = lines.map((l, i) => {
       const indent = lead(l, lines);
-      laid.push({ from: rows.length, height: tall, spans: l.spans.map(([a, b]) => [a + indent, b + indent]) });
+      while (rows.length < above + starts[i]) rows.push(" ".repeat(cols));
       rows.push(...l.rows.map((r) => (" ".repeat(indent) + r).padEnd(cols)));
-      if (i < lines.length - 1) for (let k = l.rows.length; k < tall + gap; k++) rows.push(blank);
+      return { from: above + starts[i], height: tall.get(l.look), spans: l.spans.map(([a, b]) => [a + indent, b + indent]) };
     });
     return { rows, lines: laid };
   });

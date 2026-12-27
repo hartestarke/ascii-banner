@@ -51,7 +51,7 @@ export default {
   },
 
   render(ctx) {
-    const { o, cfg, figs, layout: { TPX, TROWS }, H, fill, jitter, exitTicks: N, exitSeconds } = ctx;
+    const { o, figs, isShadow, layout: { TPX, TROWS }, H, fill, jitter, exitTicks: N, exitSeconds } = ctx;
     const M = o.matrix;
     // Both orders are the reveal's own, seeds included, so the pair matches cell by cell.
     const order = o.order === "random"
@@ -63,10 +63,7 @@ export default {
     // Tick at which a cell comes loose: `x` = how far along the wave it is, `late` = its place in the order, both 0..1.
     const starts = (x, late) => Math.max(1, Math.round(T * (o.stagger * x ** (1 / GATHERS) + (1 - o.stagger) * late ** LINGERS)));
 
-    const shadow = new Set(cfg.tagline.shadowGlyphs);
-    // A shadow stroke just goes: it is faint enough as it is.
-    const ladders = new Map([...new Set(figs.flat().join(""))].filter((g) => g !== " ").map((g) =>
-      [g, shadow.has(g) ? [] : thinner(g).slice(THINS.length - stages)]));
+    const ladders = new Map([...new Set(figs.flat().join(""))].filter((g) => g !== " ").map((g) => [g, thinner(g).slice(THINS.length - stages)]));
     const waves = figs.map((_, p) => {
       const along = inked(ctx, p).map(({ i, c }) => c + LEAN * i);
       const first = Math.min(...along), range = Math.max(...along) - first || 1;
@@ -74,8 +71,9 @@ export default {
     });
     const pieces = figs.map((_, p) => inked(ctx, p).flatMap(({ i, c, glyph }) => {
       const late = 1 - order[(i % M) * M + (c % M)] / (M * M - 1);
-      const from = starts(waves[p](i, c), shadow.has(glyph) ? SHADOW_LATE : late);
-      return [{ i, c, glyph, from: 0, to: from }, ...ladders.get(glyph).map((thin, k) =>
+      // A shadow stroke just goes: it is faint enough as it is.
+      const faint = isShadow(p, i, glyph), from = starts(waves[p](i, c), faint ? SHADOW_LATE : late);
+      return [{ i, c, glyph, from: 0, to: from }, ...(faint ? [] : ladders.get(glyph)).map((thin, k) =>
         ({ i, c, glyph: thin, from: from + k * stage, to: from + (k + 1) * stage, look: "xvt" }))];
     }));
     const { frames, css } = cellFrames(ctx, pieces, "xv");

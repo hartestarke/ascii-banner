@@ -100,8 +100,8 @@ export default {
             const noise = noiseRow(part, pool, (c) => jitter(p * 7919 + k * 131 + i * 977 + c * 31 + 11));
             strip += `<text class="tg dcz" y="${num(rowY(i) + k * STRIP)}">${esc(noise)}</text>`;
           }
-          body += win(j, p, "dcl", `<text class="tg tx" y="${num(rowY(i))}">${runs(part)}</text>`) +
-            win(j, p, `dcr${i}`, `<g class="dcn"${tint.attr(i)}>${strip}</g>`);
+          body += win(j, p, "dcl", `<text class="tg tx" y="${num(rowY(i))}">${runs(part, p, i)}</text>`) +
+            win(j, p, `dcr${i}`, `<g class="dcn"${tint.attr(p, i)}>${strip}</g>`);
         }
       });
       overlay.push(wrap(p, `${body}<g class="dcs dcd${p}">${textRows(p)}</g>`));

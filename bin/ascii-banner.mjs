@@ -12,9 +12,10 @@ import { fetchCards } from "../src/card/index.mjs";
 import { layTaglines, loadFace } from "../src/face.mjs";
 import { describeLayout, loadFlf } from "../src/figlet.mjs";
 import { EXIT_PRESETS, NO_EXIT } from "../src/exits/index.mjs";
-import { BUNDLED_FONTS, isBundledFont, isOutlineFont, listFonts } from "../src/fonts.mjs";
+import { BUNDLED_FONTS, PLAIN, isBundledFont, isOutlineFont, listFonts } from "../src/fonts.mjs";
 import { FIELD_PRESETS } from "../src/fields/index.mjs";
 import { GLYPH_SETS } from "../src/glyphsets.mjs";
+import { linesOf } from "../src/lines.mjs";
 import { REVEAL_PRESETS } from "../src/reveals/index.mjs";
 
 const SAMPLE = "Hello"; // `fonts --font` without --sample
@@ -175,6 +176,7 @@ function fonts(argv) {
     const source = isBundledFont(font) ? BUNDLED_FONTS[font].source : path;
     const face = loadFace(path, t.font, t);
     if (isOutlineFont(font)) return { name: font, face, source, tagline: t, sets: `${t.rows} rows, ${t.ink}${t.shadow ? `, ${t.shadow} shadow` : ""}` };
+    if (font === PLAIN) return { name: font, face, source, tagline: t, sets: "one row, as typed" };
     const header = describeLayout(loadFlf(path, t.font).headerMode);
     return { name: font, face, source, tagline: t, sets: t.layout === "header" ? `header = ${header}` : `${t.layout} (header: ${header})` };
   });
@@ -185,7 +187,7 @@ function fonts(argv) {
       const missing = new Set();
       let rows;
       try {
-        const [lines] = layTaglines(f.face, [flags.sample], f.tagline, { missing, label: () => "--sample" });
+        const [lines] = layTaglines([linesOf(flags.sample, f.tagline)], () => ({ face: f.face, missing }), () => "--sample");
         rows = lines.flatMap((l) => l.rows);
       } catch (e) {
         // Nothing to draw: a sample of spaces, or a font without these glyphs.

@@ -97,8 +97,8 @@ export default {
           strip += `<text class="tg nz" y="${num(rowY(i) + k * STRIP)}">${esc(noise)}</text>`;
         }
         lines.push(
-          win(i, `n${i}`, `<g class="st"${tint.attr(i)}>${strip}</g>`) +
-          win(i, "s", `<text class="tg tx" y="${num(rowY(i))}">${runs(row)}</text>`),
+          win(i, `n${i}`, `<g class="st"${tint.attr(p, i)}>${strip}</g>`) +
+          win(i, "s", `<text class="tg tx" y="${num(rowY(i))}">${runs(row, p, i)}</text>`),
         );
         cutLines.push(win(i, `m${i}`, `<text class="tg" y="${num(rowY(i))}">${esc(row)}</text>`));
       });

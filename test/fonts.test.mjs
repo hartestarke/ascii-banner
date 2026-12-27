@@ -9,6 +9,7 @@ import { BUNDLED_FONTS, OUTLINE_DEFAULTS, isOutlineFont, packagePath } from "../
 import { BUNDLED_GLYPHS, ConfigError, assetPaths, resolveConfig } from "../src/config.mjs";
 import { buildBanner } from "../src/index.mjs";
 import { stackLines } from "../src/layout.mjs";
+import { linesOf } from "../src/lines.mjs";
 import { REVEAL_PRESETS } from "../src/reveals/index.mjs";
 import { NO_SHADOW, castShadow } from "../src/shadow.mjs";
 import { loadTrueType } from "../src/truetype.mjs";
@@ -26,6 +27,11 @@ const face = (font, own = {}) => {
   return loadFace(assetPaths(c).tagline, c.tagline.font, c.tagline);
 };
 const lay = (f, text) => f.lay(text, new Set(), "text");
+/** Taglines set in one font: the lines of each, with their shadows. */
+const set = (font, taglines, tagline = resolveConfig({ tagline: { font } }).tagline) => {
+  const f = face(font);
+  return layTaglines(taglines.map((text) => linesOf(text, tagline)), () => ({ face: f, missing: new Set() }));
+};
 const file = (name, bytes) => {
   const path = join(dir, name);
   writeFileSync(path, bytes);
@@ -139,7 +145,7 @@ test("settings of the other kind of font, and values out of range, are config er
 test("a shadow asked for takes the place of the one drawn in", () => {
   const rows = (own) => {
     const { tagline } = resolveConfig({ tagline: { font: "ansi-shadow", ...own } });
-    return layTaglines(face("ansi-shadow"), ["L"], tagline)[0][0].rows;
+    return set("ansi-shadow", ["L"], tagline)[0][0].rows;
   };
   assert.deepEqual(rows({}).slice(-2), ["███████╗", "╚══════╝"]);
   assert.deepEqual(rows({ shadow: "none" }).slice(-2).map((r) => r.trimEnd()), ["██", "███████"]);
@@ -202,8 +208,7 @@ test("a cast shadow walks round the letter's right and lower edges", () => {
 });
 
 test("lines share one baseline, with no more room above than the tallest needs", () => {
-  const f = face("sans");
-  const laid = (...taglines) => layTaglines(f, taglines, { shadow: null, shadowGlyphs: "" }).map(([l]) => l.rows);
+  const laid = (...taglines) => set("sans", taglines).map(([l]) => l.rows);
   const [low, high] = laid("no", "do");
   assert.equal(low.length, high.length);
   assert.ok(!low[0].trim() && high[0].trim());
@@ -211,7 +216,7 @@ test("lines share one baseline, with no more room above than the tallest needs",
 });
 
 test("lines of one tagline never touch", () => {
-  const stacked = (font, text) => stackLines(layTaglines(face(font), [text], { shadow: null, shadowGlyphs: "" }), 0, true)[0];
+  const stacked = (font, text) => stackLines(set(font, [text]), 0)[0];
   for (const [font, text] of [["slab", "Burn\nafter"], ["poster", "Joy\nFull"], ["slab", "Joy\nBill"]]) {
     const { rows, lines } = stacked(font, text);
     const below = lines[1].from, [over, under] = [rows[below - 1], rows[below]];

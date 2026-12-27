@@ -62,7 +62,7 @@ function film(ctx, p, times, cls) {
   const xs = cells.map((c) => c.x), left = Math.min(...xs), width = Math.max(...xs) - left || 1;
   const rightwards = o.direction === "auto" ? ctx.cfg.tagline.x <= 0.5 : o.direction === "right";
 
-  const grains = cells.flatMap((cell) => grainsOf(ctx, cell, SHADOW)).map((g, k) => {
+  const grains = cells.flatMap((cell) => grainsOf(ctx, p, cell, SHADOW)).map((g, k) => {
     const r = (slot) => rnd(p, k, slot, 7);
     const lane = (slot) => rnd(p, Math.floor(g.y / (TPY / SY)), Math.floor(g.x / REACH), slot, 8);
     const { glow, life } = lane(1) < WISPS ? WISP : DUST;

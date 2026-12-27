@@ -4,6 +4,8 @@
 import { NO_FIELD } from "./config.mjs";
 import { EXIT_PRESETS, NO_EXIT } from "./exits/index.mjs";
 import { jitter } from "./jitter.mjs";
+import { textOf } from "./lines.mjs";
+import { colourAt } from "./paint.mjs";
 import { animate, keyframes, offCanvas } from "./reveals/common.mjs";
 import { REVEAL_PRESETS } from "./reveals/index.mjs";
 import { bandedRow, esc, runIn } from "./rows.mjs";
@@ -26,24 +28,19 @@ const rgbOf = (hex) => {
 const linearGradient = (id, line, stops) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" ${line}>${stops.map(
   (c, i) => `<stop offset="${+(i / (stops.length - 1)).toFixed(3)}" stop-color="${c}"/>`).join("")}</linearGradient>`;
 
-/** (alpha) → the CSS declarations that fill with what the letters are drawn in. */
-const letterFill = ({ color, gradient, field }) => (a) => gradient
+/** (alpha) → the CSS declarations that fill with what the letters are drawn in; `paint` = linePaint(), whose fill the tagline's group has. */
+const letterFill = ({ color, gradient, field }, paint) => (a) => paint && field.preset === NO_FIELD ? `fill-opacity:${a.toFixed(2)}` : gradient
   ? `fill:url(#${LETTERS});fill-opacity:${a.toFixed(2)}`
   : `fill:${rgbOf(field.preset === NO_FIELD ? color : MASK)(a)}`;
 const LETTERS = "tf"; // the gradient's id
 const MASK = "#ffffff"; // letters drawn as the mask of the field inside them
 
-const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 /** What ctx.tint holds: the letters' colour, or the flat one a gradient has at the middle of a row. */
-function rowTint(tagline, rows) {
-  const { gradient } = tagline;
-  if (!gradient) return { css: letterFill(tagline), attr: () => "" };
-  const at = (i) => {
-    const t = ((i + 0.5) / rows) * (gradient.length - 1), k = Math.min(gradient.length - 2, Math.floor(t));
-    const [a, b] = [channels(gradient[k]), channels(gradient[k + 1])];
-    return `#${a.map((v, c) => Math.round(v + (b[c] - v) * (t - k)).toString(16).padStart(2, "0")).join("")}`;
-  };
-  return { css: (a) => `fill-opacity:${a.toFixed(2)}`, attr: (i) => ` fill="${at(i)}"` };
+function rowTint(tagline, rows, paint) {
+  const { gradient, field } = tagline;
+  if (field.preset !== NO_FIELD || (!paint && !gradient)) return { css: letterFill(tagline), attr: () => "" };
+  const at = (p, i) => (paint ? paint.of[p].at(i) : colourAt(gradient, (i + 0.5) / rows));
+  return { css: (a) => `fill-opacity:${a.toFixed(2)}`, attr: (p, i) => ` fill="${at(p, i)}"` };
 }
 
 /**
@@ -86,11 +83,14 @@ function runs(row, isShadow, run) {
  *   esc, num, num2  XML text escape; 1 and 2 decimal numbers
  *   fill(a), jitter CSS that fills with the letters' colour or gradient at alpha a (white where the letters
  *                   are the mask of tagline.field, so nothing may bring a colour of its own); jitter(i) in [0, 1), the only RNG
- *   tint            { css(a), attr(i) } for what is drawn away from its own row i, where a gradient would give it
- *                   another row's colour: css(a) for its class, attr(i) for a group around it, "" without a gradient
+ *   tint            { css(a), attr(p, i) } for what is drawn away from its own row i of tagline p, where a gradient would
+ *                   give it another row's colour: css(a) for its class, attr for a group around it, "" without a gradient
  *   pct(s)          seconds → keyframe percent of TDUR (3 decimals, no "%")
- *   runs(row), run  two-tone markup of a figlet row (bare text + runs of class "s"); the element of those runs, for bandedRow()
+ *   isShadow(p, i, c)               whether glyph c in row i of tagline p is a shadow's, drawn at shadowAlpha
+ *   runs(row, p, i) two-tone markup of (a part of) that row (bare text + runs of class "s")
+ *   run             the element of those runs, for bandedRow()
  *   left(p), wrap(p, body)          tagline p's left edge; body in a <g> moved there, so text starts at x=0
+ *   loose(p, body)  what has left the letters of tagline p, inside wrap(): in the colours of its biggest line, whichever it crosses
  *   rowText(p, i), rowKnock(p, i)   settled row as <text class="tg tx"> / its mask copy, "" if blank
  *   textRows(p), knockRows(p)       every row of tagline p
  *   delays(cls)     `.${cls}${p}{animation-delay:…}` for p ≥ 1; goes after the
@@ -102,16 +102,17 @@ function runs(row, isShadow, run) {
  * reveal draws beyond the taglines, pool noise included, which the build
  * checks against the embedded font.
  */
-export function renderReveal(cfg, layout, figs, pool, lines, { focus = null, canvas = cfg.size } = {}) {
+export function renderReveal(cfg, layout, figs, pool, lines, { focus = null, canvas = cfg.size, dim = [], paint = null } = {}) {
   const { width: W, height: H } = cfg.size;
   const { TDUR, SLOT_T, rowY } = layout;
-  const shadowSet = new Set(cfg.tagline.shadowGlyphs);
-  const isShadow = (c) => shadowSet.has(c);
-  const run = runIn(cfg.tagline.gradient);
+  const isShadow = (p, i, c) => dim[p][i]?.has(c) ?? false;
+  const run = runIn(cfg.tagline.gradient || paint?.gradients);
+  const twoTone = (row, p, i) => runs(row, (c) => isShadow(p, i, c), run);
+  const own = paint && cfg.tagline.field.preset === NO_FIELD ? paint.of.map(({ fill }) => ` fill="${fill}"`) : [];
   const left = (p) => layout.left(figs[p][0].length);
   const rowText = (p, i) => {
     const row = figs[p][i].trimEnd();
-    return row ? `<text class="tg tx" y="${num(rowY(i))}">${runs(row, isShadow, run)}</text>` : "";
+    return row ? `<text class="tg tx" y="${num(rowY(i))}">${twoTone(row, p, i)}</text>` : "";
   };
   const rowKnock = (p, i) => {
     const row = figs[p][i].trimEnd();
@@ -120,11 +121,12 @@ export function renderReveal(cfg, layout, figs, pool, lines, { focus = null, can
   const ctx = {
     cfg, o: cfg.reveal.options, layout, figs, lines, pool, focus, canvas, W, H,
     CUT: cfg.field.preset === NO_FIELD ? 0 : cfg.tagline.knockout, // nothing to cut without a field
-    esc, num, num2, fill: letterFill(cfg.tagline), tint: rowTint(cfg.tagline, layout.TROWS), jitter,
+    esc, num, num2, fill: letterFill(cfg.tagline, paint), tint: rowTint(cfg.tagline, layout.TROWS, paint), jitter,
     pct: (s) => ((s / TDUR) * 100).toFixed(3),
-    runs: (row) => runs(row, isShadow, run), run,
+    isShadow, runs: twoTone, run,
     left,
-    wrap: (p, body) => `<g transform="translate(${left(p)})">${body}</g>`,
+    loose: (p, body) => (own[p] && paint.of[p].loose !== paint.of[p].fill && body ? `<g fill="${paint.of[p].loose}">${body}</g>` : body),
+    wrap: (p, body) => `<g transform="translate(${left(p)})"${own[p] ?? ""}>${body}</g>`,
     rowText, rowKnock,
     textRows: (p) => figs[p].map((_, i) => rowText(p, i)).join(""),
     knockRows: (p) => figs[p].map((_, i) => rowKnock(p, i)).join(""),
@@ -175,11 +177,11 @@ function withExit(ctx, render, exit, timing) {
  * `extra` adds layers, each a string ("" = none): defs at the end of <defs>,
  * css after the reveal's, reducedMotion inside the reduced-motion block,
  * fieldMask in the field's mask after the taglines' knockout, overlay on top
- * of the reveal's, and inside = renderInside()'s paint, which makes the reveal's
- * overlay its mask. Without them the output is what it was before they existed.
+ * of the reveal's, inside = renderInside()'s paint, which makes the reveal's
+ * overlay its mask, and paint = linePaint()'s. Without them the output is what it was before they existed.
  */
 export function renderSvg(cfg, grid, field, layout, reveal, fontB64, extra = {}) {
-  const { defs = "", css = "", reducedMotion = "", fieldMask = "", overlay = "", inside = null } = extra;
+  const { defs = "", css = "", reducedMotion = "", fieldMask = "", overlay = "", inside = null, paint = null } = extra;
   const { width: W, height: H } = cfg.size;
   const { fontSize: FONT, fps: FPS, loopSeconds: DUR, alpha: ALPHA, colors: COLORS, gradient: GRADIENT } = cfg.field;
   const { shadowAlpha: SHADOW_A, knockout: CUT, color: TCOLOR, shadowColor: SCOLOR } = cfg.tagline;
@@ -203,12 +205,13 @@ export function renderSvg(cfg, grid, field, layout, reveal, fontB64, extra = {})
   const { gradient: STOPS } = cfg.tagline;
   const [top, bottom] = [layout.rowY(0) - layout.TPY / 2, layout.rowY(layout.TROWS - 1) + layout.TPY / 2];
   const gradient = (hasField && GRADIENT ? linearGradient("fg", `x1="0" x2="${W}"`, GRADIENT) : "") +
-    (STOPS ? linearGradient(LETTERS, `x1="0" x2="0" y1="${num(top)}" y2="${num(bottom)}"`, STOPS) : "");
+    (paint?.defs ?? "") +
+    (STOPS && !paint ? linearGradient(LETTERS, `x1="0" x2="0" y1="${num(top)}" y2="${num(bottom)}"`, STOPS) : "");
   const bandFills = field.bands.map((b, i) => GRADIENT
     ? `.b${i}{fill:url(#fg);fill-opacity:${bandAlpha(b).toFixed(2)}}`
     : `.b${i}{fill:${rgbOf(COLORS[Math.min(i, COLORS.length - 1)])(bandAlpha(b))}}`).join("");
 
-  const LABEL = escAttr((cfg.taglines[0] ?? "ASCII field").replaceAll("\n", " "));
+  const LABEL = escAttr((cfg.taglines.length ? textOf(cfg.taglines[0]) : "ASCII field").replaceAll("\n", " "));
   // Knockout: the mask clears the field around the letters (CUT px of stroke),
   // which keeps the tagline legible on any page colour and over the field's hot
   // zones. The preset draws it so the hole follows the reveal: opened up front,
@@ -231,7 +234,7 @@ export function renderSvg(cfg, grid, field, layout, reveal, fontB64, extra = {})
       `@keyframes k{0%{visibility:visible}${(100 / NF).toFixed(3)}%{visibility:hidden}100%{visibility:hidden}}`,
     ] : []),
     `.tg{font-size:${TFONT}px}`,
-    `.tx{fill:${inside ? MASK : STOPS ? `url(#${LETTERS})` : TCOLOR}}.s{${SCOLOR ? `fill:${rgbOf(SCOLOR)(SHADOW_A)}` : letterFill(cfg.tagline)(SHADOW_A)}}${reveal.css}${inside?.css ?? ""}${css}`,
+    `${paint && !inside ? "" : `.tx{fill:${inside ? MASK : STOPS ? `url(#${LETTERS})` : TCOLOR}}`}.s{${SCOLOR && !(paint && SCOLOR === TCOLOR) ? `fill:${rgbOf(SCOLOR)(SHADOW_A)}` : letterFill(cfg.tagline, paint)(SHADOW_A)}}${reveal.css}${inside?.css ?? ""}${css}`,
     ...(hasField ? [`${inside ? "#cut" : "mask"} text{fill:#000;stroke:#000;stroke-width:${CUT};stroke-linejoin:round}`] : []),
     ...(reduced ? [`@media (prefers-reduced-motion:reduce){${reduced}}`] : []),
   ];

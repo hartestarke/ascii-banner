@@ -6,6 +6,7 @@
 // the same dots as text.
 import { bayerThresholds } from "./bayer.mjs";
 import { fieldSampler } from "./field.mjs";
+import { animate, keyframes } from "./reveals/common.mjs";
 import { num2 } from "./svg.mjs";
 
 // Without colours of its own the field is the letters' colour at these alphas,
@@ -49,14 +50,20 @@ function pathData(rows) {
 /**
  * → { markup, css, stop, settle }: the paint over the whole `canvas`, to be
  * drawn under the letters' mask, and its part of the reduced-motion rules.
+ * Lines with colours of their own, `paint` = linePaint()'s, take those instead.
  */
-export function renderInside(cfg, layout, figs, canvas) {
+export function renderInside(cfg, layout, figs, lines, canvas, paint) {
   const { preset, options, colors, fps, loopSeconds, gamma, dot, dither: D } = cfg.tagline.field;
-  const { TFONT, TPX, TPY, TROWS, rowY } = layout;
+  const { TFONT, TPX, TPY, rowY } = layout;
+  const boxes = figs.map((_, p) => paint?.of[p].boxes ?? []);
+  const flat = figs.map((rows, p) => rows.map((_, i) => boxes[p].some((b) => rowY(i) > b.y && rowY(i) < b.y + b.height)));
+  // The field is as large as the lines that show it, from row `first` on.
+  const shown = flat.flatMap((rows) => rows.flatMap((f, i) => (f ? [] : [i])));
+  const first = shown.length ? Math.min(...shown) : 0, TROWS = shown.length ? Math.max(...shown) + 1 - first : layout.TROWS;
   const lefts = figs.map((rows) => +layout.left(rows[0].length));
   const x0 = Math.min(...lefts), x1 = Math.max(...figs.map((rows, p) => lefts[p] + rows[0].length * TPX));
   const hang = Math.max(0, cfg.font.blockHeight * TFONT - TPY) / 2; // of a block over its row, above and below
-  const y0 = rowY(0) - TPY / 2 - hang;
+  const y0 = rowY(first) - TPY / 2 - hang;
   const nx = Math.max(1, Math.round(TPX / dot)), ny = Math.max(1, Math.round(TPY / dot));
   const PX = TPX / nx, PY = TPY / ny + (2 * hang) / (TROWS * ny);
   const COLS = Math.ceil((x1 - x0) / PX - 1e-6), ROWS = TROWS * ny;
@@ -72,8 +79,8 @@ export function renderInside(cfg, layout, figs, canvas) {
   const seen = new Uint8Array(COLS * ROWS);
   figs.forEach((rows, p) => {
     const off = lefts[p] - x0;
-    rows.forEach((row, i) => [...row].forEach((c, col) => {
-      if (c === " ") return;
+    rows.slice(first, first + TROWS).forEach((row, i) => [...row].forEach((c, col) => {
+      if (c === " " || flat[p][first + i]) return;
       const a = Math.floor((off + col * TPX) / PX + 1e-6), b = Math.ceil((off + (col + 1) * TPX) / PX - 1e-6);
       for (let r = i * ny; r < (i + 1) * ny; r++) for (let k = a; k < Math.min(COLS, b); k++) seen[r * COLS + k] = 1;
     }));
@@ -113,17 +120,24 @@ export function renderInside(cfg, layout, figs, canvas) {
 
   // Colours paint over one another, darkest first. Alphas of one colour add up
   // that way, so each layer gets what is missing to its own.
-  const paint = (prop, b, under = b - 1) => colors ? `${prop}:${colors[b]}`
+  const tone = (prop, b, under = b - 1) => colors ? `${prop}:${colors[b]}`
     : `${prop}:${cfg.tagline.color};${prop}-opacity:${(1 - (1 - ALPHAS[b]) / (1 - (ALPHAS[under] ?? 0))).toFixed(2)}`;
-  const css = `\n.lf0{${paint("fill", 0)}}.lfg{fill:none}.lfo{${paint("fill", OUT, 0)}}` +
-    Array.from({ length: n - 1 }, (_, i) => `.lf${i + 1}{${paint("stroke", i + 1)}}`).join("") +
+  const css = `\n.lf0{${tone("fill", 0)}}.lfg{fill:none}.lfo{${tone("fill", OUT, 0)}}` +
+    Array.from({ length: n - 1 }, (_, i) => `.lf${i + 1}{${tone("stroke", i + 1)}}`).join("") +
     (fps ? `.lf{visibility:hidden;animation:lfk ${loopSeconds}s step-end infinite}` +
       `@keyframes lfk{0%{visibility:visible}${(100 / NF).toFixed(3)}%{visibility:hidden}100%{visibility:hidden}}` : "");
+  // The boxes of a tagline show in its slot; they cover the field, so they come last.
+  const { TDUR, SLOT_T } = layout, timed = figs.length > 1 && boxes.some((b) => b.length);
+  const own = boxes.map((list, p) => (list.length ? `<g${timed ? ` class="lb lbd${p}"` : ""}>${list.map(({ line, y, height, fill }) =>
+    `<rect x="${num2(lefts[p] + lines[p][line].spans[0][0] * TPX - TPX)}" y="${num2(y)}" width="${num2((lines[p][line].spans.at(-1)[1] - lines[p][line].spans[0][0] + 2) * TPX)}" height="${num2(height)}" fill="${fill}"/>`).join("")}</g>` : "")).join("");
+  const slots = timed ? `.lb{visibility:hidden}${animate("lb", TDUR)}` +
+    keyframes("lb", [["0", "visibility:visible"], [((SLOT_T / TDUR) * 100).toFixed(3), "visibility:hidden"], ["100", "visibility:hidden"]]) +
+    figs.slice(1).map((_, i) => `.lbd${i + 1}{animation-delay:${num2((i + 1) * SLOT_T)}s}`).join("") : "";
   return {
     markup: `<rect class="lf0" width="${canvas.width}" height="${canvas.height}"/>` +
-      `<g class="lfg" transform="translate(${num2(x0)} ${num2(y0 + PY / 2)}) scale(${+PX.toFixed(4)} ${+PY.toFixed(4)})">\n<path class="lfo" d="${out}"/>\n${frames.join("\n")}\n</g>`,
-    css,
-    stop: fps ? [".lf"] : [],
-    settle: fps ? ".lfs{visibility:visible}" : "",
+      `<g class="lfg" transform="translate(${num2(x0)} ${num2(y0 + PY / 2)}) scale(${+PX.toFixed(4)} ${+PY.toFixed(4)})">\n<path class="lfo" d="${out}"/>\n${frames.join("\n")}\n</g>${own}`,
+    css: css + slots,
+    stop: [...(fps ? [".lf"] : []), ...(timed ? [".lb"] : [])],
+    settle: `${fps ? ".lfs{visibility:visible}" : ""}${timed ? ".lbd0{visibility:visible}" : ""}`,
   };
 }
