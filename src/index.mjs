@@ -9,22 +9,25 @@ import { layoutBlocks } from "./blocks.mjs";
 import { readCards } from "./card/index.mjs";
 import { ImageError } from "./card/image.mjs";
 import { renderCard } from "./card/render.mjs";
-import { ConfigError, FIELD_REVEALS, NO_FIELD, assetPaths, parseRamp, resolveConfig } from "./config.mjs";
+import { ConfigError } from "./checks.mjs";
+import { FIELD_REVEALS, assetPaths, resolveConfig } from "./config.mjs";
 import { depthRoom, depthsOf } from "./depth.mjs";
 import { renderEmerge } from "./emerge.mjs";
 import { NO_EXIT } from "./exits/index.mjs";
+import { NO_FIELD } from "./fields/index.mjs";
 import { bakeField, cellBrightness, fieldFocus, fieldGrid } from "./field.mjs";
 import { layTaglines, loadFace } from "./face.mjs";
 import { PLAIN } from "./fonts.mjs";
+import { parseRamp } from "./glyphsets.mjs";
 import { renderInside } from "./inside.mjs";
 import { layoutTaglines, stackLines } from "./layout.mjs";
 import { bundledLetters, lettersFor } from "./letters.mjs";
 import { faceKey, linesOf } from "./lines.mjs";
 import { linePaint } from "./paint.mjs";
-import { PALETTES } from "./palettes.mjs";
+import { registryOf } from "./registry.mjs";
 import { exitTime, num2, renderReveal, renderSvg } from "./svg.mjs";
 
-export { ConfigError, DEFAULTS, NO_FIELD, PRESET_GAMMA, assetPaths, resolveConfig } from "./config.mjs";
+export { ConfigError, DEFAULTS, NO_FIELD, PRESET_GAMMA, PluginError, assetPaths, resolveConfig } from "./config.mjs";
 export { cardKey, fetchCards, readCards } from "./card/index.mjs";
 
 // Below this the block letters stop reading as letters at README scale.
@@ -105,7 +108,7 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
   const base = resolved;
   const paths = assetPaths(base);
   const warnings = [];
-  if (base.palette && base.accent !== PALETTES[base.palette].accent && !base.cards.length)
+  if (base.palette && base.accent !== registryOf(base).palettes[base.palette].accent && !base.cards.length)
     warnings.push(`accent colours the cards beside a palette, and there are none; for letters or a field of another colour give tagline.color or field.colors`);
   // The font's characters: renderCard turns GitHub text outside them into "?"
   // and fails on the user's own; a custom font is not checked.

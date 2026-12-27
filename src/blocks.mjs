@@ -1,7 +1,9 @@
 // Block layout: the header (the taglines over the field, always at the top
 // left) and the cards, which flow after it in rows. Card boxes sit on the
 // field's character grid, so a card's edges line up with the field's cells.
-import { AUTO, CARD_MIN_WIDTH, ConfigError, NO_FIELD } from "./config.mjs";
+import { ConfigError } from "./checks.mjs";
+import { AUTO, CARD_MIN_WIDTH } from "./config.mjs";
+import { NO_FIELD } from "./fields/index.mjs";
 import { gridRows } from "./field.mjs";
 
 /** Spacing in grid cells: side margins and the gap between blocks in columns; the gap between rows and the bottom margin in rows. */

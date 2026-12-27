@@ -21,3 +21,12 @@ export const GLYPH_SETS = {
 };
 /** field.ramp for a null one under field.cells "shape". */
 export const SHAPE_SET = "shape";
+
+/** Split the ramp string into levels; level 0 (empty) is implicit. */
+export function parseRamp(ramp) {
+  return [[], ...ramp.trim().split(/\s+/).filter(Boolean).map((lv) => [...lv])];
+}
+
+// A lone lowercase word is read as a set name, so a misspelt name fails instead
+// of drawing its letters as a one-level ramp; a single glyph stays the user's own.
+export const SET_NAME = /^[a-z]{2,}$/;

@@ -8,6 +8,7 @@ export default {
     tail: 6, // rows
     seed: 1,
   },
+  inside: { columns: 0.8, tail: 12, speed: 1 },
   ramp: "┊ ┆ ╎ │ ┃",
   bands: 3,
   validate(o, v) {

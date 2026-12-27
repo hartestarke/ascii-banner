@@ -5,7 +5,7 @@
 // like the field inside the letters: square dots, half a column wide, in a few
 // tones dithered into one another.
 import { bayerThresholds } from "./bayer.mjs";
-import { ConfigError } from "./config.mjs";
+import { ConfigError } from "./checks.mjs";
 import { pathData, spans } from "./dots.mjs";
 import { animate, keyframes } from "./reveals/common.mjs";
 import { SX, SY, inkOf } from "./shape.mjs";

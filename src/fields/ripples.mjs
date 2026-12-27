@@ -11,6 +11,7 @@ export default {
     rings: 3, // per loop, from the first centre
     seed: 1,
   },
+  inside: { wavelength: 0.07, decay: 0.8, rings: 2 },
   ramp: GLYPH_SETS.classic,
   bands: 3,
   validate(o, v) {

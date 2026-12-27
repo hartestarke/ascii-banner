@@ -3,7 +3,7 @@
 // variable font gives its default instance; hinting, kerning and ligatures
 // are left out, since a letter lands on whole text cells anyway.
 import { readFileSync } from "node:fs";
-import { ConfigError } from "./config.mjs";
+import { ConfigError } from "./checks.mjs";
 
 // The first four bytes of a font file.
 const TRUETYPE = new Set(["\0\x01\0\0", "true"]);

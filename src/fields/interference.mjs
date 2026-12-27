@@ -12,6 +12,7 @@ export default {
     orbit: 0.15, // orbit radius, banner widths
     cycles: 1, // orbits per loop
   },
+  inside: { spacing: 0.05, orbit: 0.3 },
   ramp: GLYPH_SETS.classic,
   bands: 3,
   validate(o, v) {

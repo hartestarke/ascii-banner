@@ -1,0 +1,62 @@
+// What is said of a wrong value, and how: the errors a user can fix, and checks
+// that throw them with the path of the key at fault.
+
+/** A problem the user can fix in their config or invocation (CLI exit 1). */
+export class ConfigError extends Error {
+  constructor(message, options) {
+    super(message, options);
+    this.name = "ConfigError";
+  }
+}
+
+/**
+ * A plugin's code threw or broke its contract. The message names the plugin, the
+ * kind and the preset, which are its `plugin`, `kind` and `preset` as well;
+ * `cause` = what the plugin threw, null if it threw nothing.
+ */
+export class PluginError extends ConfigError {
+  constructor(message, { plugin, kind, preset, cause = null }) {
+    super(message, { cause });
+    this.name = "PluginError";
+    Object.assign(this, { plugin, kind, preset });
+  }
+}
+
+// C0 controls other than tab, LF and CR, and DEL: XML 1.0 forbids the former.
+const CONTROL_CHARS = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F\uFFFE\uFFFF]/;
+
+export const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+export const describe = (v) => (v === null ? "null" : Array.isArray(v) ? "array" : typeof v === "string" ? JSON.stringify(v) : typeof v);
+/** typeof, with arrays told apart from objects: the type names NULLABLE uses. */
+export const kind = (v) => (Array.isArray(v) ? "array" : typeof v);
+
+export function check(ok, path, msg) {
+  if (!ok) throw new ConfigError(`${path}: ${msg}`);
+}
+export const expectObject = (v, path) => check(isObj(v), path, `expected an object, got ${describe(v)}`);
+export const positive = (v, path) => check(v > 0, path, `must be > 0, got ${v}`);
+export const nonNeg = (v, path) => check(v >= 0, path, `must be >= 0, got ${v}`);
+export const unit = (v, path) => check(v >= 0 && v <= 1, path, `must be within [0, 1], got ${v}`);
+export const fraction = (v, path) => check(v > 0 && v <= 1, path, `must be within (0, 1], got ${v}`);
+export const int = (v, path, min, hint) =>
+  check(Number.isInteger(v) && (min == null || v >= min), path,
+    `must be an integer${min == null ? "" : ` >= ${min}`}${hint ? ` (${hint})` : ""}, got ${v}`);
+export const oneOf = (v, path, values) =>
+  check(values.includes(v), path, `must be one of ${values.map((x) => JSON.stringify(x)).join(", ")}, got ${JSON.stringify(v)}`);
+export const hexColour = (v, path) =>
+  check(typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v), path, `must be a #rrggbb hex colour, got ${describe(v)}`);
+export const plainText = (v, path) =>
+  check(!CONTROL_CHARS.test(v), path, `must not contain control characters (not allowed in XML), got ${describe(v)}`);
+export const colourList = (v, path, min, max) => {
+  check(v.length >= min && v.length <= max, path, `must hold ${min} to ${max} #rrggbb colours, got ${v.length}`);
+  v.forEach((x, i) => hexColour(x, `${path}[${i}]`));
+};
+/** A KEYWORD_OR_PX value: one of `keywords`, or a number of px that `px(v)` accepts, as `range` words it. */
+export const keywordOrPx = (v, path, keywords, px, range) =>
+  typeof v === "number"
+    ? check(px(v), path, `must be ${range}, got ${v}`)
+    : check(keywords.includes(v), path, `must be ${keywords.map((k) => JSON.stringify(k)).join(", ")} or ${range}, got ${describe(v)}`);
+export const finite = (v, path) => {
+  if (typeof v === "number" && !Number.isFinite(v)) throw new ConfigError(`${path}: expected a finite number, got ${v}`);
+  return v;
+};

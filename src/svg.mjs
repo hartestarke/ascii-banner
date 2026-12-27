@@ -1,14 +1,14 @@
 // SVG assembly: embedded font, band fills, field frames, knockout mask, the
 // reveal's markup and every keyframe. All number formatting lives here and the
 // output is byte-stable for a given config, so keep the formats as they are.
-import { NO_FIELD } from "./config.mjs";
-import { EXIT_PRESETS, NO_EXIT } from "./exits/index.mjs";
+import { NO_EXIT } from "./exits/index.mjs";
+import { NO_FIELD } from "./fields/index.mjs";
 import { jitter } from "./jitter.mjs";
 import { textOf } from "./lines.mjs";
 import { colourAt } from "./paint.mjs";
 import { renderDepth } from "./depth.mjs";
-import { animate, keyframes, offCanvas } from "./reveals/common.mjs";
-import { REVEAL_PRESETS } from "./reveals/index.mjs";
+import { KNOCKED, animate, keyframes, offCanvas } from "./reveals/common.mjs";
+import { registryOf } from "./registry.mjs";
 import { bandedRow, esc, runIn } from "./rows.mjs";
 
 const escAttr = (s) => esc(s).replace(/"/g, "&quot;");
@@ -71,7 +71,7 @@ function runs(row, isShadow, run) {
 }
 
 /**
- * Renders the configured reveal preset (reveals/index.mjs). Its ctx:
+ * Renders the reveal preset of the config and its exit. The ctx of both:
  *   cfg, o          resolved config; o = cfg.reveal.options over the preset's defaults
  *   layout          layoutTaglines(): TROWS, maxCols, TFONT, TPX, TPY, rowY(i),
  *                   SLOT_T, TDUR, NT (= round(seconds × fps) ticks), tickT(k)
@@ -102,6 +102,7 @@ function runs(row, isShadow, run) {
  * settle = rules that show tagline 0 settled; extraGlyphs = characters the
  * reveal draws beyond the taglines, pool noise included, which the build
  * checks against the embedded font.
+ * A plugin's preset has its helpers besides, ctx.lib (registry.mjs pluginLibs).
  */
 export function renderReveal(cfg, layout, figs, pool, lines, { focus = null, canvas = cfg.size, dim = [], paint = null, deep = figs.map(() => []), text = [] } = {}) {
   const { width: W, height: H } = cfg.size;
@@ -133,11 +134,12 @@ export function renderReveal(cfg, layout, figs, pool, lines, { focus = null, can
     knockRows: (p) => figs[p].map((_, i) => rowKnock(p, i)).join(""),
     delays: (cls) => figs.slice(1).map((_, i) => `.${cls}${i + 1}{animation-delay:${num2((i + 1) * SLOT_T)}s}`).join(""),
   };
-  const { render } = REVEAL_PRESETS[cfg.reveal.preset];
+  const { reveals, exits: leaving } = registryOf(cfg);
+  const { render } = reveals[cfg.reveal.preset];
   const { preset: exit, options } = cfg.reveal.exit;
   const { exitSeconds, exitTicks } = exitTime(cfg.reveal);
   const exits = exit !== NO_EXIT && figs.length > 0 && exitTicks > 0, leaves = SLOT_T - exitSeconds;
-  const reveal = exits ? withExit(ctx, render, EXIT_PRESETS[exit], { o: options, exitSeconds, exitTicks, leaves }) : render(ctx);
+  const reveal = exits ? withExit(ctx, render, leaving[exit], { o: options, exitSeconds, exitTicks, leaves }) : render(ctx);
   const depth = renderDepth({ ...ctx, deep, sideFill: sides(cfg.tagline, paint) }, exits ? leaves : null);
   if (!depth) return reveal;
   const rm = reveal.reducedMotionCss;
@@ -161,9 +163,6 @@ function sides(tagline, paint) {
   if (shadowColor && shadowColor !== color) return { tone: (a) => `fill:${rgbOf(shadowColor)(a)}`, line: () => null };
   return { tone: letterFill(tagline, paint), line: (p, l) => (painted ? paint.of[p].line(l) : null) };
 }
-
-/** The copy of a tagline's group that is its knockout. The letters' own may be in a mask as well, tagline.field's. */
-export const KNOCKED = "#cut .xs";
 
 /** How long the exit takes, at most the whole hold, and its frames; none if that is too short for one. */
 export function exitTime({ hold, exit: { seconds, fps } }) {

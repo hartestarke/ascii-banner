@@ -1,9 +1,8 @@
 // What the exits share whose letters stay on their cells: writing those cells
 // down frame by frame, and letting the field back in behind them.
 import { flipCss, flipbook } from "../matter.mjs";
-import { keyframes } from "../reveals/common.mjs";
+import { KNOCKED, keyframes } from "../reveals/common.mjs";
 import { esc } from "../rows.mjs";
-import { KNOCKED } from "../svg.mjs";
 
 /** Every inked cell of tagline p: { i, c, glyph }, row by row. */
 export const inked = ({ figs }, p) => figs[p].flatMap((row, i) =>

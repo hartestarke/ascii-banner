@@ -2,7 +2,7 @@
 // network. One GraphQL query per card, plus the avatar download where a card
 // draws it, become one snapshot that the offline `build` reads, so the banner
 // always builds the same.
-import { ConfigError } from "../config.mjs";
+import { ConfigError } from "../checks.mjs";
 
 const GRAPHQL = "https://api.github.com/graphql";
 const TIMEOUT_MS = 20_000;

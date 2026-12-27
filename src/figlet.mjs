@@ -4,7 +4,7 @@
 // controlled rules or universal smushing. Vertical layout, right-to-left fonts
 // and the code-tagged glyphs past '~' are not supported.
 import { readFileSync } from "node:fs";
-import { ConfigError } from "./config.mjs";
+import { ConfigError } from "./checks.mjs";
 import { LAYOUTS } from "./fonts.mjs";
 
 // Horizontal bits of the header's full_layout (figlet.c names); 1..32 are smushing rules 1..6.

@@ -1,11 +1,13 @@
-// Field: a brightness sampler (a preset from src/fields/, or the user's
+// Field: a brightness sampler (a preset, or the user's
 // field.sample) pushed through a glyph ramp, sampled once per flipbook frame.
 // Output is plain data — per frame, per row, one glyph and one colour band per
 // cell; svg.mjs turns it into markup.
 import { bayerThresholds } from "./bayer.mjs";
-import { ConfigError, NO_FIELD, parseRamp } from "./config.mjs";
-import { FIELD_PRESETS } from "./fields/index.mjs";
+import { ConfigError } from "./checks.mjs";
+import { NO_FIELD } from "./fields/index.mjs";
+import { parseRamp } from "./glyphsets.mjs";
 import { jitter } from "./jitter.mjs";
+import { registryOf } from "./registry.mjs";
 import { SX as SHAPE_SX, SY as SHAPE_SY, despeckle, shapeCells } from "./shape.mjs";
 
 /**
@@ -74,7 +76,7 @@ export function fieldGrid(cfg) {
  */
 export function placeField(cfg, g) {
   const { options, flip, preset, sample } = cfg.field;
-  const p = FIELD_PRESETS[preset];
+  const p = registryOf(cfg).fields[preset];
   if (sample || !p?.place) return { options, flip: flip ?? false, grid: g };
   const { stage, text } = cfg.scene ??
     { stage: { w: g.W, h: g.H }, text: cfg.taglines.length ? { x: cfg.tagline.x * g.W, y: cfg.tagline.y * g.H } : null };
@@ -98,15 +100,16 @@ export function placeField(cfg, g) {
  */
 function drawnField(cfg, g) {
   const { options, flip, grid } = placeField(cfg, g);
-  return { flip, grid, options: flip && FIELD_PRESETS[cfg.field.preset].place ? { ...options, x: (grid.COLS * grid.PX) / grid.W - options.x } : options };
+  return { flip, grid, options: flip && registryOf(cfg).fields[cfg.field.preset].place ? { ...options, x: (grid.COLS * grid.PX) / grid.W - options.x } : options };
 }
 
 /** The point the field is drawn around, in banner px, if its preset has one (fields/index.mjs), else null. */
 export function fieldFocus(cfg, g) {
   const { sample, preset } = cfg.field;
-  if (sample || !FIELD_PRESETS[preset]?.focus) return null;
+  const p = registryOf(cfg).fields[preset];
+  if (sample || !p?.focus) return null;
   const { options, flip, grid } = drawnField(cfg, g);
-  const at = FIELD_PRESETS[preset].focus(grid, options);
+  const at = p.focus(grid, options);
   return flip ? { ...at, x: grid.COLS * grid.PX - at.x, sin: -at.sin, spin: -at.spin } : at;
 }
 
@@ -133,7 +136,7 @@ export function fieldSampler(cfg, g) {
       return v;
     };
   const { options, flip: turned, grid } = drawnField(cfg, g);
-  const drawn = FIELD_PRESETS[preset].make(grid, options, cfg);
+  const drawn = registryOf(cfg).fields[preset].make(grid, options, cfg);
   const mirrored = turned ? (col, row, f) => drawn(grid.COLS - 1 - col, row, f) : drawn;
   const raw = grid === g ? mirrored : (col, row, f) => (col < grid.COLS && row < grid.ROWS ? mirrored(col, row, f) : 0);
   // Presets read the loop phase as f / NF, and NF is 1 at fps 0, so there f

@@ -1,6 +1,8 @@
 // Field preset registry. Each preset is
 //   defaults  its options; field.options merges over them, and unknown keys or
 //             type mismatches are config errors
+//   inside    optional, defaults that differ inside letters (tagline.field): a
+//             stroke is a few dots wide, so a pattern may have to be denser there
 //   ramp      glyph ramp for a null field.ramp, dim → bright
 //   bands     alpha band count for a null field.bands
 //   gamma     optional, field.gamma for a null field.gamma (else 1.35)
@@ -37,6 +39,9 @@ import eye from "./eye.mjs";
 import tornado from "./tornado.mjs";
 import jellyfish from "./jellyfish.mjs";
 import fire from "./fire.mjs";
+
+/** field.preset value that draws no field: taglines only, no knockout. */
+export const NO_FIELD = "none";
 
 export const FIELD_PRESETS = {
   waves,

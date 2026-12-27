@@ -3,27 +3,23 @@
 // of rendering something subtly wrong. Preset options (field.options,
 // reveal.options) merge over their preset's defaults, not over DEFAULTS.
 import { isAbsolute, resolve } from "node:path";
-import { BUNDLED_FONTS, INKS, LAYOUTS, OUTLINE_DEFAULTS, PATH_FONT_DEFAULTS, PLAIN, isBundledFont, isOutlineFont, packagePath } from "./fonts.mjs";
-import { EXIT_PRESETS } from "./exits/index.mjs";
-import { FIELD_PRESETS } from "./fields/index.mjs";
-import { GLYPH_SETS, SHAPE_SET } from "./glyphsets.mjs";
-import { PALETTES } from "./palettes.mjs";
-import { REVEAL_PRESETS } from "./reveals/index.mjs";
+import {
+  ConfigError, check, colourList, describe, expectObject, finite, fraction, hexColour, int, isObj, keywordOrPx, kind, nonNeg, oneOf, plainText, positive, unit,
+} from "./checks.mjs";
+import { FIELD_PRESETS, NO_FIELD } from "./fields/index.mjs";
+import { INKS, LAYOUTS, OUTLINE_DEFAULTS, PATH_FONT_DEFAULTS, PLAIN, ROWS, fontFile, isOutlineFont, packagePath } from "./fonts.mjs";
+import { SET_NAME, SHAPE_SET, parseRamp } from "./glyphsets.mjs";
 import { LINE_DEFAULTS, linesOf, shapeKey } from "./lines.mjs";
+import { registryOf, resolvePlugins } from "./registry.mjs";
 import { NO_SHADOW, SHADOWS } from "./shadow.mjs";
 import { hasShape, isBlock } from "./shape.mjs";
+
+export { ConfigError, PluginError } from "./checks.mjs";
+export { NO_FIELD } from "./fields/index.mjs";
 
 /** The embedded JetBrains Mono subset and the characters it covers. */
 export const BUNDLED_FONT = packagePath("fonts/jetbrains-mono.woff2");
 export const BUNDLED_GLYPHS = packagePath("fonts/glyphs.txt");
-
-/** A problem the user can fix in their config or invocation (CLI exit 1). */
-export class ConfigError extends Error {
-  constructor(message) {
-    super(message);
-    this.name = "ConfigError";
-  }
-}
 
 /** size.height of a canvas as tall as its laid-out blocks. */
 export const AUTO = "auto";
@@ -39,7 +35,7 @@ export const DEFAULTS = {
   // the base hue: field, taglines and shadows are all this colour at different
   // alphas unless field.colors / field.gradient / tagline.color say otherwise
   accent: "#E62D42",
-  // PALETTES name: colours for the letters, the field and the field inside the letters, in
+  // a palette's name: colours for the letters, the field and the field inside the letters, in
   // place of the accent, wherever none are given; null = all in the accent
   palette: null,
   // rotation order; [] for a pure field. "\n" breaks a tagline into lines. In place of a
@@ -60,7 +56,7 @@ export const DEFAULTS = {
     shadowColor: null, // #rrggbb of the shadow strokes, still at shadowAlpha; null = as the letters
     // A field that shows through the letters, in place of their flat colour, whatever reveal and exit draw them.
     field: {
-      preset: "none", // FIELD_PRESETS name; "none" (NO_FIELD) = color or gradient
+      preset: "none", // a field's name; "none" (NO_FIELD) = color or gradient
       options: {}, // merged over the preset's defaults
       colors: null, // 2–8 #rrggbb, dark → bright; null = color, faint to full
       fps: 10, // 0 = one still frame
@@ -80,7 +76,7 @@ export const DEFAULTS = {
       seconds: 5, // about one sway there and back
     },
     knockout: 6, // stroke px the field is cleared around the letters; 0 = off
-    font: "ansi-shadow", // BUNDLED_FONTS name, or a path to any .flf or .ttf
+    font: "ansi-shadow", // a font's name, or a path to any .flf or .ttf
     shadow: null, // one of SHADOWS or "none", in place of the font's own; null = the font's own, drawn in or its default
     layout: null, // figlet fonts: one of LAYOUTS; null = the font's default
     shadowGlyphs: null, // figlet fonts: glyphs drawn at shadowAlpha; null = the font's default
@@ -92,17 +88,17 @@ export const DEFAULTS = {
     height: null,
   },
   reveal: {
-    preset: "scramble", // REVEAL_PRESETS name; "none" = each line shown settled for its slot
+    preset: "scramble", // a reveal's name; "none" = each line shown settled for its slot
     seconds: 2.2, // seconds a line spends revealing
     hold: 5.8, // seconds a settled line holds before the next one starts
     fps: 20, // step rate of stepped reveals; scramble reads as noise below ~15
-    pool: null, // glyphs of the scramble / decrypt / glitch noise: a GLYPH_SETS name or your own string; null = the field's ramp
+    pool: null, // glyphs of the scramble / decrypt / glitch noise: a glyph set's name or your own string; null = the field's ramp
     // Merged over the preset's defaults. A top-level `decode: {...}` is the
     // legacy spelling of preset "scramble" with these options.
     options: {},
     // How the settled line leaves, over the last `seconds` of its hold.
     exit: {
-      preset: "none", // EXIT_PRESETS name; "none" = it stays to the end and cuts to the next line
+      preset: "none", // an exit's name; "none" = it stays to the end and cuts to the next line
       seconds: 1.8, // at most `hold`; 0 = no exit
       fps: 10, // an exit stores one frame per tick, so this is what it weighs
       options: {}, // merged over the exit preset's defaults
@@ -120,7 +116,7 @@ export const DEFAULTS = {
     bands: null, // alpha bands the ramp folds into: 3 = lo / mid / hi, 2 = lo / hi, 1 = hi; null = the preset's
     // Brightness ramp, dim → bright: space-separated levels whose characters are
     // interchangeable, so bands don't degrade into rings of one character.
-    // Level 0 (empty) is implicit. A GLYPH_SETS name stands for its ramp; null = the preset's ramp.
+    // Level 0 (empty) is implicit. A glyph set's name stands for its ramp; null = the preset's ramp.
     ramp: null,
     gamma: null, // >1 deepens the dark side of the gradient (presets only); null = the preset's, 1.35 unless it sets one
     dither: 0, // 0 = quantise with a little per-cell jitter; 2 / 4 / 8 = Bayer matrix size
@@ -138,7 +134,7 @@ export const DEFAULTS = {
     // one subject (a hole, a solid) is drawn for text on its left, and mirrored
     // when it stands left of the text.
     flip: null,
-    preset: "waves", // FIELD_PRESETS name, or "none" (NO_FIELD) for taglines only
+    preset: "waves", // a field's name, or "none" (NO_FIELD) for taglines only
     // Merged over the preset's defaults. field.waves and field.drive are legacy
     // aliases of the waves options.
     options: {},
@@ -162,6 +158,10 @@ export const DEFAULTS = {
   // Info cards inside the banner, each an object of CARD_DEFAULTS keys, laid
   // out after the header in rows (src/blocks.mjs).
   cards: [],
+  // Fields, reveals, exits, glyph sets, fonts and palettes of your own or somebody
+  // else's, usable by name like the bundled ones: { name, fields, reveals, exits,
+  // glyphSets, fonts, palettes }, each kind by name (docs/plugins.md, src/registry.mjs).
+  plugins: [],
 };
 
 /** One entry of `cards`: a GitHub user (`user`) or repository (`repo`); exactly one of them. */
@@ -223,9 +223,6 @@ export const PRESET_GAMMA = 1.35;
 /** Block rows' overlap under field.cells "half": at least MIN px, at most a MAX share of a block. */
 const BLOCK_OVERLAP_MIN = 1;
 const BLOCK_OVERLAP_MAX = 0.25;
-
-/** field.preset value that draws no field: taglines only, no knockout. */
-export const NO_FIELD = "none";
 
 // What field.preset "none" validates field.options, ramp and bands against: no
 // options, and the default preset's look, so a null reveal.pool keeps its noise.
@@ -290,45 +287,6 @@ const NULLABLE = {
 // Keys that hold a keyword or a number of px; resolveConfig checks which.
 const KEYWORD_OR_PX = new Set(["size.height", "tagline.width", "cards[].width"]);
 
-// C0 controls other than tab, LF and CR, and DEL: XML 1.0 forbids the former.
-const CONTROL_CHARS = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F\uFFFE\uFFFF]/;
-
-const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-const describe = (v) => (v === null ? "null" : Array.isArray(v) ? "array" : typeof v === "string" ? JSON.stringify(v) : typeof v);
-/** typeof, with arrays told apart from objects: the type names NULLABLE uses. */
-const kind = (v) => (Array.isArray(v) ? "array" : typeof v);
-
-function check(ok, path, msg) {
-  if (!ok) throw new ConfigError(`${path}: ${msg}`);
-}
-const expectObject = (v, path) => check(isObj(v), path, `expected an object, got ${describe(v)}`);
-const positive = (v, path) => check(v > 0, path, `must be > 0, got ${v}`);
-const nonNeg = (v, path) => check(v >= 0, path, `must be >= 0, got ${v}`);
-const unit = (v, path) => check(v >= 0 && v <= 1, path, `must be within [0, 1], got ${v}`);
-const fraction = (v, path) => check(v > 0 && v <= 1, path, `must be within (0, 1], got ${v}`);
-const int = (v, path, min, hint) =>
-  check(Number.isInteger(v) && (min == null || v >= min), path,
-    `must be an integer${min == null ? "" : ` >= ${min}`}${hint ? ` (${hint})` : ""}, got ${v}`);
-const oneOf = (v, path, values) =>
-  check(values.includes(v), path, `must be one of ${values.map((x) => JSON.stringify(x)).join(", ")}, got ${JSON.stringify(v)}`);
-const hexColour = (v, path) =>
-  check(typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v), path, `must be a #rrggbb hex colour, got ${describe(v)}`);
-const plainText = (v, path) =>
-  check(!CONTROL_CHARS.test(v), path, `must not contain control characters (not allowed in XML), got ${describe(v)}`);
-const colourList = (v, path, min, max) => {
-  check(v.length >= min && v.length <= max, path, `must hold ${min} to ${max} #rrggbb colours, got ${v.length}`);
-  v.forEach((x, i) => hexColour(x, `${path}[${i}]`));
-};
-/** A KEYWORD_OR_PX value: one of `keywords`, or a number of px that `px(v)` accepts, as `range` words it. */
-const keywordOrPx = (v, path, keywords, px, range) =>
-  typeof v === "number"
-    ? check(px(v), path, `must be ${range}, got ${v}`)
-    : check(keywords.includes(v), path, `must be ${keywords.map((k) => JSON.stringify(k)).join(", ")} or ${range}, got ${describe(v)}`);
-const finite = (v, path) => {
-  if (typeof v === "number" && !Number.isFinite(v)) throw new ConfigError(`${path}: expected a finite number, got ${v}`);
-  return v;
-};
-
 /** `user` deep-merged over `def`. Arrays and NULLABLE values replace the default whole. */
 function merge(def, user, path) {
   if (user === undefined) return typeof def === "function" ? def : structuredClone(def);
@@ -389,7 +347,9 @@ function presetOptions({ defaults, validate }, user, path, unknown, extra) {
   if (user !== undefined) expectObject(user, path);
   const takes = Object.keys(defaults).join(", ");
   for (const key of Object.keys(user ?? {})) if (!Object.hasOwn(defaults, key)) throw new ConfigError(unknown(key, takes));
-  const o = merge(defaults, user, path);
+  // A null default stands for a value the preset works out by itself: what else it takes is for its validate() to say.
+  const open = Object.keys(user ?? {}).filter((key) => defaults[key] === null && !NULLABLE[`${path}.${key}`]);
+  const o = { ...merge(defaults, { ...user, ...Object.fromEntries(open.map((key) => [key, null])) }, path), ...Object.fromEntries(open.map((key) => [key, finite(user[key], `${path}.${key}`)])) };
   validate?.(o, optionChecks(o, path, extra));
   return o;
 }
@@ -445,28 +405,19 @@ function withAliases(preset, options, aliases) {
   return o;
 }
 
-/** Split the ramp string into levels; level 0 (empty) is implicit. */
-export function parseRamp(ramp) {
-  return [[], ...ramp.trim().split(/\s+/).filter(Boolean).map((lv) => [...lv])];
-}
-
-// A lone lowercase word is read as a set name, so a misspelt name fails instead
-// of drawing its letters as a one-level ramp; a single glyph stays the user's own.
-const SET_NAME = /^[a-z]{2,}$/;
-
-/** A GLYPH_SETS name → that set's ramp string; any other string is returned as given. */
-function glyphSet(value, path) {
+/** The name of one of the glyph sets `sets` → its ramp string; any other string is returned as given. */
+function glyphSet(value, path, sets) {
   const name = value.trim();
   if (!SET_NAME.test(name)) return value;
-  check(Object.hasOwn(GLYPH_SETS, name), path,
-    `unknown glyph set ${JSON.stringify(name)}; use one of ${Object.keys(GLYPH_SETS).join(", ")} ` +
+  check(Object.hasOwn(sets, name), path,
+    `unknown glyph set ${JSON.stringify(name)}; use one of ${Object.keys(sets).join(", ")} ` +
     `or a string of your own glyphs (a single lowercase word is read as a set name)`);
-  return GLYPH_SETS[name];
+  return sets[name];
 }
 
 /**
  * Deep-merge `user` over DEFAULTS and validate. Relative paths (font.file,
- * tagline.font, data) resolve against `baseDir`. Nulls with a default are filled in
+ * tagline.font, data, the fonts of plugins) resolve against `baseDir`. Nulls with a default are filled in
  * and paths made absolute in place, so a resolved config resolves to itself.
  * size.height stays AUTO only with cards: their heights decide it (src/blocks.mjs).
  */
@@ -478,11 +429,13 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   const inside = splitInside(field.rest);
   const reveal = splitReveal(inside.rest);
   const c = merge(DEFAULTS, withDepth(reveal.rest), "");
+  c.plugins = resolvePlugins(c.plugins, baseDir);
+  const reg = registryOf(c);
 
   const s = c.size;
   positive(s.width, "size.width");
   keywordOrPx(s.height, "size.height", [AUTO], (v) => v > 0, "px > 0");
-  if (c.palette !== null) applyPalette(c);
+  if (c.palette !== null) applyPalette(c, reg);
   hexColour(c.accent, "accent");
   const t = c.tagline;
   positive(t.fill, "tagline.fill");
@@ -496,19 +449,19 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   const abs = (p) => (isAbsolute(p) ? p : resolve(baseDir, p));
   letterColours(t, "tagline");
   if (t.shadowColor !== null) hexColour(t.shadowColor, "tagline.shadowColor");
-  resolveInside(t, inside.options, c.accent);
+  resolveInside(t, inside.options, c.accent, reg.fields);
   t.color ??= t.gradient?.[0] ?? c.accent;
   if (t.gradient === null && t.field.preset === NO_FIELD) t.shadowColor ??= t.color;
   const auto = t.maxHeight === null, view = t.depth;
   checkDepth(t.depth);
-  resolveFont(t, "tagline", abs, t.depth.size > 0);
-  t.maxHeight ??= isOutlineFont(t.font) ? MAX_HEIGHT.outline : MAX_HEIGHT.figlet;
-  c.taglines = c.taglines.map((entry, p) => resolveTagline(entry, `taglines[${p}]`, t, abs, c.accent));
+  resolveFont(t, "tagline", abs, t.depth.size > 0, reg.fonts);
+  t.maxHeight ??= isOutlineFont(t.font, reg.fonts) ? MAX_HEIGHT.outline : MAX_HEIGHT.figlet;
+  c.taglines = c.taglines.map((entry, p) => resolveTagline(entry, `taglines[${p}]`, t, abs, c.accent, reg.fonts));
   check(view.turn || view.tilt || view.perspective || view.sway || !(view.size || c.taglines.some((entry) => linesOf(entry, t).some((l) => l.depth))),
     "tagline.depth", "none of it shows straight from the front; give a turn, a tilt, some perspective or a sway");
   if (auto) {
     const sets = c.taglines.map((entry) => linesOf(entry, t));
-    if (sets.flat().some((l) => isOutlineFont(l.font))) t.maxHeight = MAX_HEIGHT.outline;
+    if (sets.flat().some((l) => isOutlineFont(l.font, reg.fonts))) t.maxHeight = MAX_HEIGHT.outline;
     if (sets.some((lines) => new Set(lines.map(shapeKey)).size > 1)) t.maxHeight = MAX_HEIGHT.mixed;
   }
   keywordOrPx(t.width, "tagline.width", BLOCK_WIDTHS, (v) => v > 0 && v <= s.width, `px within (0, size.width = ${s.width}]`);
@@ -524,20 +477,20 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
 
   const d = c.reveal;
   const at = reveal.path === "decode" ? "decode" : "reveal"; // errors name the key the user wrote
-  oneOf(d.preset, "reveal.preset", Object.keys(REVEAL_PRESETS));
+  oneOf(d.preset, "reveal.preset", Object.keys(reg.reveals));
   positive(d.seconds, `${at}.seconds`);
   nonNeg(d.hold, `${at}.hold`);
   positive(d.fps, `${at}.fps`);
   check(Math.round(d.seconds * d.fps) >= 1, `${at}.fps`,
     `seconds × fps must round to at least one reveal tick, got ${d.seconds * d.fps}`);
-  d.options = presetOptions(REVEAL_PRESETS[d.preset], reveal.options, reveal.path, (key, takes) =>
-    `unknown option "${reveal.path}.${key}" for reveal preset "${d.preset}" (it takes ${takes || "no options"})${leftover(REVEAL_PRESETS, key)}`);
+  d.options = presetOptions(reg.reveals[d.preset], reveal.options, reveal.path, (key, takes) =>
+    `unknown option "${reveal.path}.${key}" for reveal preset "${d.preset}" (it takes ${takes || "no options"})${leftover(reg.reveals, key)}`);
   const e = d.exit;
-  oneOf(e.preset, "reveal.exit.preset", Object.keys(EXIT_PRESETS));
+  oneOf(e.preset, "reveal.exit.preset", Object.keys(reg.exits));
   nonNeg(e.seconds, "reveal.exit.seconds");
   positive(e.fps, "reveal.exit.fps");
-  e.options = presetOptions(EXIT_PRESETS[e.preset], reveal.exitOptions, "reveal.exit.options", (key, takes) =>
-    `unknown option "reveal.exit.options.${key}" for exit preset "${e.preset}" (it takes ${takes || "no options"})${leftover(EXIT_PRESETS, key)}`);
+  e.options = presetOptions(reg.exits[e.preset], reveal.exitOptions, "reveal.exit.options", (key, takes) =>
+    `unknown option "reveal.exit.options.${key}" for exit preset "${e.preset}" (it takes ${takes || "no options"})${leftover(reg.exits, key)}`);
 
   const f = c.field;
   positive(f.fontSize, "field.fontSize");
@@ -555,18 +508,18 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
     `must be within [0, loopSeconds) = [0, ${f.loopSeconds}), got ${f.stillAt}`);
   unit(f.alpha.lo, "field.alpha.lo");
   unit(f.alpha.hi, "field.alpha.hi");
-  const fieldNames = [...Object.keys(FIELD_PRESETS), NO_FIELD];
+  const fieldNames = [...Object.keys(reg.fields), NO_FIELD];
   check(fieldNames.includes(f.preset), "field.preset", `must be one of ${fieldNames.join(", ")}; got ${describe(f.preset)}`);
   check(f.preset !== NO_FIELD || c.taglines.length > 0 || c.cards.length > 0, "field.preset",
     `"${NO_FIELD}" with taglines: [] and no cards leaves nothing to draw; give a tagline, a card or a field preset`);
-  const preset = f.preset === NO_FIELD ? NO_FIELD_PRESET : FIELD_PRESETS[f.preset];
+  const preset = f.preset === NO_FIELD ? NO_FIELD_PRESET : reg.fields[f.preset];
   f.options = presetOptions(preset, withAliases(f.preset, field.options, field.aliases), "field.options",
-    (key, takes) => `field.options.${key}: unknown option for preset "${f.preset}" (it takes ${takes || "no options"})${leftover(FIELD_PRESETS, key)}`, { field: f });
+    (key, takes) => `field.options.${key}: unknown option for preset "${f.preset}" (it takes ${takes || "no options"})${leftover(reg.fields, key)}`, { field: f });
   oneOf(f.cells, "field.cells", ["ramp", "half", "shape"]);
   check(f.cells !== "half" || f.ramp === null || f.ramp === preset.ramp, "field.ramp",
     `has no effect with field.cells "${f.cells}", which draws block glyphs; remove it or set cells: "ramp"`);
   check(f.cells !== "shape" || f.dither === 0, "field.dither", `has no effect with field.cells "shape"; remove it or set cells: "ramp" or "half"`);
-  f.ramp = glyphSet(f.ramp ?? (f.cells === "shape" ? SHAPE_SET : preset.ramp), "field.ramp");
+  f.ramp = glyphSet(f.ramp ?? (f.cells === "shape" ? SHAPE_SET : preset.ramp), "field.ramp", reg.glyphSets);
   if (f.cells === "shape") {
     const unknown = parseRamp(f.ramp).flat().filter((ch) => !hasShape(ch));
     check(!unknown.length, "field.ramp", `field.cells "shape" knows the shapes of the bundled font's glyphs only, not ${unknown.join(" ")}`);
@@ -586,7 +539,7 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
   f.gamma ??= preset.gamma ?? PRESET_GAMMA;
   plainText(f.ramp, "field.ramp");
   check(parseRamp(f.ramp).length >= 2, "field.ramp", "needs at least one level of glyphs");
-  d.pool = d.pool === null ? f.ramp : glyphSet(d.pool, "reveal.pool");
+  d.pool = d.pool === null ? f.ramp : glyphSet(d.pool, "reveal.pool", reg.glyphSets);
   plainText(d.pool, "reveal.pool");
   check(parseRamp(d.pool).length >= 2, "reveal.pool", "needs at least one glyph");
   check([1, 2, 3].includes(f.bands), "field.bands", `must be one of 1, 2, 3 (or null), got ${f.bands}`);
@@ -682,13 +635,13 @@ function resolveCard(user, i, field) {
 }
 
 /** tagline.field and the keys that say the same as it: checked, its options merged over the preset's as they are inside letters. */
-function resolveInside(t, options, accent) {
+function resolveInside(t, options, accent, fields) {
   const f = t.field, at = (key) => `tagline.field.${key}`;
-  const names = [...Object.keys(FIELD_PRESETS), NO_FIELD];
+  const names = [...Object.keys(fields), NO_FIELD];
   check(names.includes(f.preset), at("preset"), `must be one of ${names.join(", ")}; got ${describe(f.preset)}`);
-  const preset = f.preset === NO_FIELD ? NO_FIELD_PRESET : FIELD_PRESETS[f.preset];
-  f.options = presetOptions({ ...preset, defaults: { ...preset.defaults, ...INSIDE_OPTIONS[f.preset] } }, options, at("options"),
-    (key, takes) => `${at("options")}.${key}: unknown option for preset "${f.preset}" (it takes ${takes || "no options"})${leftover(FIELD_PRESETS, key)}`, { field: f });
+  const preset = f.preset === NO_FIELD ? NO_FIELD_PRESET : fields[f.preset];
+  f.options = presetOptions({ ...preset, defaults: { ...preset.defaults, ...preset.inside } }, options, at("options"),
+    (key, takes) => `${at("options")}.${key}: unknown option for preset "${f.preset}" (it takes ${takes || "no options"})${leftover(fields, key)}`, { field: f });
   if (f.colors !== null) colourList(f.colors, at("colors"), 2, 8);
   nonNeg(f.fps, at("fps"));
   positive(f.loopSeconds, at("loopSeconds"));
@@ -704,19 +657,9 @@ function resolveInside(t, options, accent) {
   check(f.colors === null || t.color === null || t.color === accent, "tagline.color", "has no effect with tagline.field.colors; remove one of them");
 }
 
-/** Preset defaults that differ inside letters: a stroke is a few dots wide, so the pattern has to be denser. */
-const INSIDE_OPTIONS = {
-  fire: { width: 1.4, core: 1, sparks: 60 },
-  rain: { columns: 0.8, tail: 12, speed: 1 },
-  ripples: { wavelength: 0.07, decay: 0.8, rings: 2 },
-  interference: { spacing: 0.05, orbit: 0.3 },
-};
-
 // tagline.maxHeight: outline fonts have lowercase, tails and drips to fit as well;
 // a small line under a big one is on the same grid, so both have to be big for it to be read.
 const MAX_HEIGHT = { figlet: 0.34, outline: 0.55, mixed: 0.75 };
-// tagline.rows: below, a letter is a few dots; above, hundreds of cells of field nobody sees.
-const ROWS = { min: 3, max: 24 };
 // tagline.depth.size, columns: beyond, the sides hide the letters next to them.
 const MAX_DEPTH = 8;
 // field.colors a palette gives to a scene: from its second darkest on, one per band.
@@ -727,13 +670,13 @@ const SCENE_COLOURS = 3;
  * template comes with counts as left open. A scene stands to one side, where a gradient
  * across the banner is down to one hue: it gets its colours by brightness.
  */
-function applyPalette(c) {
-  oneOf(c.palette, "palette", Object.keys(PALETTES));
-  const { accent, letters, field, inside } = PALETTES[c.palette], t = c.tagline, f = c.field;
+function applyPalette(c, { palettes, fields }) {
+  oneOf(c.palette, "palette", Object.keys(palettes));
+  const { accent, letters, field, inside } = palettes[c.palette], t = c.tagline, f = c.field;
   if (c.accent === DEFAULTS.accent) c.accent = accent;
   if (f.colors === null && f.gradient === null) {
-    const bands = f.bands ?? FIELD_PRESETS[f.preset]?.bands;
-    if (FIELD_PRESETS[f.preset]?.scene && f.sample === null) f.colors = inside.slice(1, 1 + Math.min(bands, SCENE_COLOURS));
+    const bands = f.bands ?? fields[f.preset]?.bands;
+    if (fields[f.preset]?.scene && f.sample === null) f.colors = inside.slice(1, 1 + Math.min(bands, SCENE_COLOURS));
     else f.gradient = [...field];
   }
   if (t.color !== null || t.gradient !== null) return;
@@ -764,20 +707,21 @@ function letterColours({ color, gradient }, path) {
 /**
  * The keys that hang on a font, of the tagline block or of a line at `path`: the font
  * found, the keys checked for the kind of font it is, their nulls filled in; `deep` = the letters have
- * depth, which takes the place of a shadow, the one drawn into the font included.
+ * depth, which takes the place of a shadow, the one drawn into the font included; `fonts` = those that have a name.
  */
-function resolveFont(t, path, abs, deep) {
+function resolveFont(t, path, abs, deep, fonts) {
   const at = (key) => `${path}.${key}`;
-  check(t.font !== "", at("font"), "must name a bundled font or a .flf or .ttf path");
-  // A bare word can only be meant as a bundled name: a path has a slash or a dot.
-  check(isBundledFont(t.font) || /[/\\.]/.test(t.font), at("font"),
-    `must be one of ${Object.keys(BUNDLED_FONTS).join(", ")}, or a path to a .flf or .ttf; got ${describe(t.font)}`);
+  check(t.font !== "", at("font"), "must name a font or a .flf or .ttf path");
+  // A bare word can only be meant as a name: a path has a slash or a dot.
+  const named = Object.hasOwn(fonts, t.font);
+  check(named || /[/\\.]/.test(t.font), at("font"),
+    `must be one of ${Object.keys(fonts).join(", ")}, or a path to a .flf or .ttf; got ${describe(t.font)}`);
   check(t.layout === null || LAYOUTS.includes(t.layout), at("layout"),
     `must be one of ${LAYOUTS.map((l) => JSON.stringify(l)).join(", ")} or null, got ${describe(t.layout)}`);
-  const own = isBundledFont(t.font) ? BUNDLED_FONTS[t.font] : {};
+  const own = named ? fonts[t.font] : {};
   const only = (kind, keys) => keys.forEach((k) => check(t[k] === null || t[k] === "", at(k),
     `is for ${kind} fonts, and ${JSON.stringify(t.font)} is not one; delete it`));
-  const plain = t.font === PLAIN, outline = isOutlineFont(t.font);
+  const plain = t.font === PLAIN, outline = isOutlineFont(t.font, fonts);
   if (plain || outline) {
     only("figlet (.flf)", ["layout", "shadowGlyphs"]);
     t.shadowGlyphs = "";
@@ -800,8 +744,8 @@ function resolveFont(t, path, abs, deep) {
   if (deep) check(t.shadow === null || t.shadow === NO_SHADOW, at("shadow"), "and tagline.depth are two ways to the same end; give one of them");
   t.shadow ??= (deep && !plain ? NO_SHADOW : own.shadow) ?? null;
   if (t.shadow !== null) oneOf(t.shadow, at("shadow"), [NO_SHADOW, ...Object.keys(SHADOWS)]);
-  // A registry name wins over a same-named file.
-  if (!isBundledFont(t.font)) t.font = abs(t.font);
+  // A name wins over a file called the same.
+  if (!named) t.font = abs(t.font);
 }
 
 /** `text`, checked to take a column a character where it is drawn as it is: emoji and the like take two. */
@@ -812,7 +756,7 @@ const cells = (text, path, font) => {
 };
 
 /** taglines[p]: a string as it is, anything else as a list of lines (lines.mjs) with their looks filled in from the tagline block `t`. */
-function resolveTagline(entry, path, t, abs, accent) {
+function resolveTagline(entry, path, t, abs, accent, fonts) {
   const text = (v, at) => {
     const lines = typeof v === "string" ? v.replace(/\r\n?/g, "\n") : "";
     check(lines.split("\n").every((l) => l.trim() !== ""), at, `must be a non-empty string, with no blank line in it, got ${describe(v)}`);
@@ -832,9 +776,9 @@ function resolveTagline(entry, path, t, abs, accent) {
     line.font ??= t.font;
     if (line.depth !== null) depthSize(line.depth, `${at}.depth`);
     const deep = (line.depth ?? t.depth.size) > 0;
-    if ((isBundledFont(line.font) ? line.font : abs(line.font)) === t.font)
+    if ((Object.hasOwn(fonts, line.font) ? line.font : abs(line.font)) === t.font)
       for (const key of ["layout", "shadowGlyphs", "rows", "ink", ...(deep ? [] : ["shadow"])]) line[key] ??= t[key];
-    resolveFont(line, at, abs, deep);
+    resolveFont(line, at, abs, deep, fonts);
     cells(line.text, isObj(v) ? `${at}.text` : at, line.font);
     return line.text.split("\n").map((one) => ({ ...line, text: one }));
   });
@@ -844,15 +788,14 @@ function resolveTagline(entry, path, t, abs, accent) {
   return lines;
 }
 
-const fontPath = (font) => (isBundledFont(font) ? packagePath(BUNDLED_FONTS[font].file) : font);
-
 /** Absolute paths of the font files a resolved config draws with; faces = those of the taglines, by tagline.font or a line's. */
 export const assetPaths = (c) => {
-  const fonts = [c.tagline, ...c.taglines.flatMap((entry) => linesOf(entry, c.tagline))].map((l) => l.font);
+  const { fonts } = registryOf(c), path = (font) => (Object.hasOwn(fonts, font) ? fontFile(fonts[font]) : font);
+  const used = [c.tagline, ...c.taglines.flatMap((entry) => linesOf(entry, c.tagline))].map((l) => l.font);
   return {
     font: c.font.file ?? BUNDLED_FONT,
     fontBundled: c.font.file === null,
-    tagline: fontPath(c.tagline.font),
-    faces: Object.fromEntries(fonts.map((f) => [f, fontPath(f)])),
+    tagline: path(c.tagline.font),
+    faces: Object.fromEntries(used.map((f) => [f, path(f)])),
   };
 };

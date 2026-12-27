@@ -11,7 +11,8 @@
 // "dim" leaves DIM of it out, "cut" clears it around the card's glyphs (the
 // card's knock silhouette under the field mask). Line reveals and intro "none"
 // only open the backdrop; the card animates itself (src/card/render.mjs).
-import { ConfigError, parseRamp } from "./config.mjs";
+import { ConfigError } from "./checks.mjs";
+import { parseRamp } from "./glyphsets.mjs";
 import { jitter } from "./jitter.mjs";
 import { num, num2 } from "./svg.mjs";
 

@@ -126,6 +126,7 @@ export default {
     core: 0, // how bright the gas is behind the flames' fronts: 0 = dark over the fuel, as flames are, 1 = as hot as it is
     seed: 1,
   },
+  inside: { width: 1.4, core: 1, sparks: 60 },
   ramp: GLYPH_SETS.classic,
   bands: 3,
   gamma: 1,

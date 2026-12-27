@@ -2,7 +2,7 @@
 // card (network); readCards(cfg) reads each card's entry back for the offline,
 // deterministic build. Rendering is ./render.mjs.
 import { readFileSync } from "node:fs";
-import { ConfigError } from "../config.mjs";
+import { ConfigError } from "../checks.mjs";
 import { cardKey, SNAPSHOT_VERSION } from "./fetch.mjs";
 
 export { cardKey, fetchCards, SNAPSHOT_VERSION } from "./fetch.mjs";

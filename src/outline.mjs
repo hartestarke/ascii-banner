@@ -3,7 +3,7 @@
 // most like the letter in it (shape.mjs). The baseline and the capitals' tops
 // fall on cell edges, and a letter starts on a whole column, so it looks the
 // same wherever it stands.
-import { ConfigError } from "./config.mjs";
+import { ConfigError } from "./checks.mjs";
 import { INKS } from "./fonts.mjs";
 import { SX, SY, shapePicker } from "./shape.mjs";
 import { loadTrueType } from "./truetype.mjs";

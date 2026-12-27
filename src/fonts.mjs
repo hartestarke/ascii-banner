@@ -3,6 +3,7 @@
 // block fall back to: layout and shadowGlyphs for a figlet font, rows, ink and
 // shadow for an outline one, none for "plain". `file` and `notice` (provenance and licence) are
 // relative to the package root.
+import { isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ANSI_SHADOW_MARKS } from "./marks.mjs";
 
@@ -15,8 +16,8 @@ export const PATH_FONT_DEFAULTS = { layout: "header", shadowGlyphs: "" };
 /** The font that is none: a line in it is its own characters, one row of them, in the banner's embedded font. */
 export const PLAIN = "plain";
 
-/** A font of outlines, drawn into cells at any size (outline.mjs), against a figlet one of ready-made rows. The other extensions are web and PostScript fonts, which truetype.mjs refuses by name. */
-export const isOutlineFont = (font) => font !== PLAIN && /\.(ttf|otf|ttc|woff2?)$/i.test(isBundledFont(font) ? BUNDLED_FONTS[font].file : font);
+/** A font of outlines, drawn into cells at any size (outline.mjs), against a figlet one of ready-made rows. `font` = a path or a name in `fonts`. The other extensions are web and PostScript fonts, which truetype.mjs refuses by name. */
+export const isOutlineFont = (font, fonts = BUNDLED_FONTS) => font !== PLAIN && /\.(ttf|otf|ttc|woff2?)$/i.test(Object.hasOwn(fonts, font) ? fonts[font].file : font);
 
 const ascii = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join("");
 /** `tagline.ink` values: the glyphs an outline font's letters are drawn with. */
@@ -24,6 +25,8 @@ export const INKS = { blocks: " ▀▄█▌▐▖▗▘▙▚▛▜▝▞▟", 
 
 /** What a null rows / ink means for an outline font, bundled or given as a path; `rows` = text rows of a capital. */
 export const OUTLINE_DEFAULTS = { rows: 7, ink: "blocks" };
+/** Rows an outline font takes: below, a letter is a few dots; above, hundreds of cells of field nobody sees. */
+export const ROWS = { min: 3, max: 24 };
 
 const ANSI_SHADOW = { notice: "fonts/ANSI-SHADOW-NOTICE.md", source: "TheDraw font converted by patorjk.com; no explicit licence" };
 const FIGLET = { notice: "fonts/figlet/NOTICE.md", source: "BSD-3-Clause, official FIGlet distribution (cmatsuoka/figlet)" };
@@ -81,7 +84,5 @@ export const BUNDLED_FONTS = {
 /** Absolute path of a package-relative file. */
 export const packagePath = (rel) => fileURLToPath(new URL(`../${rel}`, import.meta.url));
 
-export const isBundledFont = (name) => Object.hasOwn(BUNDLED_FONTS, name);
-
-/** Registry entries in listing order, with the absolute path of the file. */
-export const listFonts = () => Object.entries(BUNDLED_FONTS).map(([name, f]) => ({ name, ...f, path: packagePath(f.file) }));
+/** Absolute path of a font entry's file, a bundled one's or a plugin's. */
+export const fontFile = ({ file }) => (isAbsolute(file) ? file : packagePath(file));

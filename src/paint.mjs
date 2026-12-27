@@ -3,7 +3,7 @@
 // gradient that jumps from line to line: whatever draws the letters, a reveal's
 // noise included, takes the colour of the row it is in. What an exit takes off the
 // letters crosses the lines, so that is in the colours of the biggest one throughout.
-import { NO_FIELD } from "./config.mjs";
+import { NO_FIELD } from "./fields/index.mjs";
 import { linesOf } from "./lines.mjs";
 
 const ID = "tp";

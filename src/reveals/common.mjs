@@ -37,6 +37,9 @@ export function slideKeyframes(ctx, name, at, tail) {
 /** Hidden = moved off the canvas, by twice its height: letters may reach over its edge. Never visibility: a nested group can show through a hidden parent. */
 export const offCanvas = (H) => `transform:translateY(${-2 * H}px)`;
 
+/** The copy of a tagline's group that is its knockout, for an exit (svg.mjs withExit). The letters' own may be in a mask as well, tagline.field's. */
+export const KNOCKED = "#cut .xs";
+
 const DRIFT = "transform:translateX(.01px)"; // too little to see
 
 /**
