@@ -27,13 +27,17 @@ const linearGradient = (id, line, stops) => `<linearGradient id="${id}" gradient
   (c, i) => `<stop offset="${+(i / (stops.length - 1)).toFixed(3)}" stop-color="${c}"/>`).join("")}</linearGradient>`;
 
 /** (alpha) → the CSS declarations that fill with what the letters are drawn in. */
-const letterFill = ({ color, gradient }) => (a) => gradient ? `fill:url(#${LETTERS});fill-opacity:${a.toFixed(2)}` : `fill:${rgbOf(color)(a)}`;
+const letterFill = ({ color, gradient, field }) => (a) => gradient
+  ? `fill:url(#${LETTERS});fill-opacity:${a.toFixed(2)}`
+  : `fill:${rgbOf(field.preset === NO_FIELD ? color : MASK)(a)}`;
 const LETTERS = "tf"; // the gradient's id
+const MASK = "#ffffff"; // letters drawn as the mask of the field inside them
 
 const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 /** What ctx.tint holds: the letters' colour, or the flat one a gradient has at the middle of a row. */
-function rowTint({ color, gradient }, rows) {
-  if (!gradient) return { css: letterFill({ color }), attr: () => "" };
+function rowTint(tagline, rows) {
+  const { gradient } = tagline;
+  if (!gradient) return { css: letterFill(tagline), attr: () => "" };
   const at = (i) => {
     const t = ((i + 0.5) / rows) * (gradient.length - 1), k = Math.min(gradient.length - 2, Math.floor(t));
     const [a, b] = [channels(gradient[k]), channels(gradient[k + 1])];
@@ -80,7 +84,8 @@ function runs(row, isShadow) {
  *                   column span [a, b) of the line's i-th character (stackLines())
  *   W, H, CUT       viewBox size; knockout stroke px, 0 = no knockout (always 0 with no field)
  *   esc, num, num2  XML text escape; 1 and 2 decimal numbers
- *   fill(a), jitter CSS that fills with the letters' colour or gradient at alpha a; jitter(i) in [0, 1), the only RNG
+ *   fill(a), jitter CSS that fills with the letters' colour or gradient at alpha a (white where the letters
+ *                   are the mask of tagline.field, so nothing may bring a colour of its own); jitter(i) in [0, 1), the only RNG
  *   tint            { css(a), attr(i) } for what is drawn away from its own row i, where a gradient would give it
  *                   another row's colour: css(a) for its class, attr(i) for a group around it, "" without a gradient
  *   pct(s)          seconds → keyframe percent of TDUR (3 decimals, no "%")
@@ -99,10 +104,10 @@ function runs(row, isShadow) {
  */
 export function renderReveal(cfg, layout, figs, pool, lines, { focus = null, canvas = cfg.size } = {}) {
   const { width: W, height: H } = cfg.size;
-  const { TPX, TDUR, SLOT_T, rowY } = layout;
+  const { TDUR, SLOT_T, rowY } = layout;
   const shadowSet = new Set(cfg.tagline.shadowGlyphs);
   const isShadow = (c) => shadowSet.has(c);
-  const left = (p) => num((W - figs[p][0].length * TPX) / 2 + layout.aside(figs[p][0].length));
+  const left = (p) => layout.left(figs[p][0].length);
   const rowText = (p, i) => {
     const row = figs[p][i].trimEnd();
     return row ? `<text class="tg tx" y="${num(rowY(i))}">${runs(row, isShadow)}</text>` : "";
@@ -166,10 +171,11 @@ function withExit(ctx, render, exit, timing) {
  * `extra` adds layers, each a string ("" = none): defs at the end of <defs>,
  * css after the reveal's, reducedMotion inside the reduced-motion block,
  * fieldMask in the field's mask after the taglines' knockout, overlay on top
- * of the reveal's. Without them the output is what it was before they existed.
+ * of the reveal's, and inside = renderInside()'s paint, which makes the reveal's
+ * overlay its mask. Without them the output is what it was before they existed.
  */
 export function renderSvg(cfg, grid, field, layout, reveal, fontB64, extra = {}) {
-  const { defs = "", css = "", reducedMotion = "", fieldMask = "", overlay = "" } = extra;
+  const { defs = "", css = "", reducedMotion = "", fieldMask = "", overlay = "", inside = null } = extra;
   const { width: W, height: H } = cfg.size;
   const { fontSize: FONT, fps: FPS, loopSeconds: DUR, alpha: ALPHA, colors: COLORS, gradient: GRADIENT } = cfg.field;
   const { shadowAlpha: SHADOW_A, knockout: CUT, color: TCOLOR, shadowColor: SCOLOR } = cfg.tagline;
@@ -204,13 +210,14 @@ export function renderSvg(cfg, grid, field, layout, reveal, fontB64, extra = {})
   // zones. The preset draws it so the hole follows the reveal: opened up front,
   // the letter-shaped hole would give the line away.
   const knockout = reveal.knockout + fieldMask;
+  const whole = `maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"`;
   const mask = knockout
-    ? `<mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#fff"/>${knockout}</mask>`
+    ? `<mask id="cut" ${whole}><rect width="${W}" height="${H}" fill="#fff"/>${knockout}</mask>`
     : "";
   const rm = reveal.reducedMotionCss;
-  const stop = [...(flips ? [".f"] : []), ...rm.stop];
+  const stop = [...(flips ? [".f"] : []), ...rm.stop, ...(inside?.stop ?? [])];
   const reduced = (stop.length ? `${stop.join(",")}{animation:none}` : "") +
-    (flips ? ".f-still{visibility:visible}" : "") + rm.settle + reducedMotion;
+    (flips ? ".f-still{visibility:visible}" : "") + rm.settle + (inside?.settle ?? "") + reducedMotion;
   const style = [
     `@font-face{font-family:B;src:url(data:font/woff2;base64,${fontB64}) format('woff2')}`,
     "text{font-family:B,monospace;text-rendering:optimizeSpeed;font-variant-ligatures:none;white-space:pre;dominant-baseline:central}",
@@ -220,8 +227,8 @@ export function renderSvg(cfg, grid, field, layout, reveal, fontB64, extra = {})
       `@keyframes k{0%{visibility:visible}${(100 / NF).toFixed(3)}%{visibility:hidden}100%{visibility:hidden}}`,
     ] : []),
     `.tg{font-size:${TFONT}px}`,
-    `.tx{fill:${STOPS ? `url(#${LETTERS})` : TCOLOR}}.s{${SCOLOR ? `fill:${rgbOf(SCOLOR)(SHADOW_A)}` : letterFill(cfg.tagline)(SHADOW_A)}}${reveal.css}${css}`,
-    ...(hasField ? [`mask text{fill:#000;stroke:#000;stroke-width:${CUT};stroke-linejoin:round}`] : []),
+    `.tx{fill:${inside ? MASK : STOPS ? `url(#${LETTERS})` : TCOLOR}}.s{${SCOLOR ? `fill:${rgbOf(SCOLOR)(SHADOW_A)}` : letterFill(cfg.tagline)(SHADOW_A)}}${reveal.css}${inside?.css ?? ""}${css}`,
+    ...(hasField ? [`${inside ? "#cut" : "mask"} text{fill:#000;stroke:#000;stroke-width:${CUT};stroke-linejoin:round}`] : []),
     ...(reduced ? [`@media (prefers-reduced-motion:reduce){${reduced}}`] : []),
   ];
   const fieldGroup = hasField ? `<g${mask ? ' mask="url(#cut)"' : ""}>\n${frames.join("\n")}\n</g>\n` : "";
@@ -229,13 +236,15 @@ export function renderSvg(cfg, grid, field, layout, reveal, fontB64, extra = {})
   // the GitHub theme, so a transparent banner in theme-neutral accent alphas
   // blends with every theme instead. The embedded font has its layout tables
   // stripped and ligatures are off, so `//` `||` `??` runs never ligate.
+  const letters = inside ? `<g mask="url(#ink)">${inside.markup}</g>` : reveal.overlay;
+  const ink = inside ? `<mask id="ink" ${whole}>${reveal.overlay}</mask>` : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xml:space="preserve" role="img" aria-label="${LABEL}">
 <title>${LABEL}</title>
 <style>
 ${style.join("\n")}
 </style>
-<defs>${gradient}${reveal.defs}${mask}${defs}</defs>
-${fieldGroup}${reveal.overlay}${overlay}
+<defs>${gradient}${reveal.defs}${mask}${ink}${defs}</defs>
+${fieldGroup}${letters}${overlay}
 </svg>
 `;
 }

@@ -51,6 +51,17 @@ export const DEFAULTS = {
     color: null, // #rrggbb of the letters and of whatever the reveal draws with them; null = accent
     gradient: null, // 2–8 #rrggbb stops spread top → bottom over the letters, in place of color
     shadowColor: null, // #rrggbb of the shadow strokes, still at shadowAlpha; null = as the letters
+    // A field that shows through the letters, in place of their flat colour, whatever reveal and exit draw them.
+    field: {
+      preset: "none", // FIELD_PRESETS name; "none" (NO_FIELD) = color or gradient
+      options: {}, // merged over the preset's defaults
+      colors: null, // 2–8 #rrggbb, dark → bright; null = color, faint to full
+      fps: 10, // 0 = one still frame
+      loopSeconds: 4, // every frame of it is stored, so this is what it weighs
+      gamma: null, // >1 = darker; null = the preset's
+      dot: 5, // px, about the side of its dots, which divide a letter cell evenly
+      dither: 4, // Bayer matrix (2, 4, 8) that mixes one colour into the next; 0 = plain steps
+    },
     knockout: 6, // stroke px the field is cleared around the letters; 0 = off
     font: "ansi-shadow", // BUNDLED_FONTS name, or a path to any .flf or .ttf
     shadow: null, // one of SHADOWS or "none", in place of the font's own; null = the font's own, drawn in or its default
@@ -240,6 +251,10 @@ const NULLABLE = {
   "tagline.rows": "number",
   "tagline.ink": "string",
   "tagline.gradient": "array",
+  "tagline.field.colors": "array",
+  "tagline.field.gamma": "number",
+  "tagline.field.options.x": "number",
+  "tagline.field.options.y": "number",
   "tagline.color": "string",
   "tagline.shadowColor": "string",
   "field.colors": "array",
@@ -362,6 +377,12 @@ function splitField(user) {
   return { rest: { ...user, field }, options, aliases: { waves, drive } };
 }
 
+function splitInside(user) {
+  if (!isObj(user) || !isObj(user.tagline) || !isObj(user.tagline.field)) return { rest: user };
+  const { options, ...field } = user.tagline.field;
+  return { rest: { ...user, tagline: { ...user.tagline, field } }, options };
+}
+
 function splitReveal(user) {
   if (!isObj(user)) return { rest: user, path: "reveal.options" };
   const { decode, ...rest } = user;
@@ -423,7 +444,8 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
     throw new ConfigError('"card" became "cards: [{ ... }]", a list of cards inside the banner: move its keys into an entry ' +
       'of cards (mode follows from user / repo; card.data is the top-level data)');
   const field = splitField(user);
-  const reveal = splitReveal(field.rest);
+  const inside = splitInside(field.rest);
+  const reveal = splitReveal(inside.rest);
   const c = merge(DEFAULTS, reveal.rest, "");
 
   const s = c.size;
@@ -458,8 +480,9 @@ export function resolveConfig(user = {}, { baseDir = process.cwd() } = {}) {
     if (t.color !== null) throw new ConfigError("give either tagline.color or tagline.gradient, not both");
     colourList(t.gradient, "tagline.gradient", 2, 8);
   }
+  resolveInside(t, inside.options);
   t.color ??= t.gradient?.[0] ?? c.accent;
-  if (t.gradient === null) t.shadowColor ??= t.color;
+  if (t.gradient === null && t.field.preset === NO_FIELD) t.shadowColor ??= t.color;
   resolveFont(t);
   keywordOrPx(t.width, "tagline.width", BLOCK_WIDTHS, (v) => v > 0 && v <= s.width, `px within (0, size.width = ${s.width}]`);
   // Without cards a px size.height is the pre-cards banner: the header fills it.
@@ -633,6 +656,37 @@ function resolveCard(user, i, field) {
   nonNeg(k.delay, at("delay"));
   return k;
 }
+
+/** tagline.field and the keys that say the same as it: checked, its options merged over the preset's as they are inside letters. */
+function resolveInside(t, options) {
+  const f = t.field, at = (key) => `tagline.field.${key}`;
+  const names = [...Object.keys(FIELD_PRESETS), NO_FIELD];
+  check(names.includes(f.preset), at("preset"), `must be one of ${names.join(", ")}; got ${describe(f.preset)}`);
+  const preset = f.preset === NO_FIELD ? NO_FIELD_PRESET : FIELD_PRESETS[f.preset];
+  f.options = presetOptions({ ...preset, defaults: { ...preset.defaults, ...INSIDE_OPTIONS[f.preset] } }, options, at("options"),
+    (key, takes) => `${at("options")}.${key}: unknown option for preset "${f.preset}" (it takes ${takes || "no options"})${leftover(FIELD_PRESETS, key)}`, { field: f });
+  if (f.colors !== null) colourList(f.colors, at("colors"), 2, 8);
+  nonNeg(f.fps, at("fps"));
+  positive(f.loopSeconds, at("loopSeconds"));
+  check(f.fps === 0 || Number.isInteger(f.fps * f.loopSeconds), at("fps"),
+    `fps × loopSeconds must be a whole frame count, got ${f.fps * f.loopSeconds}`);
+  f.gamma ??= preset.gamma ?? PRESET_GAMMA;
+  positive(f.gamma, at("gamma"));
+  positive(f.dot, at("dot"));
+  oneOf(f.dither, at("dither"), [0, 2, 4, 8]);
+  if (f.preset === NO_FIELD) return check(f.colors === null, at("colors"), `needs ${at("preset")}, the field to draw with them`);
+  for (const key of ["gradient", "shadowColor"])
+    check(t[key] === null, `tagline.${key}`, "has no effect with tagline.field, which paints the letters and their shadow; remove one of them");
+  check(f.colors === null || t.color === null, "tagline.color", "has no effect with tagline.field.colors; remove one of them");
+}
+
+/** Preset defaults that differ inside letters: a stroke is a few dots wide, so the pattern has to be denser. */
+const INSIDE_OPTIONS = {
+  fire: { width: 1.4, core: 1, sparks: 60 },
+  rain: { columns: 0.8, tail: 12, speed: 1 },
+  ripples: { wavelength: 0.07, decay: 0.8, rings: 2 },
+  interference: { spacing: 0.05, orbit: 0.3 },
+};
 
 // tagline.maxHeight: outline fonts have lowercase, tails and drips to fit as well.
 const MAX_HEIGHT = { figlet: 0.34, outline: 0.55 };

@@ -25,7 +25,7 @@ function bands(levels, n) {
 }
 
 /** Normalised n × n Bayer threshold matrix (n a power of two), values in [0, 1). */
-function bayer(n) {
+export function bayer(n) {
   let m = [[0]];
   while (m.length < n) {
     const s = m.length;
@@ -127,7 +127,7 @@ export function fieldFocus(cfg, g) {
  * starts at x=0 and is centred vertically, offset y0) and seconds instead, and
  * its value is used as is. At fps 0 the one frame is the loop at stillAt.
  */
-function sampler(cfg, g) {
+export function fieldSampler(cfg, g) {
   const { gamma, sample, fps, preset, flip, stillAt, loopSeconds } = cfg.field;
   if (sample)
     return (col, row, f) => {
@@ -160,7 +160,7 @@ function sampler(cfg, g) {
 export function cellBrightness(cfg, g) {
   if (cfg.field.preset === NO_FIELD) return () => 0;
   const { SX, SY } = CELLS[cfg.field.cells] ?? { SX: 1, SY: 1 };
-  const at = sampler(cfg, sampleGrid(cfg, g));
+  const at = fieldSampler(cfg, sampleGrid(cfg, g));
   const clamp = (v) => Math.min(1, Math.max(0, v));
   return (col, row, f) => {
     const ff = ((f % g.NF) + g.NF) % g.NF;
@@ -181,7 +181,7 @@ export function cellBrightness(cfg, g) {
 export function bakeField(cfg, g) {
   if (cfg.field.preset === NO_FIELD) return { frames: [], ramp: [], bands: [], seam: 0 };
   const sg = sampleGrid(cfg, g);
-  const at = sampler(cfg, sg);
+  const at = fieldSampler(cfg, sg);
   const baked = (CELLS[cfg.field.cells]?.bake ?? bakeRamp)(cfg, g, at);
   let seam = 0;
   if (cfg.field.fps)

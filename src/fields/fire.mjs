@@ -23,6 +23,7 @@ const GUST = 1300, EDDY = 0.055; // stray eddies in it, and their size
 const DRAG = 5; // how fast an eddy dies
 const COOL = 1.3, STIR = 1.3; // heat lost, and what the strongest eddies add to that
 const HEARTH = 0.08, LOGS = 0.65; // how wide a tongue's root is, and how much the fuel is parted into them: 0 = one bed
+const MAX_WIDTH = 2; // of the banner's: the solver's grid is as wide as the fire
 const SWEEPS = 18, OVER = 1.8; // of the relaxation, which starts from the step before
 
 /**
@@ -125,9 +126,10 @@ function burn(cols, steps, o, loop) {
 export default {
   defaults: {
     x: null, // its middle, a fraction of the banner's width; null = where the text is not
-    width: 0.42, // of the fire at its foot, as a fraction of the banner's width; 1 = a wall of it
+    width: 0.42, // of the fire at its foot, as a fraction of the banner's width; 1 = a wall of it, more = its ends are out of sight
     size: 1, // how high the flames reach: they cool that much slower
     sparks: 160, // thrown up per loop
+    core: 0, // how bright the gas is behind the flames' fronts: 0 = dark over the fuel, as flames are, 1 = as hot as it is
     seed: 1,
   },
   ramp: GLYPH_SETS.classic,
@@ -135,9 +137,11 @@ export default {
   gamma: 1,
   validate(o, v) {
     v.spot();
-    v.fraction("width");
+    v.positive("width");
+    v.check(o.width <= MAX_WIDTH, "width", `must be at most ${MAX_WIDTH}, got ${o.width}`);
     v.positive("size");
     v.int("sparks", 0);
+    v.unit("core");
     v.int("seed");
   },
   scene: true,
@@ -166,7 +170,8 @@ export default {
         for (let col = 0; col < COLS; col++) {
           const x = ((col + 0.5) * PX - o.x * W) / cell + cols / 2 - 0.5, y = (y0 + (row + 0.5) * PY) / cell - 0.5;
           if (x < 0 || x >= cols - 1) continue;
-          buf[row * COLS + col] = glow(heat(x, y), Math.hypot(heat(x + 1, y) - heat(x - 1, y), heat(x, y + 1) - heat(x, y - 1)));
+          const v = heat(x, y), front = glow(v, Math.hypot(heat(x + 1, y) - heat(x - 1, y), heat(x, y + 1) - heat(x, y - 1)));
+          buf[row * COLS + col] = o.core ? mix(front, v, o.core) : front;
         }
       const X = (x) => (x - cols / 2 + 0.5) * cell + o.x * W, Y = (y) => (y + 0.5) * cell;
       for (const { k, x, y, px, py, age } of sparks) {

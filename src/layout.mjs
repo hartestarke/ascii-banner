@@ -63,6 +63,8 @@ export function layoutTaglines(cfg, figs) {
     const room = Math.max(0, (W - cols * TPX) / 2 - t.margin * TPX);
     return Math.min(room, Math.max(-room, (t.x - 0.5) * W));
   };
+  /** Left edge of a tagline `cols` wide, as the SVG carries it. */
+  const left = (cols) => num((W - cols * TPX) / 2 + aside(cols));
   const rowY = (i) => middle - (TROWS * TPY) / 2 + TPY / 2 + i * TPY;
   // Tagline p owns the slot [p·SLOT_T, (p+1)·SLOT_T) of a TDUR loop: `seconds`
   // of reveal, then `hold` settled; outside its slot it is fully hidden.
@@ -72,5 +74,5 @@ export function layoutTaglines(cfg, figs) {
   // Tick k's time: NT ticks spread over exactly `seconds`, so rounding NT can
   // never push the last tick past the slot into the next line.
   const tickT = (k) => (k * r.seconds) / NT;
-  return { TROWS, maxCols, TFONT, tooTall: down < across, aside, middle, TPX, TPY, rowY, SLOT_T, TDUR, NT, tickT };
+  return { TROWS, maxCols, TFONT, tooTall: down < across, aside, left, middle, TPX, TPY, rowY, SLOT_T, TDUR, NT, tickT };
 }

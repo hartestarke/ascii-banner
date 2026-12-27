@@ -15,6 +15,7 @@ import { NO_EXIT } from "./exits/index.mjs";
 import { bakeField, cellBrightness, fieldFocus, fieldGrid } from "./field.mjs";
 import { layTaglines, loadFace } from "./face.mjs";
 import { isOutlineFont } from "./fonts.mjs";
+import { renderInside } from "./inside.mjs";
 import { layoutTaglines, stackLines } from "./layout.mjs";
 import { dimGlyphs } from "./shadow.mjs";
 import { exitTime, num2, renderReveal, renderSvg } from "./svg.mjs";
@@ -242,13 +243,15 @@ export async function buildBanner(userConfig = {}, { baseDir, dataPath } = {}) {
 
   if (layout.TFONT > 0 && layout.TFONT < MIN_TAGLINE_PX)
     warnings.push(`tagline font is ${layout.TFONT} px; ${layout.tooTall ? "raise tagline.maxHeight or size.height" : "raise size.width, tagline.fill or shorten taglines"}${outline ? ", or lower tagline.rows" : ""}`);
-  const svg = renderSvg(cfg, g, field, layout, reveal, fontBytes.toString("base64"), cards);
+  const inside = figs.length && cfg.tagline.field.preset !== NO_FIELD ? renderInside(headerCfg, layout, figs, cfg.size) : null;
+  const svg = renderSvg(cfg, g, field, layout, reveal, fontBytes.toString("base64"), { ...cards, inside });
 
   const raw = Buffer.byteLength(svg);
   const auto = cfg.budget.maxBytes === null;
   const target = Math.max(TARGET.bytes, Math.round((TARGET.bytes * H) / TARGET.height));
   const max = auto ? LIMIT * target : cfg.budget.maxBytes;
-  const SMALLER = "Raw size ∝ frames × rows × columns: lower field.fps or field.loopSeconds, shrink size, or raise field.fontSize (fewer cells).";
+  const SMALLER = "Raw size ∝ frames × rows × columns: lower field.fps or field.loopSeconds, shrink size, or raise field.fontSize (fewer cells)." +
+    (inside ? ` The field inside the letters takes ${Buffer.byteLength(inside.markup)} of it: lower tagline.field.fps or loopSeconds, or raise its dot.` : "");
   if (auto && raw > target && raw <= max)
     warnings.push(`banner is ${raw} bytes; under ${target} it loads faster. ${SMALLER}`);
   if (max > 0 && raw > max) {
