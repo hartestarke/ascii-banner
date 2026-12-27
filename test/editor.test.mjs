@@ -210,3 +210,27 @@ test("a pick makes no room for the fault of another", async () => {
   p.set("a", 38, { picked: "a", apart: true }); p.set("b", 5, { picked: "b", apart: true }); p.set("c", 2, { picked: "c", apart: true }); await p.built();
   assert.deepEqual([p.values(), p.e.config.off], [[1, 5, 2], undefined]);
 });
+
+test("whatever is done in whatever order, it comes to rest on what builds, and undo leads back", async () => {
+  let seed = 11;
+  const random = (n) => Math.floor(((seed = (seed * 16807) % 2147483647) / 2147483647) * n), any = (list) => list[random(list.length)];
+  for (let run = 0; run < 300; run++) {
+    const p = await opened({ hold: true }), done = [];
+    const does = {
+      set: (key, v) => p.set(key, v, { picked: any([key, null]), apart: random(2) > 0 }), step: (key) => p.step(key, any([-3, 1])), type: (key, v) => { p.e.enter(key); p.type(key, v); }, leave: (key) => p.e.leave(key, { wrong: !random(3) }),
+      off: () => p.e.change((c) => { c.off = true; }), undo: () => p.e.undo(), redo: () => p.e.redo(), link: (key, v) => p.e.open({ ...START, [key]: v }, { visiting: true }), wait: () => p.later(), build: () => p.built(random(3)),
+    };
+    for (let i = random(12) + 3; i--;) {
+      const what = any(["set", "set", "step", "type", "type", "leave", "off", "undo", "redo", "link", "wait", "build", "build"]), args = [any(["a", "b", "c"]), random(14)];
+      done.push([what, ...args].join(" "));
+      await does[what](...args);
+    }
+    for (const key of ["a", "b", "c"]) p.e.leave(key);
+    await p.built();
+    const { config } = p.e, now = JSON.stringify(config);
+    assert.ok(p.values().every((v) => v >= 0 && v <= 9) && !(config.off && config.b === 5), `${done} → ${now}`);
+    assert.equal(p.last("show")[1], now, String(done));
+    for (let i = 0; p.e.canUndo; i++) { assert.ok(i < 30, String(done)); p.e.undo(); await p.built(); }
+    assert.deepEqual(p.e.config, START, String(done));
+  }
+});
