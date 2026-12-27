@@ -126,6 +126,33 @@ sample of each.
   Giving both `colors` and `gradient` is an error. About 200 bytes.
 - The knockout is a mask and takes no colour.
 
+### Palettes
+
+`palette: "lagoon"` picks colours that go together in one word: the accent (cards
+included), the field's gradient, the letters' gradient and the colours of a
+[field inside them](fonts.md#taglinefield).
+
+| Name | Look |
+|---|---|
+| `ember` | red to orange |
+| `amber` | an amber terminal |
+| `copper` | worn metal |
+| `moss` | olive to leaf green |
+| `phosphor` | a green terminal |
+| `lagoon` | teal to blue |
+| `glacier` | cold blue |
+| `aurora` | green through blue to violet |
+| `dusk` | pink over violet |
+| `neon` | magenta, violet and cyan |
+| `sakura` | dusty pink |
+| `graphite` | grey |
+
+It fills only what the config leaves open, so any colour of your own wins over it:
+`palette: "lagoon", field: { colors: ["#64748B"] }` keeps the letters of the palette over
+a grey field. Accents, letters and fields have a contrast of at least 2.8 to 1 on white and on
+GitHub dark; the colours inside letters run from dark to bright, so their ends are fainter on
+one of the two. The [gallery](gallery/README.md#palettes) shows all twelve.
+
 ## Placement
 
 `blackhole`, `eye`, `tornado`, `jellyfish`, `fire`, `solid`, `vortex`, `interference` and `halo` are drawn around one subject, and it goes where the text is not:

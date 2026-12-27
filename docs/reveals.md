@@ -6,6 +6,7 @@ How each tagline appears is a pluggable **reveal preset**; the [gallery](gallery
 - it reveals over `seconds`, then holds **settled** for `hold` (less the [exit](#exits), if there is one), and the settled line is pixel-identical whichever preset drew it;
 - the knockout (the field cleared around the letters, `tagline.knockout`) opens only where text is visible;
 - under `prefers-reduced-motion` the first tagline shows settled, with its knockout, and the others stay hidden;
+- [depth](fonts.md#taglinedepth), if the letters have it, grows once the line has settled and is gone before the exit starts;
 - CSS animations only, deterministic output (the same config always gives the same bytes).
 
 ## Config
@@ -24,7 +25,7 @@ reveal: {
 
 `options` takes only the chosen preset's keys: an unknown key is an error that names the preset, and each value must have the default's type. Leave a key out to keep its default.
 
-**Colour.** `tagline.color` (`#rrggbb`, `null` = `accent`) or `tagline.gradient` (2–8 stops, top → bottom) paints the letters and everything a preset draws in letter colour: the scramble and decrypt noise, glitch's noise flashes and the typewriter cursor. `tagline.shadowColor` (`null` = as the letters) paints the shadow strokes (`tagline.shadowGlyphs`), still at `tagline.shadowAlpha`. Left at `null`, the whole banner stays in the one `accent` hue, which is what keeps it theme-neutral on GitHub ([Fields → Colours](fields.md#colours)). The [gallery](gallery/README.md#colours) has a two-tone sample.
+**Colour.** `tagline.color` (`#rrggbb`, `null` = `accent`) or `tagline.gradient` (2–8 stops, top → bottom) paints the letters and everything a preset draws in letter colour: the scramble and decrypt noise, glitch's noise flashes and the typewriter cursor. `tagline.shadowColor` (`null` = as the letters) paints the shadow strokes (`tagline.shadowGlyphs`), still at `tagline.shadowAlpha`. A line of a tagline can have [colours of its own](fonts.md#lines-that-differ); what an exit throws off the letters is then in those of the biggest line. Left at `null`, the whole banner stays in the one `accent` hue, which is what keeps it theme-neutral on GitHub ([Fields → Colours](fields.md#colours)). The [gallery](gallery/README.md#colours) has a two-tone sample.
 
 **Noise glyphs.** `pool` is what scramble's noise band, decrypt's noise and glitch's flashes draw from: a glyph set name (`classic`, `digits`, `dots`, `squares`, `shapes`, `shade`, `binary`, `lines`, `shape`; see [fields.md](fields.md#the-field-block)) or a string of your own glyphs, spaces ignored, each one in the font. `null` takes the field's ramp, so the noise matches the field: over `field.preset: "rain"` that is vertical bars only, and `pool: "classic"` gives the line the mixed ASCII noise of the default banner instead. The other presets draw no noise and ignore it. The [gallery](gallery/README.md#glyph-sets) shows each set as field and noise.
 

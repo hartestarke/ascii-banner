@@ -1,9 +1,37 @@
 # Tagline fonts
 
-Taglines are set in an outline (`.ttf`) or a figlet (`.flf`) font. Thirty-one
-are bundled; `ascii-banner fonts` lists them, `ascii-banner fonts --sample
+Taglines are set in an outline (`.ttf`) or a figlet (`.flf`) font. Thirty-two
+are bundled, `plain` among them, which is no font but the text itself; `ascii-banner fonts` lists them, `ascii-banner fonts --sample
 "Hello"` renders a sample in each, and the [gallery](gallery/README.md#fonts)
 shows each one in a banner.
+
+## Lines that differ
+
+A tagline can be a list of lines, each with a look of its own: a name in big letters,
+what it does in small ones under it.
+
+```js
+taglines: [
+  [{ text: "Ada", font: "poster" }, { text: "builds analytical engines", font: "plain", color: "#8b949e" }],
+  "a tagline as before",
+],
+```
+
+A line takes `text`, `font`, `rows`, `ink`, `layout`, `shadow`, `shadowGlyphs`, and `color` or
+`gradient`; a plain string in the list, and every key left out, is as the `tagline` block has
+it. A line in another font than the block's starts from that font's own defaults. One line on its
+own needs no list: `{ text: "Ada", font: "poster" }`.
+
+- **Size.** The whole banner has one size of type, and a letter is as big as the number of
+  rows it is drawn in. So `rows` is the size of a line in an outline font, and `plain` is the smallest there is.
+- **`plain`** is one row of text as you type it, in the banner's monospace. Any character of the embedded web font
+  works, box drawing included.
+- **Colours.** A line's `gradient` runs from the top of that line to its bottom. A line without
+  colours keeps its part of `tagline.gradient`, which runs over the whole tagline. Under
+  `tagline.field` a line with colours of its own keeps them, and the field fills the others.
+- Lines of different looks have a blank row between them. `tagline.maxHeight` is 0.75 for such
+  a tagline unless you set it.
+- Every reveal and every exit works on them as on any other.
 
 ## Outline fonts
 
@@ -72,6 +100,37 @@ place of one the font has drawn in:
   `blocks-3d` have one drawn in, `marquee` casts a `"line"`, the others have none.
 
 It is drawn at `tagline.shadowAlpha` in `tagline.shadowColor`.
+
+## `tagline.depth`
+
+Letters with depth: sides and undersides behind the faces, as if they were cut out of a slab.
+
+```js
+tagline: { font: "sans", depth: { size: 3 } },
+```
+
+A line comes in flat, whatever the reveal, then its depth grows out, sways as if one walked
+past it, and folds up again before an exit takes the line. The faces never move, so they stay as sharp as without it.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `size` | `0` | columns the letters are deep, 1 to 8; `0` = flat. 2 to 4 suit most fonts; tight ones (`poster`) want less |
+| `turn` | `0` | the side seen: `-1` = the left one, `1` = the right one, `0` = neither |
+| `tilt` | `0.7` | `1` = the undersides, `-1` = the tops, `0` = neither |
+| `perspective` | `0.8` | how far the far edges run together in the middle of the line, so that letters on the left show their right side and the other way round; `0` = all letters alike |
+| `sway` | `0.6` | how far the view goes to either side of `turn` and back; `0` = still |
+| `seconds` | `5` | about how long one sway there and back takes: a line stands for a whole number of them |
+
+`{ size: 4, turn: 1, perspective: 0, sway: 0 }` is the plain extruded lettering of an old
+poster. The sides are in darker tones of the letters' colours, their gradient included, or in `tagline.shadowColor`;
+under `tagline.field` the field goes on over them, dimmer.
+
+It works with every font drawn in blocks: the outline fonts, `ansi-shadow`, the block faces and any `.ttf` of yours in
+`ink: "blocks"` or `"solid"`. Lines of thin strokes (`standard`, `plain`, `ink: "ascii"`) stay flat, and a banner of nothing else is an error. It takes the
+place of a shadow, one drawn into the font included; asking for both is an error.
+
+Every step of the sway is stored once, so size and sway are what it weighs: for one word in `sans`,
+13 KB still, 47 KB at `size: 3` and 144 KB at `size: 8`.
 
 ## `tagline.gradient`
 

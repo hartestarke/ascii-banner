@@ -18,12 +18,11 @@ export function colourAt(stops, t) {
 
 /**
  * → null if every line is in the colours of the tagline block `t`, else { defs,
- * gradients, of }: of[p] = tagline p's { fill, loose, at, boxes }: fill = a colour
+ * gradients, of }: of[p] = tagline p's { fill, loose, at, line }: fill = a colour
  * or url(#id), loose = that of what has left the letters; at(i) = the flat colour in
- * the middle of row i, line(l) = the fill of line l alone. Under tagline.field, whose mask the letters
- * are, of[p] is
- * { boxes } = [{ line, y, height, fill }] of the lines with colours of their own.
- * laid[p].lines as stackLines() gives them.
+ * the middle of row i, line(l) = the fill of line l alone. Under tagline.field,
+ * whose mask the letters are, of[p] is { boxes } = [{ line, y, height, fill }] of
+ * the lines with colours of their own. laid[p].lines as stackLines() gives them.
  */
 export function linePaint(t, taglines, laid, { TFONT, TPY, TROWS, rowY }, blockHeight) {
   const sets = taglines.map((entry) => linesOf(entry, t));

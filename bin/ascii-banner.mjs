@@ -2,7 +2,7 @@
 // ascii-banner CLI: `init` drops a commented config, `build` renders it
 // (cards included, offline from the snapshot), `fetch` snapshots GitHub for
 // every card of the config, `fonts` lists the bundled fonts and tries one of
-// your own, `presets` lists the field and reveal presets.
+// your own, `presets` lists the field and reveal presets and the palettes.
 // Exit codes: 0 ok, 1 user/config error (message only), 2 unexpected (stack).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -16,6 +16,7 @@ import { BUNDLED_FONTS, PLAIN, isBundledFont, isOutlineFont, listFonts } from ".
 import { FIELD_PRESETS } from "../src/fields/index.mjs";
 import { GLYPH_SETS } from "../src/glyphsets.mjs";
 import { linesOf } from "../src/lines.mjs";
+import { PALETTES } from "../src/palettes.mjs";
 import { REVEAL_PRESETS } from "../src/reveals/index.mjs";
 
 const SAMPLE = "Hello"; // `fonts --font` without --sample
@@ -43,9 +44,9 @@ Usage:
                                              alone: a bundled one, or a .ttf or .flf from
                                              the current directory
                                              (--rows: rows of a capital, .ttf only)
-  ascii-banner presets [--json]              list the field and reveal presets
-                                             (field.preset, reveal.preset) with
-                                             their option defaults
+  ascii-banner presets [--json]              list the field, reveal and exit presets with
+                                             their option defaults, the glyph sets and
+                                             the palettes
   ascii-banner --help                        this text
 
 --config, --out and --data are relative to the current directory; paths inside
@@ -218,7 +219,7 @@ function presets(argv) {
   const reveals = Object.fromEntries(Object.entries(REVEAL_PRESETS).map(([name, p]) => [name, { options: p.defaults }]));
   const exits = Object.fromEntries(Object.entries(EXIT_PRESETS).map(([name, p]) => [name, { options: p.defaults }]));
   if (flags.json) {
-    console.log(JSON.stringify({ fields, reveals, exits, glyphSets: GLYPH_SETS }, null, 2));
+    console.log(JSON.stringify({ fields, reveals, exits, glyphSets: GLYPH_SETS, palettes: PALETTES }, null, 2));
     return;
   }
 
@@ -232,6 +233,7 @@ function presets(argv) {
   console.log(`\nExit presets (reveal.exit.preset; "${NO_EXIT}" cuts to the next line). reveal.exit.options overrides the defaults shown.\n`);
   for (const [name, p] of Object.entries(exits)) console.log(`  ${name}\n      ${options(p.options)}`);
   console.log(`\nGlyph sets (field.ramp, reveal.pool): ${Object.keys(GLYPH_SETS).join(", ")}`);
+  console.log(`\nPalettes (palette): ${Object.keys(PALETTES).join(", ")}`);
   console.log(`\nWhat each option does: https://github.com/hartestarke/ascii-banner/tree/main/docs (fields.md, reveals.md). As JSON: ascii-banner presets --json`);
 }
 

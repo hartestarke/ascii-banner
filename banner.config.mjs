@@ -14,18 +14,26 @@ export default {
   // tagline.color / gradient / shadowColor and field.colors / gradient override it per part.
   accent: "#E62D42",
 
+  // Or colours that go together, for the field, the letters and the cards: ember,
+  // amber, copper, moss, phosphor, lagoon, glacier, aurora, dusk, neon, sakura or
+  // graphite. Any colour given here wins over it, so delete `accent` too.
+  palette: null,
+
   // Lines revealed one after another, in this order; [] = field only. "\n"
   // breaks one into lines ("two\nlines"; raise tagline.maxHeight for them). The
   // default font, ANSI Shadow, is caps only (lowercase renders as caps); most
   // others have lowercase. A character the font lacks renders as
   // its "?" glyph, one it has no shape for as
   // nothing, both with a build warning.
+  // A line can have a font, a size (rows) and colours of its own, e.g. a name with
+  // a line of plain text under it:
+  //   [{ text: "Ada", font: "poster" }, { text: "builds engines", font: "plain", color: "#8b949e" }],
   taglines: ["hello world", "ascii banner", "make it yours"],
 
   tagline: {
     fill: 0.92, // fraction of the width the widest tagline spans at most...
     // ...and fraction of the height the letters span at most; null = 0.34, or
-    // 0.55 for an outline font.
+    // 0.55 for an outline font, or 0.75 for lines that differ.
     maxHeight: null,
     // Centre of each tagline as a fraction of the width: 0.5 = centred, lower
     // = further left. A line that would cross an edge stops `margin` columns
@@ -52,9 +60,19 @@ export default {
       dot: 5, // px, about the side of its square dots
       dither: 4, // 2, 4 or 8: a Bayer pattern mixes one colour into the next; 0 = plain steps
     },
+    // Letters in 3D, in any font drawn in blocks and in place of a shadow: the
+    // sides grow once the line has settled, sway, and fold up before an exit.
+    depth: {
+      size: 0, // columns the letters are deep, 1 to 8 (3 is a good start); 0 = flat
+      turn: 0, // the side seen: -1 = the left one, 1 = the right one, 0 = neither
+      tilt: 0.7, // 1 = the undersides, -1 = the tops
+      perspective: 0.8, // how far the far edges run together in the middle; 0 = all letters alike
+      sway: 0.6, // how far the view goes to either side of `turn` and back; 0 = still
+      seconds: 5, // about one sway there and back
+    },
     knockout: 6, // px the field is cleared around the letters; 0 = off
     // A bundled font (`ascii-banner fonts` lists them: sans, poster, gothic,
-    // brush, neon, standard, slant, ...) or a path to any .ttf or .flf,
+    // brush, neon, standard, slant, ... or plain, the text itself) or a path to any .ttf or .flf,
     // relative to this file.
     font: "ansi-shadow",
     // The letters' shadow, in place of the font's own: "line" (box-drawing

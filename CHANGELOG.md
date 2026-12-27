@@ -4,6 +4,12 @@ Notable changes per version, newest first. Versions are git tags `vX.Y.Z` and fo
 
 ## [Unreleased]
 
+- **Letters in 3D**: `tagline.depth: { size: 3 }`, for any font drawn in blocks, your own `.ttf` included. Once a line has settled its sides and undersides grow out behind the faces, sway as if one walked past, and fold up before an exit. `turn`, `tilt` and `perspective` set the view, `sway` and `seconds` the motion.
+- **Lines that differ**: a tagline can be a list of `{ text, font, rows, ink, layout, shadow, shadowGlyphs, color, gradient }`, so a name in big letters can have a small line in other colours under it. Every reveal and exit takes them as they are.
+- **`plain`**, a font that is no font: one row of text as you type it. Thirty-two bundled fonts.
+- **Twelve palettes**: `palette: "aurora"` colours the field, the letters, a field inside them and the cards; any colour you give wins. `ember`, `amber`, `copper`, `moss`, `phosphor`, `lagoon`, `glacier`, `aurora`, `dusk`, `neon`, `sakura`, `graphite`. `ascii-banner presets` lists them.
+- README: the `stars` example shows letters with depth over a plain line, in a palette. The gallery shows the palettes, `plain`, depth and lines that differ.
+
 ## [0.4.2] - 2026-12-27
 
 - **A field inside the letters**: `tagline.field: { preset: "fire" }`. Fire, rain, water or any other field preset moves inside them, in 2–8 `colors` or in shades of the letters' own, dithered into one another. It works with every reveal, exit, font and shadow; see `docs/fonts.md`.

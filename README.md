@@ -2,7 +2,7 @@
 
 # ascii-banner
 
-An animated ASCII banner for your GitHub README, baked into one self-contained SVG. A brightness field is pushed through a glyph ramp and precomputed into a CSS frame-flip loop, because README images allow no JavaScript. Taglines appear on top, set in a figlet font or any TrueType font drawn into text cells, one after another, in a flat colour, a gradient or with fire, rain or any other field moving inside the letters. Seventeen field presets (or your own function, or none), eight reveals (or none), seven exits (or none), thirty-one bundled fonts and nine glyph sets, all picked in one config file. Inside it, any number of [info cards](#info-cards) of you or your repositories, neofetch-style, with live numbers from GitHub, come out of the field. Zero dependencies, Node ≥ 20.
+An animated ASCII banner for your GitHub README, baked into one self-contained SVG. A brightness field is pushed through a glyph ramp and precomputed into a CSS frame-flip loop, because README images allow no JavaScript. Taglines appear on top, set in a figlet font or any TrueType font drawn into text cells, one after another, in a flat colour, a gradient, with fire, rain or any other field moving inside the letters, or in 3D, with sides that sway as if one walked past. Each line can have a font, a size and colours of its own. Seventeen field presets (or your own function, or none), eight reveals (or none), seven exits (or none), thirty-two bundled fonts, nine glyph sets and twelve palettes, all picked in one config file. Inside it, any number of [info cards](#info-cards) of you or your repositories, neofetch-style, with live numbers from GitHub, come out of the field. Zero dependencies, Node ≥ 20.
 
 ## Examples
 
@@ -108,20 +108,21 @@ export default {
 
 </details>
 
-<img src="docs/examples/stars-3d.svg" width="880" alt="stars drawn in dots under a gradient from teal to red; two-tone blocks-3d taglines fall in letter by letter, then crack and crumble to a heap">
+<img src="docs/examples/stars-3d.svg" width="880" alt="stars drawn in dots from green to violet; big letters with depth over a line of plain text fall in letter by letter, grow their sides, sway as if one walked past them, then crack and crumble to a heap">
 
 <details>
-<summary><code>stars</code> field, <code>fall</code> reveal, <code>crumble</code> exit</summary>
+<summary>letters with depth (<code>tagline.depth</code>) over a line of plain text, <code>stars</code> field, <code>fall</code> reveal, <code>crumble</code> exit</summary>
 
 ```js
 export default {
-  taglines: ["counting stars", "blocks 3d"],
-  tagline: { font: "blocks-3d", maxHeight: 0.45, color: "#2D8CE6", shadowColor: "#8A5CF6" },
-  field: {
-    preset: "stars", loopSeconds: 12, ramp: "dots", bands: 1, options: { density: 0.08, drift: 2 },
-    gradient: ["#14A38B", "#2D8CE6", "#8A5CF6", "#E62D42"],
-  },
-  reveal: { preset: "fall", seconds: 1.8, hold: 4.2, exit: { preset: "crumble" } },
+  palette: "aurora",
+  taglines: [
+    [{ text: "Walk past", font: "sans" }, { text: "and the letters turn after you", font: "plain" }],
+    [{ text: "Third axis", font: "sans" }, { text: "for any font drawn in blocks", font: "plain" }],
+  ],
+  tagline: { depth: { size: 3.5 }, knockout: 8 },
+  field: { preset: "stars", loopSeconds: 12, ramp: "dots", bands: 1, options: { density: 0.08, drift: 2 } },
+  reveal: { preset: "fall", seconds: 1.8, hold: 6.2, exit: { preset: "crumble" } },
 };
 ```
 
@@ -256,7 +257,7 @@ export default {
 
 ## Pick a look
 
-The previews are animated SVGs: 440 × 120, a 6 s field loop at 6 fps, default options, the `ansi-shadow` font unless it says another. The colours are only there to tell them apart: every preset draws in your `accent`, or in the hues you give it. `npm run gallery` rebuilds them; the [gallery page](docs/gallery/README.md) lists their sizes and shows all thirty-one fonts.
+The previews are animated SVGs: 440 × 120, a 6 s field loop at 6 fps, default options, the `ansi-shadow` font unless it says another. The colours are only there to tell them apart: every preset draws in your `accent`, or in the hues you give it. `npm run gallery` rebuilds them; the [gallery page](docs/gallery/README.md) lists their sizes and shows all thirty-two fonts.
 
 **Fields** (`field.preset`; tune with `field.options`, see [docs/fields.md](docs/fields.md)):
 
@@ -355,7 +356,7 @@ The previews are animated SVGs: 440 × 120, a 6 s field loop at 6 fps, default o
 </tr>
 </table>
 
-**Fonts** (`tagline.font`, see [docs/fonts.md](docs/fonts.md)): twelve outline fonts with it, and any TrueType file of yours, drawn into text cells at the size you ask for (`tagline.font: "./Lobster.ttf"`, `tagline.rows`); nineteen figlet and block fonts besides are on the [gallery page](docs/gallery/README.md#fonts), and any `.flf` works too:
+**Fonts** (`tagline.font`, see [docs/fonts.md](docs/fonts.md)): twelve outline fonts with it, and any TrueType file of yours, drawn into text cells at the size you ask for (`tagline.font: "./Lobster.ttf"`, `tagline.rows`); nineteen figlet and block fonts and `plain`, the text as it is, are on the [gallery page](docs/gallery/README.md#fonts), and any `.flf` works too:
 
 <table>
 <tr>
@@ -380,9 +381,13 @@ The previews are animated SVGs: 440 × 120, a 6 s field loop at 6 fps, default o
 </tr>
 </table>
 
-**Letters** (`tagline.field`, `tagline.gradient`, `tagline.shadow`, `tagline.ink`, see [docs/fonts.md](docs/fonts.md#taglinefield)):
+**Letters** (`tagline.depth`, `tagline.field`, `tagline.gradient`, `tagline.shadow`, `tagline.ink`, and lines that differ, see [docs/fonts.md](docs/fonts.md#lines-that-differ)):
 
 <table>
+<tr>
+<td align="center"><img src="docs/gallery/letters-depth.svg" width="440" alt="letters with depth that sway"><br><code>depth: { size: 3 }</code></td>
+<td align="center"><img src="docs/gallery/letters-depth-turned.svg" width="440" alt="letters with a deep right side and underside"><br><code>depth: { size: 4, turn: 1, perspective: 0, sway: 0 }</code></td>
+</tr>
 <tr>
 <td align="center"><img src="docs/gallery/letters-field-fire.svg" width="440" alt="letters with fire inside them"><br><code>field: { preset: "fire" }</code></td>
 <td align="center"><img src="docs/gallery/letters-field-mesh.svg" width="440" alt="letters with the mesh field from teal to pink inside them"><br><code>field: { preset: "mesh" }</code></td>
@@ -398,6 +403,9 @@ The previews are animated SVGs: 440 × 120, a 6 s field loop at 6 fps, default o
 <tr>
 <td align="center"><img src="docs/gallery/letters-shadow-shade.svg" width="440" alt="letters with a shade shadow"><br><code>shadow: "shade"</code></td>
 <td align="center"><img src="docs/gallery/letters-ink-ascii.svg" width="440" alt="letters drawn in ASCII characters"><br><code>ink: "ascii"</code></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><img src="docs/gallery/letters-lines.svg" width="440" alt="a handwritten word over a small line of plain grey text"><br><code>taglines: [[{ text, font: "brush" }, { text, font: "plain", color }]]</code></td>
 </tr>
 </table>
 
@@ -425,6 +433,31 @@ The previews are animated SVGs: 440 × 120, a 6 s field loop at 6 fps, default o
 </tr>
 </table>
 
+**Palettes** (`palette`: the field, the letters and the cards in colours that go together, see [docs/fields.md](docs/fields.md#palettes)):
+
+<table>
+<tr>
+<td align="center"><img src="docs/gallery/palette-ember.svg" width="290" alt="ember palette"><br><code>ember</code></td>
+<td align="center"><img src="docs/gallery/palette-amber.svg" width="290" alt="amber palette"><br><code>amber</code></td>
+<td align="center"><img src="docs/gallery/palette-copper.svg" width="290" alt="copper palette"><br><code>copper</code></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/gallery/palette-moss.svg" width="290" alt="moss palette"><br><code>moss</code></td>
+<td align="center"><img src="docs/gallery/palette-phosphor.svg" width="290" alt="phosphor palette"><br><code>phosphor</code></td>
+<td align="center"><img src="docs/gallery/palette-lagoon.svg" width="290" alt="lagoon palette"><br><code>lagoon</code></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/gallery/palette-glacier.svg" width="290" alt="glacier palette"><br><code>glacier</code></td>
+<td align="center"><img src="docs/gallery/palette-aurora.svg" width="290" alt="aurora palette"><br><code>aurora</code></td>
+<td align="center"><img src="docs/gallery/palette-dusk.svg" width="290" alt="dusk palette"><br><code>dusk</code></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/gallery/palette-neon.svg" width="290" alt="neon palette"><br><code>neon</code></td>
+<td align="center"><img src="docs/gallery/palette-sakura.svg" width="290" alt="sakura palette"><br><code>sakura</code></td>
+<td align="center"><img src="docs/gallery/palette-graphite.svg" width="290" alt="graphite palette"><br><code>graphite</code></td>
+</tr>
+</table>
+
 **Colours** (`field.colors`, `field.gradient`, `tagline.color`, `tagline.shadowColor`, see [docs/fields.md](docs/fields.md#colours); the gallery page lists the hues):
 
 <table>
@@ -439,9 +472,10 @@ To use one:
 
 ```js
 export default {
-  field: { preset: "rain", options: { tail: 8 } },
+  palette: "phosphor",
+  field: { preset: "rain", loopSeconds: 12, options: { tail: 8 } },
   reveal: { preset: "wipe", options: { direction: "center" } },
-  tagline: { font: "blocks-shadow" },
+  tagline: { font: "blocks", depth: { size: 3 } },
 };
 ```
 
@@ -455,14 +489,15 @@ export default {
 | --- | --- | --- |
 | `size.width`, `size.height` | `880`, `"auto"` | viewBox in px; the `<img>` scales it. `"auto"` = as tall as the taglines and the cards need (240 without cards); px = a fixed canvas they must fit into. Raw file size grows with width × height |
 | `accent` | `"#E62D42"` | the base hue: field, taglines and shadows default to this colour at different alphas, so the banner reads on every theme. `tagline.color` / `gradient` / `shadowColor` and `field.colors` / `gradient` override it per part |
-| `taglines` | `["hello world", "ascii banner", "make it yours"]` | lines revealed one after another; `[]` = pure field. `"\n"` breaks one into lines. A character the font lacks renders as its `?`, one it has an empty shape for as nothing, and the build warns of both |
+| `palette` | `null` | one name for all the colours below left open: `"ember"`, `"amber"`, `"copper"`, `"moss"`, `"phosphor"`, `"lagoon"`, `"glacier"`, `"aurora"`, `"dusk"`, `"neon"`, `"sakura"`, `"graphite"` ([docs/fields.md](docs/fields.md#palettes)) |
+| `taglines` | `["hello world", "ascii banner", "make it yours"]` | lines revealed one after another; `[]` = pure field. `"\n"` breaks one into lines; a list of `{ text, font, rows, ink, layout, shadow, shadowGlyphs, color, gradient }` gives each line a look of its own ([docs/fonts.md](docs/fonts.md#lines-that-differ)). A character the font lacks renders as its `?`, one it has an empty shape for as nothing, and the build warns of both |
 
 ### `tagline`
 
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `tagline.fill` | `0.92` | the widest tagline spans at most this fraction of the width... |
-| `tagline.maxHeight` | `null` | ...and the letters at most this fraction of the height; `null` = 0.34, or 0.55 for an outline font |
+| `tagline.maxHeight` | `null` | ...and the letters at most this fraction of the height; `null` = 0.34, or 0.55 for an outline font, or 0.75 for lines that differ |
 | `tagline.x` | `0.5` | centre of each tagline as a fraction of the width; a line that would cross an edge stops `margin` columns short of it. Also where the narrower lines of a tagline sit in it: `0` = left, `1` = right. A scene with one subject moves to the side the text leaves free ([docs/fields.md](docs/fields.md#placement)) |
 | `tagline.y` | `0.5` | where the taglines sit in the height: `0` = top, `1` = bottom |
 | `tagline.margin` | `1` | columns a tagline moved aside with `x` or `y` keeps clear of the edge |
@@ -477,6 +512,10 @@ export default {
 | `tagline.field.fps`, `tagline.field.loopSeconds` | `10`, `4` | its flipbook; the file grows with `fps × loopSeconds`; `fps: 0` = a still picture |
 | `tagline.field.gamma` | `null` | > 1 = darker; `null` = the preset's |
 | `tagline.field.dot`, `tagline.field.dither` | `5`, `4` | px, about the side of its square dots; the Bayer matrix that mixes one colour into the next (`2`, `4`, `8`, or `0` = plain steps) |
+| `tagline.depth.size` | `0` | columns the letters are deep, 1 to 8; `0` = flat. For fonts drawn in blocks, in place of a shadow ([docs/fonts.md](docs/fonts.md#taglinedepth)) |
+| `tagline.depth.turn`, `tagline.depth.tilt` | `0`, `0.7` | the side seen, -1 = left to 1 = right, and what is seen above or below, -1 = the tops to 1 = the undersides |
+| `tagline.depth.perspective` | `0.8` | how far the far edges run together in the middle of the line, 0 to 1; `0` = all letters alike |
+| `tagline.depth.sway`, `tagline.depth.seconds` | `0.6`, `5` | how far the view goes to either side of `turn` and back, 0 to 1, and about how long that takes; `sway: 0` = still |
 | `tagline.knockout` | `6` | px of field cleared around the letters; `0` = off |
 | `tagline.font` | `"ansi-shadow"` | a bundled font (`ascii-banner fonts` lists them) or a path to any `.flf` or `.ttf`, relative to the config file; an unknown name fails with the list. `ansi-shadow`, the block faces, `marquee`, `speed`, `neon` and `horror` are caps only |
 | `tagline.shadow` | `null` | the letters' shadow, down and to the right, in place of the font's own: `"line"` (`═║╔╗╚╝`, as ANSI Shadow has it), `"shade"` (`░`) or `"none"`; `null` = the font's own (`ansi-shadow`, `blocks-shadow`, `blocks-3d` and `marquee` have one) |

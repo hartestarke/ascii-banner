@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Gallery: one small SVG per field preset, reveal, exit, bundled tagline font
-// and glyph set, samples of letters and colours, and an index page listing them with
+// Gallery: one small SVG per field preset, reveal, exit, bundled tagline font,
+// glyph set and palette, samples of letters and colours, and an index page listing them with
 // their sizes. Output depends only on the registries and the configs below
 // (buildBanner is deterministic), so a rerun leaves git status clean.
 import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
@@ -13,6 +13,7 @@ import { EXIT_PRESETS, NO_EXIT } from "../src/exits/index.mjs";
 import { REVEAL_PRESETS } from "../src/reveals/index.mjs";
 import { BUNDLED_FONTS, isOutlineFont } from "../src/fonts.mjs";
 import { GLYPH_SETS, SHAPE_SET } from "../src/glyphsets.mjs";
+import { PALETTES } from "../src/palettes.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const DEFAULT_OUT = join(ROOT, "docs", "gallery");
@@ -137,6 +138,9 @@ const COLOR_SAMPLES = {
   },
 };
 
+const PALETTE_FIELD = { ...FIELD, fps: 5 };
+const PALETTE_TAGLINE = { font: "poster", maxHeight: OUTLINE_HEIGHT, knockout: 5 };
+
 function fieldLook(name) {
   const { accent, ...hues } = FIELD_LOOKS[name];
   // A scene stands beside the text, not behind it.
@@ -158,6 +162,12 @@ const LETTER_SAMPLES = {
   "field-mesh": { accent: "#14A38B", setting: `tagline.field: { preset: "mesh", colors: ${hexList(AURORA)} }`, tagline: { font: "slab", field: { ...INSIDE, preset: "mesh", colors: AURORA } } },
   "field-rain": { accent: "#16A34A", setting: `tagline.field: { preset: "rain", colors: ${hexList(MATRIX)} }`, tagline: { font: "sans", field: { ...INSIDE, preset: "rain", colors: MATRIX } } },
   "field-caustics": { accent: "#0891B2", setting: `tagline.field: { preset: "caustics", colors: ${hexList(POOL)} }`, tagline: { font: "brush", field: { ...INSIDE, preset: "caustics", colors: POOL } } },
+  depth: { accent: "#D97706", setting: "tagline.depth: { size: 3 }", tagline: { font: "sans", depth: { size: 3 } } },
+  "depth-turned": { accent: "#E62D42", setting: "tagline.depth: { size: 4, turn: 1, perspective: 0, sway: 0 }", tagline: { font: "slab", depth: { size: 4, turn: 1, perspective: 0, sway: 0 } } },
+  lines: {
+    accent: "#6366F1", setting: '[{ text: "Hello", font: "brush" }, { text: "...", font: "plain", color: "#8B949E" }]', tagline: {},
+    taglines: [[{ text: "Hello", font: "brush" }, { text: "a line in a font of its own", font: "plain", color: "#8B949E" }]],
+  },
   "ink-ascii": { accent: "#2D8CE6", setting: 'tagline.ink: "ascii"', tagline: { font: "sans", ink: "ascii", rows: 9 } },
 };
 
@@ -230,7 +240,7 @@ const FAMILIES = [
     intro:
       `\`tagline.font\` with its default layout and shadow glyphs (see [fonts.md](../fonts.md) and ` +
       `[block-fonts.md](../block-fonts.md)). ${looks}, stars field, scramble reveal; tagline ` +
-      `${quoted(FONT_TAGLINES)}. Caps-only fonts (\`ansi-shadow\`, the block faces, \`marquee\`, \`speed\`, \`neon\` and \`horror\`) draw it in capitals; from \`sans\` on they are outline fonts, at \`tagline.maxHeight: ${OUTLINE_HEIGHT}\`.`,
+      `${quoted(FONT_TAGLINES)}. Caps-only fonts (\`ansi-shadow\`, the block faces, \`marquee\`, \`speed\`, \`neon\` and \`horror\`) draw it in capitals; from \`sans\` on they are outline fonts, at \`tagline.maxHeight: ${OUTLINE_HEIGHT}\`, but for \`plain\`, the text as it is.`,
   },
   {
     key: "letters",
@@ -240,11 +250,11 @@ const FAMILIES = [
     names: Object.keys(LETTER_SAMPLES),
     label: (name) => `\`${name}\`<br>\`${LETTER_SAMPLES[name].setting}\``,
     config: (name) => {
-      const { accent, tagline } = LETTER_SAMPLES[name];
-      return { ...BASE, accent, field: FONT_FIELD, taglines: FONT_TAGLINES, tagline: { ...TAGLINE, maxHeight: OUTLINE_HEIGHT, ...tagline } };
+      const { accent, tagline, taglines = FONT_TAGLINES } = LETTER_SAMPLES[name];
+      return { ...BASE, accent, field: FONT_FIELD, taglines, tagline: { ...TAGLINE, maxHeight: OUTLINE_HEIGHT, ...tagline } };
     },
     intro:
-      `What can be done to the letters of a font: a gradient, a cast shadow, a field inside them, another ink (see [fonts.md](../fonts.md#taglineshadow)); the fields at \`dot: ${INSIDE.dot}, fps: ${INSIDE.fps}, loopSeconds: ${INSIDE.loopSeconds}\`. ` +
+      `What can be done to the letters of a font: a gradient, a cast shadow, a field inside them, depth, lines that differ, another ink (see [fonts.md](../fonts.md#taglineshadow)); the fields at \`dot: ${INSIDE.dot}, fps: ${INSIDE.fps}, loopSeconds: ${INSIDE.loopSeconds}\`. ` +
       `${looks}, stars field, scramble reveal; tagline ${quoted(FONT_TAGLINES)}.`,
   },
   {
@@ -258,6 +268,17 @@ const FAMILIES = [
       `\`field.ramp\` given as a glyph set name (see [fields.md](../fields.md#the-field-block)). ${looks}, ` +
       `waves field; scramble reveal, whose noise draws from the same set; tagline ${quoted(SET_TAGLINES)} ` +
       `in \`${TAGLINE.font}\`. The sets beyond ASCII cost 3 bytes a glyph, so they take \`field.bands: 1\`; \`shape\` is shown in the shape cells it is made for.`,
+  },
+  {
+    key: "palettes",
+    prefix: "palette",
+    title: "Palettes",
+    setting: "palette",
+    names: Object.keys(PALETTES),
+    config: (name) => ({ ...BASE, palette: name, field: PALETTE_FIELD, taglines: [name], tagline: { ...TAGLINE, ...PALETTE_TAGLINE } }),
+    intro:
+      `\`palette\`: one name for the colours of the field, the letters and the cards (see [fields.md](../fields.md#palettes)). ${looks}, waves field, scramble reveal; ` +
+      `tagline: the palette's name in \`${PALETTE_TAGLINE.font}\`. All of them read on white and on GitHub dark (#0d1117).`,
   },
   {
     key: "colors",
@@ -276,7 +297,7 @@ const FAMILIES = [
 
 const USAGE = `node tools/gallery.mjs [--only ${FAMILIES.map((f) => f.key).join("|")}] [--out <dir>]
 
-Renders one ${SIZE.width}x${SIZE.height} SVG per field preset, reveal, exit, bundled font and glyph set, plus samples of what can be done to letters and colours, into <dir> (default docs/gallery),
+Renders one ${SIZE.width}x${SIZE.height} SVG per field preset, reveal, exit, bundled font, glyph set and palette, plus samples of what can be done to letters and colours, into <dir> (default docs/gallery),
 then rewrites <dir>/${INDEX_NAME}.`;
 
 const fileOf = (fam, name) => `${fam.prefix}-${name}.svg`;
@@ -300,7 +321,7 @@ function indexPage(outDir) {
     "",
     `This page is heavy: ${FAMILIES.reduce((n, f) => n + f.names.length, 0)} animated SVGs.`,
     "",
-    "Every field preset, reveal, exit, bundled tagline font and glyph set, four fields in shape cells, eight treatments of the letters and three colour samples, rendered small. " +
+    "Every field preset, reveal, exit, bundled tagline font, glyph set and palette, four fields in shape cells, eleven treatments of the letters and three colour samples, rendered small. " +
       "Rebuild with `npm run gallery`. Sizes are raw bytes of these small SVGs; " +
       "[fields.md](../fields.md) and [reveals.md](../reveals.md) give full-size (880 × 240, 20 s) figures.",
   ];
